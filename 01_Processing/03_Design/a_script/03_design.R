@@ -18,8 +18,15 @@ colnames(groups) <- sub("^group", "", colnames(groups))
 rownames(groups) <- proteins$targets$sample_id
 
 # One surrogate variable (Leek & Storey 2007): the strongest structure left in the normalised full
-# proteome once the four group means are removed. One, as the sva vignette fixes for small studies;
-# the model then spends one residual df on it. Its sign is set so it rises with run depth.
+# proteome once the four group means are removed. The sva vignette estimates the number with
+# num.sv() and sets no rule for small studies; its two estimators disagree here (be and leek in
+# the workbook), so one is a choice: it costs one of the 16 residual df. The 05_Sensitivity rows
+# "run depth instead of sv1" and "no adjustment" check that choice. Its sign is set so it rises
+# with run depth.
+n_sv <- map_int(c(be = "be", leek = "leek"), \(method) {
+  set.seed(SEED)
+  sva::num.sv(quant$E_norm$full, groups, method = method)
+})
 sv1 <- sva::sva(quant$E_norm$full,
   mod = groups, mod0 = matrix(1, ncol(proteins), 1), n.sv = 1
 )$sv[, 1]
@@ -74,7 +81,7 @@ write_workbook(
     contrasts = as_tibble(contrasts, rownames = "group"),
     comparisons = tibble(contrast = CONTRASTS, comparison = COMPARISON_OF_CONTRAST[CONTRASTS]),
     surrogate = mutate(surrogate, sex = SEX_NAMES[sex]), surrogate_r = surrogate_r,
-    plot_index = plot_index
+    n_sv = tibble(method = names(n_sv), n_sv = n_sv, used = 1L), plot_index = plot_index
   ),
   c(
     "Design matrix, one row per mouse: four group means and the surrogate variable sv1.",
@@ -82,6 +89,7 @@ write_workbook(
     "Which comparison reads each contrast; the baseline sex contrasts are context only.",
     "Surrogate variable and run depth per mouse.",
     "Surrogate variable's r with run depth, overall and within sex; Welch p for PAS v vehicle.",
+    "Surrogate variables sva::num.sv() estimates with each method, and the number used.",
     "Which PDF page shows what."
   ),
   out$workbook
@@ -89,3 +97,4 @@ write_workbook(
 
 contrasts
 surrogate_r
+n_sv

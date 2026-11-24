@@ -1,5 +1,5 @@
 # Definitions and writers every stage shares, so a contrast, a phenotype or a workbook layout is
-# defined once. Every script sources this file; it sources figures.R.
+# defined once. Every script sources this file; it sources figures.R after the constants.
 
 library(here)
 library(dplyr)
@@ -7,31 +7,24 @@ library(purrr)
 library(tibble)
 library(stringr)
 library(tidyr)
-source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 SEED <- 20260910
 ALPHA <- 0.05
 # The looser FDR line the protein counts and the sensitivity check also report.
 FDR_LOOSE <- 0.10
 # DIA-NN precursor and library q-value cutoff, applied in 01_Filtering and again when
-# 05_Composition reads the report for haemoglobin.
+# 02_Composition reads the report for haemoglobin.
 Q_CUTOFF <- 0.01
 CONTRASTS <- c(
   "PAS_vs_VEH_female", "PAS_vs_VEH_male", "treatment_by_sex", "sex_in_VEH", "sex_in_PAS"
 )
-# Each comparison reads one contrast of the shared fit; the two baseline sex contrasts are context.
-COMPARISONS <- list(
-  female = list(dir = "Female", contrast = "PAS_vs_VEH_female", sex = "F", label = "Female"),
-  male = list(dir = "Male", contrast = "PAS_vs_VEH_male", sex = "M", label = "Male"),
-  sex_difference = list(
-    dir = "Sex_Difference", contrast = "treatment_by_sex", sex = NA, label = "Sex difference"
-  )
+# The three questions; the two baseline sex contrasts are context.
+COMPARISON_CONTRASTS <- c(
+  female = "PAS_vs_VEH_female", male = "PAS_vs_VEH_male", sex_difference = "treatment_by_sex"
 )
-COMPARISON_CONTRASTS <- map_chr(COMPARISONS, "contrast")
-SEX_COMPARISONS <- COMPARISONS[c("female", "male")]
-SEX_CONTRASTS <- map_chr(SEX_COMPARISONS, "contrast")
+SEX_CONTRASTS <- COMPARISON_CONTRASTS[c("female", "male")]
 COMPARISON_OF_CONTRAST <- c(
-  set_names(names(COMPARISONS), COMPARISON_CONTRASTS),
+  set_names(names(COMPARISON_CONTRASTS), COMPARISON_CONTRASTS),
   sex_in_VEH = "context", sex_in_PAS = "context"
 )
 PHENOTYPES <- c(
@@ -40,6 +33,8 @@ PHENOTYPES <- c(
 )
 # The design codes sex F and M; workbooks and the association tables spell it out.
 SEX_NAMES <- c(F = "female", M = "male")
+# figures.R reads these constants, so it is sourced once they exist.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 input_path <- \(...) here("00_Setup", "Input", ...)
 output_path <- \(stage, step, file) here(stage, step, "c_data", file)
@@ -54,13 +49,12 @@ stage_paths <- function(stage, step, reports = TRUE) {
   )
 }
 
-# A set is tested when this many of its genes are detected in the universe (enrichVolcano's
-# min_size and max_size); 04_Gene_Sets trims the lists to it and 02_Enrichment passes it to fgsea.
+# A set is tested when this many of its genes are detected in the universe (fgsea's minSize and
+# maxSize); 04_Gene_Sets trims the lists to it and 03_Enrichment passes it to fgsea.
 TEST_WINDOW <- list(full = c(15, 500), mito = c(10, 500))
-# Side-list windows on the same count. They run in fgsea directly (nPermSimple = 10000), so sets
-# above 500 stay in; a compartment holding more than half the ranked genes is skipped, since the
-# test then mostly reads the rest of the proteome. 02_Enrichment tests with these windows and
-# 04_Gene_Sets marks those sets tested.
+# Side-list windows on the same count, so sets above 500 stay in; a compartment holding more than
+# half the ranked genes is skipped, since the test then mostly reads the rest of the proteome.
+# 03_Enrichment tests with these windows and 04_Gene_Sets marks those sets tested.
 side_list_size <- function(n_ranked) {
   list(compartments = c(15, n_ranked / 2), literature = c(5, Inf))
 }
@@ -72,21 +66,141 @@ side_list_size <- function(n_ranked) {
 OVERLAP_CUT <- 0.70
 SPECIFIC_WINDOW <- 10
 
-# One test's sets, each given as its tested genes (members) and its p: average-linkage clustering
-# on 1 - Jaccard (shared / union), cut at `cut`. Each group shows the smallest set with p within
-# `window`-fold of the group's best, ties to the smaller p. Returns one row per set: overlap_group
-# and shown.
-representative_sets <- function(members, p, cut = OVERLAP_CUT, window = SPECIFIC_WINDOW) {
-  genes <- unique(unlist(members))
-  incidence <- vapply(members, \(m) genes %in% m, logical(length(genes)))
-  shared <- crossprod(incidence)
-  size <- diag(shared)
-  jaccard <- shared / (outer(size, size, `+`) - shared)
+# One test's sets, each given as its tested genes (sets) and its p: average-linkage clustering
+# on 1 - Jaccard (shared / union), cut at `cut`, of the tested genes or, with members =
+# "leading_edge", of each set's leading edge, the genes that carry its enrichment score
+# (Subramanian et al. 2005, PNAS, doi:10.1073/pnas.0506580102). Each group shows the smallest set
+# (tested genes) with p within `window`-fold of the group's best, ties to the smaller p. Returns
+# one row per set: overlap_group and shown.
+representative_sets <- function(sets, p, leading_edge = NULL,
+                                members = c("tested", "leading_edge"),
+                                cut = OVERLAP_CUT, window = SPECIFIC_WINDOW) {
+  members <- match.arg(members)
+  tree_on <- if (members == "tested") sets else leading_edge
+  size <- lengths(sets)
   # hclust needs two sets; a lone set is its own group.
-  group <- if (length(p) > 1) cutree(hclust(as.dist(1 - jaccard), "average"), h = cut) else 1L
+  group <- if (length(p) > 1) {
+    cutree(hclust(as.dist(1 - jaccard(tree_on)), "average"), h = cut)
+  } else {
+    1L
+  }
   near_best <- p <= window * ave(p, group, FUN = min)
   pick <- order(group, !near_best, size, p)
   tibble(overlap_group = unname(group), shown = seq_along(p) %in% pick[!duplicated(group[pick])])
+}
+
+# Jaccard index (shared / union) between every set of a and every set of b, each a list of members.
+jaccard <- function(a, b = a) {
+  genes <- unique(c(unlist(a), unlist(b)))
+  incidence <- \(x) {
+    matrix(vapply(x, \(m) genes %in% m, logical(length(genes))), length(genes),
+      dimnames = list(NULL, names(x))
+    )
+  }
+  ia <- incidence(a)
+  ib <- incidence(b)
+  shared <- crossprod(ia, ib)
+  shared / (outer(colSums(ia), colSums(ib), `+`) - shared)
+}
+
+# A protein table (feature, gene, contrast, logFC, t, P.Value, adj.P.Val, AveExpr) in
+# enrichVolcano's form, which ranks by the moderated t, and the ranking fgsea tests: one protein
+# per gene by abundance, named by gene.
+protein_da <- function(x) {
+  x |>
+    transmute(
+      protein = feature, gene, contrast, logFC, t, P.Value, adj.P.Val, abundance = AveExpr
+    ) |>
+    enrichVolcano::as_da(species = "Mus musculus")
+}
+gene_ranks <- function(da) {
+  keep <- one_per_gene(da$protein, da$gene, da$abundance) & !is.na(da$rank)
+  set_names(da$rank[keep], da$gene[keep])
+}
+
+# At fgsea's default nPermSimple of 1000 a set with strongly one-sided gene statistics can come
+# back without a p-value and drop out of the BH correction unnoticed (fgsea issue 124); fgsea's own
+# advice is 10000. Every pathway test runs through fgsea_ranked(), seeded on every call so a
+# test's result does not depend on which others ran beside it, and stops if a set in the size
+# window comes back without a p-value. Tie warnings are muffled, as enrichVolcano muffles them.
+FGSEA_PERMUTATIONS <- 10000
+fgsea_ranked <- function(sets, ranks, size) {
+  set.seed(SEED)
+  res <- withCallingHandlers(
+    fgsea::fgsea(sets, ranks,
+      minSize = size[1], maxSize = size[2], nPermSimple = FGSEA_PERMUTATIONS
+    ),
+    warning = \(w) {
+      if (str_detect(conditionMessage(w), "ties in the preranked")) invokeRestart("muffleWarning")
+    }
+  )
+  in_window <- map_int(sets, \(s) sum(unique(s) %in% names(ranks)))
+  in_window <- names(sets)[in_window >= size[1] & in_window <= size[2]]
+  missing <- setdiff(in_window, res$pathway[!is.na(res$pval) & !is.na(res$NES)])
+  if (length(missing) > 0) {
+    stop("fgsea returned no p-value for ", length(missing), " set(s): ", toString(missing))
+  }
+  as_tibble(res)
+}
+# fgsea on one enrichVolcano table for each collection of a named list, BH within collection.
+fgsea_of <- function(da, collections, size) {
+  ranks <- gene_ranks(da)
+  imap(collections, \(sets, database) {
+    fgsea_ranked(sets, ranks, size) |>
+      transmute(
+        contrast = da$contrast[1], database, term = pathway, NES, p = pval, padj, size,
+        direction = if_else(NES > 0, "up", "down"), leading_edge = leadingEdge
+      )
+  }) |>
+    list_rbind()
+}
+
+# One universe's proteins as an EList, its values the universe's normalised log2 abundance.
+protein_elist <- function(quant, universe) {
+  y <- quant$proteins[quant$universes[[universe]], ]
+  y$E <- quant$E_norm[[universe]]
+  y
+}
+
+# Values with their group mean removed: a vector, or each row of a matrix.
+within_group <- function(x, group) {
+  if (is.matrix(x)) {
+    return(x - t(apply(x, 1, \(v) ave(v, group))))
+  }
+  x - ave(x, group)
+}
+# Two-sided p of a Pearson r with df residual degrees of freedom; a partial r after removing the
+# group means and fitting one slope has n - groups - 1.
+partial_r_p <- \(r, df) 2 * pt(-abs(r * sqrt(df / (1 - r^2))), df)
+
+# Each set's collection, from a named list of collections (named lists of sets).
+collection_of <- function(collections) {
+  imap(collections, \(sets, k) set_names(rep(k, length(sets)), names(sets))) |>
+    unname() |>
+    unlist()
+}
+
+# Pellet composition: MSigDB GO:CC sets (mouse symbols, msigdbr's ortholog map), fetched in
+# 04_Gene_Sets. MSigDB 2026.1 carries no myofibril, sarcoplasmic reticulum or collagen-containing
+# ECM set, so the nearest set it does carry stands in for each.
+COMPOSITION_SETS <- c(
+  go_muscle_fiber = "GOCC_CONTRACTILE_MUSCLE_FIBER",
+  go_sr_membrane = "GOCC_SARCOPLASMIC_RETICULUM_MEMBRANE",
+  go_blood = "GOCC_BLOOD_MICROPARTICLE",
+  go_basement = "GOCC_BASEMENT_MEMBRANE",
+  go_myelin = "GOCC_MYELIN_SHEATH"
+)
+MIN_MICE_DETECTED <- 15
+# A composition score per mouse: over the set's proteins detected in at least MIN_MICE_DETECTED
+# mice, the mean of each protein's log2 abundance centred and scaled across mice. Returns the
+# proteins scored and the score, in targets order.
+composition_score <- function(quant, symbols) {
+  targets <- quant$proteins$targets
+  E <- quant$E_norm$full[, targets$sample_id]
+  detected <- quant$proteins$other$n.observations[rownames(E), targets$sample_id] > 0
+  genes <- first_symbol(quant$proteins$genes[rownames(E), "Genes"])
+  proteins <- rownames(E)[rowSums(detected) >= MIN_MICE_DETECTED & genes %in% symbols]
+  list(proteins = proteins, score = colMeans(t(scale(t(E[proteins, , drop = FALSE])))))
 }
 
 # dpcQuant takes about two and a half minutes per detection slope, so each fit is kept in c_data/
@@ -167,7 +281,7 @@ REACTOME_DISEASE <- paste0(
 
 # A protein group's name: its most over-represented term (fgsea::fora against the detected
 # proteome, BH across the sets tested for that group) when that term reaches FDR <= 0.05, else
-# "unannotated". Used for STRING clusters and modules, so no group is named by a chance hit.
+# "unannotated". Used for STRING clusters, so no group is named by a chance hit.
 LABEL_MIN_SIZE <- 10
 label_groups <- function(groups, collections, universe) {
   sets <- unlist(unname(collections), recursive = FALSE)
@@ -201,40 +315,6 @@ centre_on_vehicle <- function(values, targets) {
   values - vehicle_mean[, targets$sex]
 }
 
-# The values 02_Enrichment clusters the S3 heatmap rows on (S3 itself draws every value, greying
-# the undetected): centred on each sex's vehicle mean, NA where detected (same shape as values)
-# is FALSE.
-heatmap_values <- function(values, targets, detected) {
-  x <- centre_on_vehicle(values, targets)
-  x[!detected] <- NA
-  x
-}
-
-# Co-expression tree of the rows of x (heatmap_values()): average-linkage clustering on
-# 1 - Pearson r across mice, each pair over the mice where both proteins were detected. A pair
-# sharing fewer than min_shared (5) mice counts as uncorrelated, and a protein detected in fewer
-# than min_shared mice stays off the tree. Returns the tree and its distance matrix (NULL for fewer
-# than two proteins on it), the rows on the tree in the distance matrix's order (on_tree), and
-# every row in drawing order: tree order, then the rows off it.
-coexpression_tree <- function(x) {
-  min_shared <- 5
-  seen <- !is.na(x)
-  on_tree <- which(rowSums(seen) >= min_shared)
-  tree <- distance <- NULL
-  drawn <- on_tree
-  if (length(on_tree) > 1) {
-    r <- stats::cor(t(x[on_tree, , drop = FALSE]), use = "pairwise.complete.obs")
-    r[is.na(r) | tcrossprod(seen[on_tree, , drop = FALSE]) < min_shared] <- 0
-    distance <- 1 - r
-    tree <- stats::hclust(stats::as.dist(distance), method = "average")
-    drawn <- on_tree[tree$order]
-  }
-  list(
-    tree = tree, distance = distance, on_tree = on_tree,
-    order = c(drawn, setdiff(seq_len(nrow(x)), on_tree))
-  )
-}
-
 # A step's preview PDF: one landscape page per named function, each drawing with a package's own
 # plot or base graphics; cairo, so Π and ≤ render. Returns the rows of the workbook's plot_index.
 preview_pdf <- function(file, pages) {
@@ -262,14 +342,21 @@ gsea_table_page <- function(results, sets, ranks) {
   ))
 }
 
-# Workbooks call a p-value p and its BH FDR fdr whichever package computed them; the rds files
-# keep limma's names, which the figures read.
-p_fdr <- \(x) rename(x, p = P.Value, fdr = adj.P.Val)
+# Workbooks name a column the same way whichever package computed it: p and its BH FDR fdr, logFC,
+# NES, set, protein, abundance and pi_score. The rds files keep the packages' names, which the
+# figures read; house_names() renames the ones that differ as a workbook is written, so a table
+# whose feature is not a protein names it set first.
+HOUSE_NAMES <- c(
+  p = "P.Value", fdr = "adj.P.Val", fdr = "padj", abundance = "AveExpr", set = "term",
+  p = "fgsea_p", fdr = "fgsea_fdr", fdr = "list_fdr", pi_score = "pi", protein = "feature"
+)
+house_names <- \(x) rename(x, any_of(HOUSE_NAMES))
 
 # Every workbook opens on read_me and ends with the packages loaded, including those called
 # through :: without being attached.
 write_workbook <- function(sheets, holds, file) {
   stopifnot(length(sheets) == length(holds))
+  sheets <- map(sheets, house_names)
   sheets <- c(sheets, list(
     package_versions = sessioninfo::package_info("loaded", dependencies = FALSE) |>
       as_tibble() |>

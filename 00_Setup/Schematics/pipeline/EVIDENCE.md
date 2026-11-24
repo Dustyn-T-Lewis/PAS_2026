@@ -9,7 +9,7 @@ Repo state read 2026-11-06 at commit c975539 (04_Figures cards updated; every ot
 | Shared_functions | `00_Setup/Shared_functions/` (helpers.R, figures.R, comparisons.R) |
 | Six processing steps | `run_all.R` `processing`; folder names `01_Processing/0N_*` (04 Gene sets = `04_Gene_Sets`) |
 | 1,962 proteins, 595 in MitoCarta | `01_Processing/02_Quantification/c_data/proteins.rds`: `dim(proteins)` = 1962 x 20, `dim(E_norm$full)` = 1962 x 20, `dim(E_norm$mito)` = 595 x 20 (read 2026-10-29) |
-| Seven statistics steps | `run_all.R` `statistics`; folders `02_Statistics/01_Fit` ... `07_Sensitivity` |
+| Seven statistics steps | `run_all.R` `statistics`; folders `02_Statistics/01_Fit` ... `06_Sensitivity` |
 | "run once on all 20 mice" | `02_Statistics/README.md` first line; 20 columns in `proteins.rds` |
 | Three comparisons and contrasts | `run_all.R` `comparisons` (folders `03_Comparisons/Female`, `Male`, `Sex_Difference`); `01_Processing/03_Design/c_data/03_design.xlsx` sheets `contrasts` (PAS_vs_VEH_female = PAS_F − VEH_F; PAS_vs_VEH_male = PAS_M − VEH_M; treatment_by_sex = PAS_F − PAS_M − VEH_F + VEH_M) and `comparisons` |
 | "four steps written once in code/" | `ls 03_Comparisons/code`: 01_proteins.R, 02_pathways.R, 03_phenotypes.R, 04_classification.R |

@@ -1,15 +1,15 @@
 # Input
 
-Study data and reference files. The pipeline reads them from here, with three network calls: `msigdbr` downloads MSigDB 2026.1 from Zenodo on its first run and caches it; `STRINGdb$new()` contacts string-db.org every time it is constructed; and `get_ppi_enrichment()` (02_Enrichment) is computed on the STRING server. STRING maps, clusters and interactions come from the local `STRING_v12/` copies.
+Study data and reference files. The pipeline reads them from here, with two network calls: `msigdbr` downloads MSigDB 2026.1 from Zenodo on its first run and caches it, and `STRINGdb$new()` contacts string-db.org every time it is constructed. STRING maps, clusters and interactions come from the local `STRING_v12/` copies.
 
 | File | One row is | Read by |
 |---|---|---|
-| `report.parquet` | one precursor in one MS run | `01_Processing/01_Filtering`, `02_Statistics/05_Composition` |
+| `report.parquet` | one precursor in one MS run | `01_Processing/01_Filtering`, `02_Statistics/02_Composition` |
 | `metadata.csv` | one MS run (21 rows) | `01_Processing/01_Filtering` |
 | `report_stats.xlsx` | one MS run, DIA-NN's QC table | `01_Processing/01_Filtering` |
 | `Mouse.MitoCarta3.0.xls` | one mouse gene (1,140 mitochondrial) | `01_Processing/02_Quantification`, `01_Processing/04_Gene_Sets` |
 | `corum_complete.txt` | one CORUM 5.3 complex (release 2026-04-14), all organisms | `01_Processing/04_Gene_Sets` |
-| `STRING_v12/` | STRING v12 mouse aliases, protein info and links at score ≥ 400 | `01_Processing/04_Gene_Sets`, `02_Statistics/02_Enrichment`, `02_Statistics/06_Candidates` |
+| `STRING_v12/` | STRING v12 mouse aliases, protein info and links at score ≥ 400 | `01_Processing/04_Gene_Sets` |
 | `phenotypes.xlsx` | one mouse, 41 measures, plus `dictionary` and `notes` sheets | `02_Statistics/01_Fit` |
 | `VEH_PAS_HLI_Master Data.xlsx` | one measure, one column per mouse, as delivered | nothing; source of `phenotypes.xlsx` |
 
