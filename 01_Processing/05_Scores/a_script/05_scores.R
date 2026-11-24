@@ -1,6 +1,6 @@
 # One singscore per mouse per tested GO:BP, Reactome, Hallmark and KEGG set, CORUM complex and
 # STRING cluster on the full matrix, and per tested MitoCarta pathway on the mitochondrial matrix.
-# The pathway sets are the ones fgsea tests in 02_Enrichment. A score is the mean within-mouse rank
+# The pathway sets are the ones fgsea tests in 03_Enrichment. A score is the mean within-mouse rank
 # of the group's members, so it uses no group label; 01_Fit tests it.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
@@ -32,13 +32,10 @@ scores <- list(
   mito = score(quant$E_norm$mito, gs$tested$mito)
 )
 
-collection_of <- c(gs$tested$full, gs$tested$mito, gs$complexes, gs$clusters) |>
-  imap(\(sets, db) set_names(rep(db, length(sets)), names(sets))) |>
-  unname() |>
-  unlist()
+set_collection <- collection_of(c(gs$tested$full, gs$tested$mito, gs$complexes, gs$clusters))
 catalog <- imap(scores, \(s, universe) {
   tibble(
-    universe = universe, set = rownames(s), collection = collection_of[rownames(s)],
+    universe = universe, set = rownames(s), collection = set_collection[rownames(s)],
     mean_score = rowMeans(s)
   )
 }) |>
@@ -60,7 +57,7 @@ plot_index <- preview_pdf(
     set_names(str_glue("singscore heatmap, {collections$collection}"))
 )
 
-saveRDS(list(scores = scores, collection = collection_of), file.path(out$data, "scores.rds"))
+saveRDS(list(scores = scores, collection = set_collection), file.path(out$data, "scores.rds"))
 write_workbook(
   list(
     catalog = catalog,

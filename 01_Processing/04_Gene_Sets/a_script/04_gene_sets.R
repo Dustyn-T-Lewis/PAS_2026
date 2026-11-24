@@ -1,7 +1,7 @@
 # Every protein grouping the later steps test: the pathway collections trimmed to TEST_WINDOW
 # detected genes, GO Slim compartments, CORUM complexes, STRING clusters, the literature and ROS
-# sets, and every detected protein's memberships. Hallmark or Reactome names the clusters and
-# modules. None of this looks at the samples.
+# sets, the GO:CC sets 02_Composition scores, and every detected protein's memberships. Hallmark or
+# Reactome names the clusters. None of this looks at the samples.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
@@ -74,6 +74,17 @@ cc <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
   filter(!is.na(gene)) |>
   mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(go_id))))
 compartments <- list(Compartments = split(cc$gene, cc$set))
+
+# msigdbr 26.1 keeps the mouse orthologs of the genes in a session's first collection and reuses
+# them for every later collection, so a mouse GO:CC call here would keep only genes that are also
+# in Hallmark. The human sets are mapped with babelgene on Ensembl IDs instead, as msigdbr maps
+# them in a fresh session.
+go_cc <- msigdbr::msigdbr(species = "Homo sapiens", collection = "C5", subcollection = "GO:CC") |>
+  filter(gs_name %in% COMPOSITION_SETS)
+go_cc_mouse <- babelgene::orthologs(unique(go_cc$db_ensembl_gene), species = "Mus musculus") |>
+  distinct(db_ensembl_gene = human_ensembl, gene = symbol) |>
+  inner_join(go_cc, by = "db_ensembl_gene", relationship = "many-to-many")
+composition <- map(COMPOSITION_SETS, \(s) sort(unique(go_cc_mouse$gene[go_cc_mouse$gs_name == s])))
 
 go_ids <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:BP") |>
   distinct(term = gs_name, go_id = gs_exact_source)
@@ -176,7 +187,7 @@ all_sets <- unlist(unname(c(full, mito)), recursive = FALSE)
 literature_sets <- all_sets[intersect(LITERATURE_SETS$set, names(all_sets))]
 
 collections <- c(full, list(KEGG = kegg), mito, compartments, complexes, clusters)
-# Compartments are tested as a side list in 02_Enrichment, on its window; every kept complex and
+# Compartments are tested as a side list in 03_Enrichment, on its window; every kept complex and
 # cluster is scored and tested in 01_Fit.
 side_window <- side_list_size(length(detected_in$full))$compartments
 tested_names <- c(
@@ -238,7 +249,7 @@ saveRDS(
   list(
     full = full, tested = tested, compartments = compartments, complexes = complexes,
     clusters = clusters, goslim = goslim,
-    literature = LITERATURE_SETS, literature_sets = literature_sets
+    literature = LITERATURE_SETS, literature_sets = literature_sets, composition = composition
   ),
   file.path(out$data, "gene_sets.rds")
 )
