@@ -12,7 +12,7 @@ save_supplement(panels$A_complexes$plot, legends, "Complexes",
   figure_mm = panels$A_complexes$height_mm
 )
 in_scope <- \(x) filter(x, level == "complex" | collection == "MitoCarta") |> rename(set = feature)
-write_figure_table(panels, "Complexes",
+write_figure_table(list(Complexes = panels),
   full = list(
     score_contrasts = in_scope(fit$score_contrasts),
     score_associations = in_scope(fit$score_associations)

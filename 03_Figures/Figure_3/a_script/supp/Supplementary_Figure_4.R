@@ -1,7 +1,7 @@
 # Supplementary Figure 4, supporting Figure 3: the leading-edge proteins of every Figure 1 and
 # Figure 2 row, one A4 page per figure's share of rows, the legend on the first page and each later
-# page marked as continued (03_Figures/supplementary_legends.txt); its panel's table goes
-# to Supplementary Table 3.
+# page marked as continued (03_Figures/supplementary_legends.txt). Figure_3.R runs this script and
+# puts the panel's table in Supplementary Table 3.
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 panels <- run_panels("Supplementary_Figure_4")
@@ -17,4 +17,4 @@ legends <- page_legends("Supplementary_Figure_4", pages = length(pages), values 
   fibre_r = FIBRE_R, alpha = ALPHA
 ))
 save_supplement(panels$A_leading_edge$plot, legends, "Supplementary_Figure_4")
-write_figure_table(panels, "Supplementary_Figure_4")
+invisible(panels)

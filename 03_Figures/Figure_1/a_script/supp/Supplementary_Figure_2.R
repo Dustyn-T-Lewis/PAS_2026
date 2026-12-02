@@ -1,8 +1,8 @@
 # Supplementary Figure 2, supporting Figure 1, four A4 pages: protein-level responses (A, B), the
 # Figure 1 rows and the protein calls under models A, B and C (C, D) and under each processing
 # variant (E, F), and the compartments and hypotheses named in advance (G, H). Each page carries
-# its part of the legend (03_Figures/supplementary_legends.txt); its panels' tables go to
-# Supplementary Table 1.
+# its part of the legend (03_Figures/supplementary_legends.txt). Figure_1.R runs this script and
+# puts the panels' tables in Supplementary Table 1.
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 panels <- run_panels("Supplementary_Figure_2")
@@ -30,4 +30,4 @@ legends <- page_legends("Supplementary_Figure_2", c("C", "E", "G"), values = lis
 save_supplement(list(proteins, models, variants, hypotheses), legends, "Supplementary_Figure_2",
   figure_mm = c(panels$A_top_proteins$height_mm, NA, NA, NA)
 )
-write_figure_table(panels, "Supplementary_Figure_2")
+invisible(panels)

@@ -1,10 +1,8 @@
 # The table behind each figure, HRvLR's way: c_data/Supplementary_Table_<n>.xlsx for a main figure
-# and its supplements, Exploratory_Table.xlsx for an exploratory folder. Each figure script keeps
-# its panels' tables in c_data/<name>.rds, a main figure's script also the full results behind it,
-# and the workbook is rewritten from every such file whose script still exists: index, then one
-# sheet per drawn panel, main then supplements (A_pathways, S1_A_design; a panel whose data is a
-# list of tables gives one sheet per table, S1_C_effects), then the full results. Sourced by
-# helpers.R after figures.R.
+# and its supplements, written by the main figure's script, and Exploratory_Table.xlsx for an
+# exploratory folder: index, then one sheet per drawn panel, main then supplements (A_pathways,
+# S1_A_design; a panel whose data is a list of tables gives one sheet per table, S1_C_effects),
+# then the full results. Sourced by helpers.R after figures.R.
 
 # What each column holds, so the index can say it once for every sheet. Columns take the house
 # names (house_names()); a list column is written as its members joined by ";".
@@ -179,46 +177,40 @@ table_sheet <- function(x) {
     mutate(across(where(is.list), \(v) map_chr(v, \(m) paste(m, collapse = ";"))))
 }
 
-# panels from run_panels(); full, a named list of tables with holds saying what each is.
-write_figure_table <- function(panels, name, full = list(), holds = character()) {
-  at <- figure_paths(name)
-  stopifnot(setequal(names(full), names(holds)))
-  with_data <- compact(map(panels, \(x) if (!is.null(x$data)) x))
-  sheets <- imap(with_data, \(x, p) {
-    if (is.data.frame(x$data)) {
-      return(set_names(list(x$data), paste0(at$prefix, p)))
-    }
-    set_names(x$data, paste0(at$prefix, str_sub(p, 1, 1), "_", names(x$data)))
+# panels: run_panels() output per figure, named by figure, main first; full: named tables with
+# holds saying what each is.
+write_figure_table <- function(panels, full = list(), holds = character()) {
+  sheets <- imap(panels, \(figure, name) {
+    prefix <- figure_paths(name)$prefix
+    imap(compact(map(figure, "data")), \(d, p) {
+      if (is.data.frame(d)) {
+        return(list(list(sheet = paste0(prefix, p), data = d, holds = figure[[p]]$holds)))
+      }
+      imap(d, \(x, k) {
+        list(
+          sheet = paste0(prefix, str_sub(p, 1, 1), "_", k), data = x,
+          holds = paste0(figure[[p]]$holds, " Table: ", k, ".")
+        )
+      })
+    })
   }) |>
-    unname() |>
-    list_flatten()
-  sheet_holds <- imap(with_data, \(x, p) {
-    if (is.data.frame(x$data)) x$holds else paste0(x$holds, " Table: ", names(x$data), ".")
-  }) |>
-    unname() |>
-    unlist()
-  dir.create(dirname(at$data), recursive = TRUE, showWarnings = FALSE)
-  saveRDS(list(
-    sheets = map(sheets, table_sheet), holds = set_names(sheet_holds, names(sheets)),
-    full = map(full, table_sheet), full_holds = holds[names(full)]
-  ), at$data)
-
-  saved <- list.files(dirname(at$data), "[.]rds$", full.names = TRUE)
-  saved <- map(saved[file.exists(map_chr(
-    str_remove(basename(saved), "[.]rds$"), \(n) figure_paths(n)$script
-  ))], readRDS)
-  sheets <- c(list_flatten(map(saved, "sheets")), list_flatten(map(saved, "full")))
-  holds <- c(unlist(map(saved, "holds")), unlist(map(saved, "full_holds")))
+    list_flatten() |>
+    list_flatten() |>
+    c(imap(full, \(x, k) list(sheet = k, data = x, holds = holds[[k]])))
+  names(sheets) <- map_chr(sheets, "sheet")
   stopifnot(!anyDuplicated(names(sheets)), nchar(names(sheets)) <= 31)
-  unknown <- setdiff(unlist(map(sheets, names)), names(COLUMN_MEANINGS))
+  tables <- map(sheets, \(x) table_sheet(x$data))
+  unknown <- setdiff(unlist(map(tables, names)), names(COLUMN_MEANINGS))
   if (length(unknown) > 0) stop("no meaning in COLUMN_MEANINGS for: ", toString(unknown))
   index <- tibble(
-    sheet = names(sheets), rows = map_int(sheets, nrow), columns = map_int(sheets, ncol),
-    holds = unname(holds[names(sheets)]),
-    column_meanings = map_chr(sheets, \(x) {
+    sheet = names(tables), rows = map_int(tables, nrow), columns = map_int(tables, ncol),
+    holds = map_chr(sheets, "holds"),
+    column_meanings = map_chr(tables, \(x) {
       paste0(names(x), ": ", COLUMN_MEANINGS[names(x)], collapse = "; ")
     })
   )
-  writexl::write_xlsx(c(list(index = index), sheets), at$table)
+  at <- figure_paths(names(panels)[1])
+  dir.create(dirname(at$table), showWarnings = FALSE)
+  writexl::write_xlsx(c(list(index = index), tables), at$table)
   if (at$kind != "exploratory") to_manuscript(at$table, "Supplementary_Tables")
 }
