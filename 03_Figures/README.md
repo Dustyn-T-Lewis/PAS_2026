@@ -4,7 +4,7 @@ The paper's figures, laid out as in HRvLR: one folder per main figure, its suppl
 
 ```
 Figure_n/
-  a_script/Figure_n.R                      the composite: runs panels/, lays them out, saves
+  a_script/Figure_n.R                      the composite: runs panels/ and supp/, saves, writes the table
   a_script/panels/A_<what>.R               one script per panel, named by its letter
   a_script/supp/Supplementary_Figure_m.R   a supplementary figure filed with Figure n
   a_script/supp/panels/Sm_A_<what>.R       its panels
@@ -20,11 +20,11 @@ Figure_n/
 | [`Figure_2`](Figure_2/README.md) | Pathways that track the phenotypes | 3, the full trait grid | 2 |
 | [`Figure_3`](Figure_3/README.md) | Proteins behind the main pathway calls | 4, every leading edge | 3 |
 
-A panel script reads saved step outputs, draws one panel and returns `list(plot, data)`, some also `height_mm`; it saves nothing. `data` is the table the panel draws, or a named list of tables. A composite runs its panels with `run_panels()`, lays them out and saves with `save_figure()` or `save_supplement()`, then `write_figure_table()`. Shared figure code is in `00_Setup/Shared_functions/figures.R` and `tables.R`.
+A panel script reads saved step outputs, draws one panel and returns `list(plot, data)`, some also `height_mm`; it saves nothing. `data` is the table the panel draws, or a named list of tables. A composite runs its panels with `run_panels()`, lays them out and saves with `save_figure()` or `save_supplement()`. A main figure's composite then runs its supplements' composites (`run_supplements()`) and writes the table from all their panels with `write_figure_table()`. Shared figure code is in `00_Setup/Shared_functions/figures.R` and `tables.R`.
 
 Supplementary legends are written once, in [`supplementary_legends.txt`](supplementary_legends.txt), the numbers that follow the data as `{placeholders}` the script fills. Each page prints its own panels' part under the figure; later pages are headed "Supplementary Figure N, page k."
 
-`Supplementary_Table_n.xlsx`: sheet `index` (each sheet's rows, columns, what it holds and what each column means), then one sheet per drawn panel, main figure first (`A_pathways`, `S1_A_design`; a panel drawing several tables gives one sheet each, `S1_C_effects`), then the full results behind the figure. Each composite keeps its panels' tables in `c_data/<script>.rds` and rewrites the workbook from all of them. Built from step `.rds` files only.
+`Supplementary_Table_n.xlsx`: sheet `index` (each sheet's rows, columns, what it holds and what each column means), then one sheet per drawn panel, main figure first (`A_pathways`, `S1_A_design`; a panel drawing several tables gives one sheet each, `S1_C_effects`), then the full results behind the figure. Built from step `.rds` files only.
 
 Every run copies the figures, tables and this legends file to [`Manuscript/`](../Manuscript/README.md).
 
@@ -40,4 +40,4 @@ The main figures print a one-line note per side column; the full captions are he
 
 ## Run
 
-From the repo root, `Rscript 03_Figures/Figure_1/a_script/Figure_1.R` or `Rscript 03_Figures/Figure_1/a_script/supp/Supplementary_Figure_1.R`; all of them through `run_all.R`. A panel script also runs alone and returns its list without saving.
+From the repo root, `Rscript 03_Figures/Figure_1/a_script/Figure_1.R` draws Figure 1, Supplementary Figures 1 and 2 and Supplementary Table 1; `run_all.R` runs all three main figures. A supplementary composite also runs alone and redraws its figure without touching the table. A panel script runs alone and returns its list without saving.

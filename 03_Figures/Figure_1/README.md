@@ -13,4 +13,4 @@ Which pathways PAS shifts in females, in males and differently by sex.
 |---|---|
 | `a_script/` | `Figure_1.R`, `panels/A_pathways.R`; `supp/Supplementary_Figure_1.R` and `_2.R`, `supp/panels/S1_A_design.R` to `S1_Q_volcanoes.R`, `S2_A_top_proteins.R` to `S2_H_literature.R` |
 | `b_reports/` | `Figure_1.pdf`, `.png`; `supp/Supplementary_Figure_1.pdf`, `_2.pdf` and a PNG per page |
-| `c_data/` | `Supplementary_Table_1.xlsx`; one `.rds` per script, the panel tables the workbook is built from |
+| `c_data/` | `Supplementary_Table_1.xlsx`, written by `Figure_1.R` |
