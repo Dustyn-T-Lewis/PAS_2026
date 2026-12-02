@@ -12,8 +12,6 @@ METRICS <- c(
   fdr_le_0.05 = paste("FDR ≤", ALPHA), top_shared = paste("Top", top_n, "kept")
 )
 RATIO_CAP <- 2.5
-# The one variant named by a sample ID, as the reader should see it.
-VARIANT_LABELS <- \(x) str_replace(x, "without PAS_M1", "without M PAS mouse 1")
 
 cells <- sensitivity$counts |>
   pivot_longer(all_of(names(METRICS)), names_to = "metric", values_to = "n") |>
@@ -40,7 +38,7 @@ plot <- ggplot(cells, aes(metric, variant, fill = ratio)) +
     oob = scales::squish, name = "Absolute log2 ratio to baseline", guide = colour_bar()
   ) +
   scale_x_discrete(labels = scales::label_wrap(9)) +
-  scale_y_discrete(labels = VARIANT_LABELS) +
+  scale_y_discrete(labels = variant_label) +
   labs(
     x = NULL, y = NULL, title = "Protein results under each variant",
     subtitle = sprintf(

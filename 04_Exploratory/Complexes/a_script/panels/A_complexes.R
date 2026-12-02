@@ -27,7 +27,24 @@ rows <- transmute(shown,
   shade = unname(SHADES[key])
 )
 
-cells <- score_cells(contrasts, in_scope(fit$score_associations)) |>
+cells <- bind_rows(
+  contrasts |>
+    filter(contrast %in% COMPARISON_CONTRASTS) |>
+    transmute(
+      feature,
+      section = "Contrast", column = CONTRAST_SHORT[contrast], r_equiv, P.Value, adj.P.Val
+    ),
+  in_scope(fit$score_associations) |>
+    transmute(
+      feature,
+      section = names(SEX_TRAIT_TONES)[match(sex, SEX_NAMES)], column = TRAIT_SHORT[phenotype],
+      r_equiv, P.Value, adj.P.Val
+    )
+) |>
+  mutate(
+    section = factor(section, c("Contrast", names(SEX_TRAIT_TONES))),
+    column = factor(column, c(CONTRAST_SHORT, TRAIT_SHORT))
+  ) |>
   inner_join(select(rows, feature = term, block, label), by = "feature") |>
   arrange(match(feature, rows$term), section, column) |>
   mutate(column_block = as.character(section), id = paste(section, column))

@@ -49,6 +49,8 @@ DATABASE_COLOURS <- c(
   "GO:BP" = "#44AA99", Reactome = "#332288", Hallmark = "#DDCC77", KEGG = "#88CCEE",
   MitoCarta = "#997700"
 )
+# 05_Sensitivity's one variant named by a sample ID, as the reader should see it.
+variant_label <- \(x) str_replace(x, "without PAS_M1", "without M PAS mouse 1")
 # Models A (the main model), B and C of 05_Sensitivity.
 MODEL_NAMES <- c(
   A = "A: groups + sv1", B = "B: groups + run depth + MitoCarta + contractile",
@@ -99,10 +101,6 @@ FIBRE_NOTE <- paste0(
   "Fibre r: within-group partial r of the set's leading-edge mean (proteins z-scored) with the ",
   "GO:CC contractile fibre score; shade, absolute r."
 )
-MODEL_NOTE <- paste0(
-  "FDR B/C: the larger of the set's fgsea FDRs under models B and C (Supplementary Figure 2); ",
-  "area and ring as in the grid."
-)
 
 # HRvLR's figure theme: minimal, a light major grid, a bold title over a bold italic grey subtitle,
 # and the lowercase panel letter in a left margin column level with the title. Keys sit under the
@@ -142,12 +140,6 @@ colour_bar <- \(...) {
 
 # p as the labels print it, without scientific notation.
 format_p <- \(p) if_else(p < 0.001, "p < 0.001", sprintf("p = %.2g", p))
-
-# Set labels, with the database added where two sets from different databases share one.
-label_with_database <- function(label, collection) {
-  shared <- label %in% label[duplicated(label)]
-  if_else(shared, sprintf("%s (%s)", label, collection), label)
-}
 
 # Names the source writes in capitals or with punctuation that the upper-case MSigDB and CORUM
 # names lose, restored after sentence casing: LABEL_UPPER's words in capitals, then LABEL_FIXES
@@ -485,8 +477,8 @@ block_mm <- function(rows, min_block_mm = 0, row_mm = GRID_ROW_MM) {
   blocks <- levels(droplevels(rows$block))
   pmax(row_mm * table(rows$block)[blocks], min_block_mm)
 }
-grid_body_mm <- \(rows, min_block_mm = 0, row_mm = GRID_ROW_MM) {
-  sum(block_mm(rows, min_block_mm, row_mm)) + 0.8 * (nlevels(droplevels(rows$block)) - 1)
+grid_body_mm <- \(rows, row_mm = GRID_ROW_MM) {
+  sum(block_mm(rows, row_mm = row_mm)) + 0.8 * (nlevels(droplevels(rows$block)) - 1)
 }
 
 # Column strips of the contrast and trait grids, keyed to contrast_strips(); Contrast falls back
@@ -536,9 +528,9 @@ list_once <- function(candidates, n) {
 # Figure 1's rows: the sets each comparison contrast shows (fgsea FDR <= 0.05, one per group of
 # sets sharing their leading edges), full-proteome sets under the contrast that shows them by FDR
 # then p, MitoCarta sets shown in any contrast in the last block by their smallest p; a set listed
-# once, at most per_block a block. Each row carries the test that chose it (for a MitoCarta set
+# once, at most six a block. Each row carries the test that chose it (for a MitoCarta set
 # chosen twice, the smaller p), its fibre r there and its FDR under models B and C.
-contrast_rows <- function(enr, sens, per_block = 6) {
+contrast_rows <- function(enr, sens) {
   keys <- BLOCK_KEYS[c(CONTRAST_SHORT, "MitoCarta")]
   shades <- scales::alpha(c(contrast_tone("fill"), MitoCarta = "grey85"), 0.5)
   tones <- c(contrast_tone("line"), DATABASE_COLOURS["MitoCarta"])
@@ -553,7 +545,7 @@ contrast_rows <- function(enr, sens, per_block = 6) {
     transmute(block = "MitoCarta", term, collection)
   rows <- bind_rows(by_contrast, mitocarta) |>
     mutate(block = factor(block, names(keys))) |>
-    list_once(per_block)
+    list_once(6)
   chosen <- enr$results |>
     filter(shown) |>
     mutate(block = if_else(universe == "mito", "MitoCarta", CONTRAST_SHORT[contrast])) |>
@@ -633,7 +625,7 @@ column_counts <- function(enr) {
 # column names sit under the bars. Each column block has its own y scale, its ticks printed in the
 # gap to its left. counts holds column, direction ("up" or "down"), collection and n; columns is
 # the grid's columns and column_mm its column width.
-count_bars <- function(counts, columns, column_mm = GRID_COLUMN_MM, height_mm = BAR_MM) {
+count_bars <- function(counts, columns, column_mm = GRID_COLUMN_MM) {
   column_blocks <- unique(columns$column_block)
   place <- \(d) {
     mutate(d,
@@ -684,7 +676,7 @@ count_bars <- function(counts, columns, column_mm = GRID_COLUMN_MM, height_mm = 
     })) +
     ggh4x::force_panelsizes(
       cols = unit(column_mm * table(columns$column_block)[column_blocks], "mm"),
-      rows = unit(height_mm, "mm")
+      rows = unit(BAR_MM, "mm")
     ) +
     scale_x_discrete(
       limits = \(x) intersect(columns$column, x), labels = deframe(select(columns, column, label))
@@ -727,29 +719,6 @@ grid_with_bars <- function(grid, bars) {
     )
   grid + theme(legend.position = "none") + free(bars, type = "label", side = "l") +
     plot_layout(ncol = 1)
-}
-
-# Each score's r-equivalent against the comparison contrasts and, within each sex, against each
-# trait, as the cells of one matrix. contrasts and associations are 01_Fit's score_contrasts and
-# score_associations, already filtered to the features shown.
-score_cells <- function(contrasts, associations) {
-  contrast_cells <- contrasts |>
-    filter(contrast %in% COMPARISON_CONTRASTS) |>
-    transmute(
-      level, feature,
-      section = "Contrast", column = CONTRAST_SHORT[contrast], r_equiv, P.Value, adj.P.Val
-    )
-  trait_cells <- associations |>
-    transmute(
-      level, feature,
-      section = names(SEX_TRAIT_TONES)[match(sex, SEX_NAMES)],
-      column = TRAIT_SHORT[phenotype], r_equiv, pearson_r = r, P.Value, adj.P.Val
-    )
-  bind_rows(contrast_cells, trait_cells) |>
-    mutate(
-      section = factor(section, c("Contrast", names(SEX_TRAIT_TONES))),
-      column = factor(column, c(CONTRAST_SHORT, TRAIT_SHORT))
-    )
 }
 
 # The leading-edge heatmaps' inputs. Mice in heatmap order (group, then mouse number) with the
@@ -988,17 +957,11 @@ to_manuscript <- function(files, folder = ".") {
   stopifnot(all(file.copy(files, out, overwrite = TRUE)))
 }
 
-# A script's comment header, the lines before its first line of code, as one line.
-script_header <- function(file) {
-  lines <- readLines(file)
-  header <- lines[seq_len(which.min(str_starts(lines, "#")) - 1)]
-  str_squish(paste(str_remove(header, "^# ?"), collapse = " "))
-}
-
 # A figure's panel scripts, each run in its own environment, as YvO's stitchers do, named by the
 # file without its S<m>_ prefix (A_pathways, B_phenotype_pca). With more than one panel each plot
 # is tagged by the letter its file name starts with. A panel script returns list(plot, data) and
-# may add more; run_panels() adds holds, the script's header, for the figure's table.
+# may add more; run_panels() adds holds, the script's comment header as one line, for the figure's
+# table.
 run_panels <- function(name) {
   at <- figure_paths(name)
   files <- list.files(at$panels, paste0("^", at$prefix, "[A-Z]_.+[.]R$"), full.names = TRUE)
@@ -1007,7 +970,9 @@ run_panels <- function(name) {
   imap(files, \(file, p) {
     panel <- source(file, local = new.env())$value
     if (length(files) > 1) panel$plot <- panel$plot + labs(tag = str_sub(p, 1, 1))
-    panel$holds <- script_header(file)
+    lines <- readLines(file)
+    header <- lines[seq_len(which.min(str_starts(lines, "#")) - 1)]
+    panel$holds <- str_squish(paste(str_remove(header, "^# ?"), collapse = " "))
     panel
   })
 }
@@ -1030,16 +995,17 @@ notes_mm <- \(notes) 2.4 * sum(str_count(str_wrap(notes, NOTE_CHARACTERS), "\n")
 
 # A main figure at its printed size, as PDF (cairo, which carries Π, ≤ and the markers) and as a
 # 300 dpi PNG, in b_reports/ and Manuscript/Main_Figures.
-save_figure <- function(plot, name, height_mm, width_mm = FIGURE_WIDTH_MM) {
-  stopifnot(width_mm <= FIGURE_WIDTH_MM, height_mm <= FIGURE_MAX_MM)
+save_figure <- function(plot, name, height_mm) {
+  stopifnot(height_mm <= FIGURE_MAX_MM)
   at <- figure_paths(name)
   dir.create(at$reports, recursive = TRUE, showWarnings = FALSE)
   files <- file.path(at$reports, paste0(name, c(".pdf", ".png")))
   ggsave(files[1], plot,
-    width = width_mm, height = height_mm, units = "mm", bg = "white", device = grDevices::cairo_pdf
+    width = FIGURE_WIDTH_MM, height = height_mm, units = "mm", bg = "white",
+    device = grDevices::cairo_pdf
   )
   ggsave(files[2], plot,
-    width = width_mm, height = height_mm, units = "mm", bg = "white", device = ragg::agg_png,
+    width = FIGURE_WIDTH_MM, height = height_mm, units = "mm", bg = "white", device = ragg::agg_png,
     dpi = 300
   )
   to_manuscript(files, "Main_Figures")
@@ -1049,26 +1015,23 @@ save_figure <- function(plot, name, height_mm, width_mm = FIGURE_WIDTH_MM) {
 # (A), (B) ... lettered on across its pages, as HRvLR writes them; the supplementary figures' in
 # 03_Figures/supplementary_legends.txt, the exploratory ones' in
 # 04_Exploratory/exploratory_legends.txt. A number that follows the data is written {name} and
-# filled from values; an unfilled placeholder stops the build.
-legend_of <- function(name, values = list()) {
+# filled from values; an unfilled placeholder stops the build. Each legend is given as one caption
+# per page, HRvLR's way: split before each panel letter in at, the first page under the figure's
+# name and title and every later page headed "<Name>, page k."; pages gives each part's page
+# count, and a part's later pages say it continues. {pages} in the legend is the page count. Each
+# caption is list(heading, body).
+page_legends <- function(name, at = character(), pages = rep(1, length(at) + 1), values = list()) {
   paragraphs <- str_split_1(
     paste(readLines(figure_paths(name)$legends), collapse = "\n"), "\n\n+"
   )
-  label <- paste0(str_replace_all(name, "_", " "), ".")
-  legend <- str_squish(paragraphs[str_starts(paragraphs, fixed(label))])
+  label <- str_replace_all(name, "_", " ")
+  legend <- str_squish(paragraphs[str_starts(paragraphs, fixed(paste0(label, ".")))])
   stopifnot("no legend for this figure in its legends file" = length(legend) == 1)
+  values <- c(values, pages = sum(pages))
   for (key in names(values)) {
     legend <- str_replace_all(legend, fixed(paste0("{", key, "}")), as.character(values[[key]]))
   }
   stopifnot("a legend placeholder has no value" = !str_detect(legend, "\\{\\w+\\}"))
-  legend
-}
-# The legend as one caption per page, HRvLR's way: split before each panel letter in at, the
-# first page under the figure's name and title and every later page headed "<Name>, page k.";
-# pages gives each part's page count, and a part's later pages say it continues. {pages} in the
-# legend is the page count. Each caption is list(heading, body).
-page_legends <- function(name, at = character(), pages = rep(1, length(at) + 1), values = list()) {
-  legend <- legend_of(name, c(values, pages = sum(pages)))
   title_end <- str_locate(legend, "^[^.]+\\. [^.]*\\.")[, "end"]
   body <- str_sub(legend, title_end + 2)
   starts <- c(1, map_int(at, \(letter) {
@@ -1077,7 +1040,6 @@ page_legends <- function(name, at = character(), pages = rep(1, length(at) + 1),
   stopifnot(!anyNA(starts), length(pages) == length(starts))
   parts <- str_trim(str_sub(body, starts, c(starts[-1] - 1, -1)))
   part <- rep(seq_along(parts), pages)
-  label <- str_replace_all(name, "_", " ")
   map(seq_along(part), \(k) {
     first <- k == match(part[k], part)
     list(

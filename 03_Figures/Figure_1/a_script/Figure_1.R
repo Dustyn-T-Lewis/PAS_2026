@@ -4,7 +4,10 @@
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 panels <- run_panels("Figure_1")
-notes <- c(FIBRE_NOTE, MODEL_NOTE)
+notes <- c(FIBRE_NOTE, paste(
+  "FDR B/C: the larger of the set's fgsea FDRs under models B and C (Supplementary Figure 2);",
+  "area and ring as in the grid."
+))
 figure <- panels$A_pathways$plot +
   figure_annotation(
     "Pathways shifted by PAS",
