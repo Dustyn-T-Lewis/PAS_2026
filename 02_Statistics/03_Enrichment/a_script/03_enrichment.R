@@ -35,9 +35,7 @@ mark_shown <- function(tests, by) {
   called <- tests |>
     filter(padj <= ALPHA) |>
     mutate(
-      representative_sets(map2(universe, term, \(u, s) tested_members[[u]][[s]]), p,
-        leading_edge = leading_edge, members = "leading_edge"
-      ),
+      representative_sets(map2(universe, term, \(u, s) tested_members[[u]][[s]]), p, leading_edge),
       .by = all_of(by)
     )
   tests |>
@@ -184,12 +182,23 @@ fibre_r <- bind_rows(
   select(test, contrast, sex, phenotype, universe, term, n_leading_edge, r, p)
 stopifnot(!anyNA(fibre_r$r), !anyNA(protein_fibre_r$r))
 
+# fgsea's own table of running scores for the five strongest full-proteome sets each way.
 plot_index <- preview_pdf(
   file.path(out$reports, "03_enrichment.pdf"),
   set_names(
     map(COMPARISON_CONTRASTS, \(cn) {
-      full <- filter(results, contrast == cn, universe == "full")
-      \() gsea_table_page(full, sets$full, ranks[[cn]]$full)
+      top <- results |>
+        filter(contrast == cn, universe == "full") |>
+        slice_min(p, n = 5, by = direction, with_ties = FALSE) |>
+        arrange(desc(NES))
+      short <- set_label(top$term, 36)
+      \() {
+        print(fgsea::plotGseaTable(
+          set_names(sets$full[top$term], short), ranks[[cn]]$full,
+          transmute(top, pathway = short, NES, pval = p, padj),
+          gseaParam = 1
+        ))
+      }
     }),
     paste("strongest sets,", CONTRAST_LABELS[COMPARISON_CONTRASTS])
   )

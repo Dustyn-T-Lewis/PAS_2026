@@ -79,7 +79,9 @@ write_workbook(
   list(
     design = as_tibble(design, rownames = "sample_id"),
     contrasts = as_tibble(contrasts, rownames = "group"),
-    comparisons = tibble(contrast = CONTRASTS, comparison = COMPARISON_OF_CONTRAST[CONTRASTS]),
+    comparisons = tibble(contrast = CONTRASTS, comparison = coalesce(
+      names(COMPARISON_CONTRASTS)[match(CONTRASTS, COMPARISON_CONTRASTS)], "context"
+    )),
     surrogate = mutate(surrogate, sex = SEX_NAMES[sex]), surrogate_r = surrogate_r,
     n_sv = tibble(method = names(n_sv), n_sv = n_sv, used = 1L), plot_index = plot_index
   ),

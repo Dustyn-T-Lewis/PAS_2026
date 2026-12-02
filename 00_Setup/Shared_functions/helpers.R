@@ -23,10 +23,6 @@ COMPARISON_CONTRASTS <- c(
   female = "PAS_vs_VEH_female", male = "PAS_vs_VEH_male", sex_difference = "treatment_by_sex"
 )
 SEX_CONTRASTS <- COMPARISON_CONTRASTS[c("female", "male")]
-COMPARISON_OF_CONTRAST <- c(
-  set_names(names(COMPARISON_CONTRASTS), COMPARISON_CONTRASTS),
-  sex_in_VEH = "context", sex_in_PAS = "context"
-)
 PHENOTYPES <- c(
   "capillary_density", "csa_mean", "satellite_cells_per_fiber",
   "conductance_sol_pyr", "conductance_pla_pyr", "conductance_sol_oct"
@@ -62,30 +58,21 @@ side_list_size <- function(n_ranked) {
 
 # Sets called in one test are grouped by the proteins they share, as EnrichmentMap and DAVID group
 # them (Merico et al. 2010, PLoS One, doi:10.1371/journal.pone.0013984; Huang et al. 2007, Genome
-# Biol, doi:10.1186/gb-2007-8-9-r183), on HRvLR's average-linkage Jaccard tree: cut at 0.70, a
-# group's sets share on average at least 30% of their proteins.
-OVERLAP_CUT <- 0.70
-SPECIFIC_WINDOW <- 10
-
-# One test's sets, each given as its tested genes (sets) and its p: average-linkage clustering
-# on 1 - Jaccard (shared / union), cut at `cut`, of the tested genes or, with members =
-# "leading_edge", of each set's leading edge, the genes that carry its enrichment score
-# (Subramanian et al. 2005, PNAS, doi:10.1073/pnas.0506580102). Each group shows the smallest set
-# (tested genes) with p within `window`-fold of the group's best, ties to the smaller p. Returns
-# one row per set: overlap_group and shown.
-representative_sets <- function(sets, p, leading_edge = NULL,
-                                members = c("tested", "leading_edge"),
-                                cut = OVERLAP_CUT, window = SPECIFIC_WINDOW) {
-  members <- match.arg(members)
-  tree_on <- if (members == "tested") sets else leading_edge
+# Biol, doi:10.1186/gb-2007-8-9-r183), on HRvLR's average-linkage Jaccard tree of the tested genes,
+# or of each set's leading edge when one is given (the genes that carry its enrichment score;
+# Subramanian et al. 2005, PNAS, doi:10.1073/pnas.0506580102). Cut at 0.70, a group's sets share on
+# average at least 30% of their proteins. Each group shows the smallest set (tested genes) with p
+# within 10-fold of the group's best, ties to the smaller p. Returns one row per set:
+# overlap_group and shown.
+representative_sets <- function(sets, p, leading_edge = NULL) {
   size <- lengths(sets)
   # hclust needs two sets; a lone set is its own group.
   group <- if (length(p) > 1) {
-    cutree(hclust(as.dist(1 - jaccard(tree_on)), "average"), h = cut)
+    cutree(hclust(as.dist(1 - jaccard(leading_edge %||% sets)), "average"), h = 0.70)
   } else {
     1L
   }
-  near_best <- p <= window * ave(p, group, FUN = min)
+  near_best <- p <= 10 * ave(p, group, FUN = min)
   pick <- order(group, !near_best, size, p)
   tibble(overlap_group = unname(group), shown = seq_along(p) %in% pick[!duplicated(group[pick])])
 }
@@ -204,10 +191,10 @@ composition_score <- function(quant, symbols) {
   list(proteins = proteins, score = colMeans(t(scale(t(E[proteins, , drop = FALSE])))))
 }
 
-# dpcQuant takes about two and a half minutes per detection slope, so each fit is kept in c_data/
+# dpcQuant takes about two and a half minutes per detection slope, so each fit is kept in dir
 # and refitted when the filtered precursors change or REFIT_DPCQUANT=TRUE.
-dpcquant_cache <- \(dir, slope) file.path(dir, sprintf("dpcquant_slope_%s.rds", slope))
-dpcquant_cached <- function(y, slope, file) {
+dpcquant_cached <- function(y, slope, dir) {
+  file <- file.path(dir, sprintf("dpcquant_slope_%s.rds", slope))
   fingerprint <- c(dim(y), sum(y$E, na.rm = TRUE))
   refit <- isTRUE(as.logical(Sys.getenv("REFIT_DPCQUANT", "FALSE")))
   cached <- if (file.exists(file) && !refit) readRDS(file)
@@ -243,16 +230,6 @@ first_symbol <- \(genes) str_split_i(genes, ";", 1)
 # Set names in MSigDB style: upper case, runs of other characters as one underscore.
 set_id <- \(x) str_to_upper(str_replace_all(x, "[^A-Za-z0-9]+", "_"))
 
-# STRING v12, mouse, medium confidence. map(), get_clusters() and get_interactions() read the
-# copies in 00_Setup/Input/STRING_v12, but STRINGdb$new() contacts string-db.org every time it is
-# constructed and get_ppi_enrichment() is computed on that server.
-string_db <- function() {
-  STRINGdb::STRINGdb$new(
-    version = "12.0", species = 10090, score_threshold = 400, network_type = "full",
-    input_directory = input_path("STRING_v12")
-  )
-}
-
 # Π (Xiao et al. 2014): p raised to |log2 fold change|. A ranking that rewards large changes;
 # it controls no error rate, and Π <= 0.05 can include proteins with p > 0.05.
 pi_score <- \(p, logfc) p^abs(logfc)
@@ -265,6 +242,9 @@ tier_counts <- function(p, fdr, pi = NULL) {
   )
 }
 
+# Smallest set fgsea::fora tests when naming a STRING cluster or reading a module's content.
+LABEL_MIN_SIZE <- 10
+
 # One protein per gene, the rule enrichVolcano applies: the most abundant protein represents the
 # gene, ties broken by accession. Returns a logical keep vector in input order.
 one_per_gene <- function(protein, gene, abundance) {
@@ -272,48 +252,6 @@ one_per_gene <- function(protein, gene, abundance) {
   keep <- logical(length(protein))
   keep[o] <- !duplicated(gene[o])
   keep & !is.na(gene) & gene != ""
-}
-
-# Reactome's disease and infection branch, left out of the tested Reactome sets and of labels.
-REACTOME_DISEASE <- paste0(
-  "INFECTION|INFECTIOUS|DISEASE|VIRUS|VIRAL|CANCER|BACTERIAL|LEISHMANIA|SARS_COV|HIV|",
-  "INFLUENZA|DEFECTIVE|MUTANT|VARIANT"
-)
-
-# A protein group's name: its most over-represented term (fgsea::fora against the detected
-# proteome, BH across the sets tested for that group) when that term reaches FDR <= 0.05, else
-# "unannotated". Used for STRING clusters, so no group is named by a chance hit.
-LABEL_MIN_SIZE <- 10
-label_groups <- function(groups, collections, universe) {
-  sets <- unlist(unname(collections), recursive = FALSE)
-  sets <- sets[!str_detect(names(sets), paste0("^REACTOME_.*(", REACTOME_DISEASE, ")"))]
-  map(groups, \(g) {
-    top <- fgsea::fora(sets, g, universe,
-      minSize = LABEL_MIN_SIZE, maxSize = TEST_WINDOW$full[2]
-    ) |>
-      as_tibble() |>
-      slice_min(pval, n = 1, with_ties = FALSE)
-    named <- nrow(top) == 1 && top$padj <= ALPHA
-    tibble(
-      size = length(g), label = if (named) top$pathway else "unannotated",
-      label_fdr = if (named) top$padj else NA_real_, members = paste(g, collapse = ";")
-    )
-  }) |>
-    list_rbind() |>
-    mutate(label_id = str_trunc(
-      str_remove(str_to_upper(label), "^(HALLMARK|REACTOME)_"),
-      40,
-      ellipsis = ""
-    ), .after = label)
-}
-
-# log2 abundance minus the protein's mean over its own sex's vehicle mice. targets lists the
-# columns of values in order.
-centre_on_vehicle <- function(values, targets) {
-  vehicle_mean <- vapply(c(F = "VEH_F", M = "VEH_M"), \(g) {
-    rowMeans(values[, targets$group == g, drop = FALSE])
-  }, numeric(nrow(values)))
-  values - vehicle_mean[, targets$sex]
 }
 
 # A step's preview PDF: one landscape page per named function, each drawing with a package's own
@@ -329,20 +267,6 @@ preview_pdf <- function(file, pages) {
   tibble(file = basename(file), page = seq_along(pages), shows = names(pages))
 }
 
-# fgsea's own table of running scores for the five strongest sets each way among results (term, NES,
-# p, padj, direction), on the ranking they were tested against; a preview_pdf page.
-gsea_table_page <- function(results, sets, ranks) {
-  top <- results |>
-    slice_min(p, n = 5, by = direction, with_ties = FALSE) |>
-    arrange(desc(NES))
-  short <- set_label(top$term, 36)
-  print(fgsea::plotGseaTable(
-    set_names(sets[top$term], short), ranks,
-    transmute(top, pathway = short, NES, pval = p, padj),
-    gseaParam = 1
-  ))
-}
-
 # Workbooks name a column the same way whichever package computed it: p and its BH FDR fdr, logFC,
 # NES, set, protein, abundance and pi_score. The rds files keep the packages' names, which the
 # figures read; house_names() renames the ones that differ as a workbook is written, so a table
@@ -356,7 +280,6 @@ house_names <- \(x) rename(x, any_of(HOUSE_NAMES))
 # Every workbook opens on read_me and ends with the packages loaded, including those called
 # through :: without being attached.
 write_workbook <- function(sheets, holds, file) {
-  stopifnot(length(sheets) == length(holds))
   sheets <- map(sheets, house_names)
   sheets <- c(sheets, list(
     package_versions = sessioninfo::package_info("loaded", dependencies = FALSE) |>

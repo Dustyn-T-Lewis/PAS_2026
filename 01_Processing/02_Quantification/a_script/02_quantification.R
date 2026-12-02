@@ -17,7 +17,7 @@ inputs <- c(
   mitocarta = input_path("Mouse.MitoCarta3.0.xls")
 )
 y <- readRDS(inputs[["precursors"]])$y
-quantified <- dpcquant_cached(y, DPC_SLOPE, dpcquant_cache(out$data, DPC_SLOPE))
+quantified <- dpcquant_cached(y, DPC_SLOPE, out$data)
 
 dpc_cn <- dpcCN(y$E)
 dpc_on <- dpcON(y$E, robust = TRUE)
