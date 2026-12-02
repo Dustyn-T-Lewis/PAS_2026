@@ -939,7 +939,6 @@ figure_paths <- function(name) {
     panels = path_of(home, "a_script", sub, "panels"),
     prefix = if (kind == "supp") paste0("S", str_extract(name, "\\d+$"), "_") else "",
     reports = path_of(home, "b_reports", sub),
-    data = file.path(home, "c_data", paste0(name, ".rds")),
     table = file.path(home, "c_data", table),
     legends = if (kind == "exploratory") {
       here("04_Exploratory", "exploratory_legends.txt")
@@ -975,6 +974,13 @@ run_panels <- function(name) {
     panel$holds <- str_squish(paste(str_remove(header, "^# ?"), collapse = " "))
     panel
   })
+}
+
+# The supplementary figures filed under a main figure, each script run in its own environment;
+# each returns its panels, for the main figure's table.
+run_supplements <- function(name) {
+  supplements <- names(FIGURE_OF)[FIGURE_OF == name]
+  map(set_names(supplements), \(s) source(figure_paths(s)$script, local = new.env())$value)
 }
 
 # A main figure's title and subtitle, larger than a panel's, and notes printed under it, each note

@@ -1,5 +1,6 @@
 # Supplementary Figure 3, supporting Figure 2: the full trait pathway grid on one A4 page with its
-# legend (03_Figures/supplementary_legends.txt); its panel's table goes to Supplementary Table 2.
+# legend (03_Figures/supplementary_legends.txt). Figure_2.R runs this script and puts the panel's
+# table in Supplementary Table 2.
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 panels <- run_panels("Supplementary_Figure_3")
@@ -10,4 +11,4 @@ legends <- page_legends("Supplementary_Figure_3", values = list(
   mice_per_sex = max(table(fit$targets$sex))
 ))
 save_supplement(panels$A_trait_pathways$plot, legends, "Supplementary_Figure_3")
-write_figure_table(panels, "Supplementary_Figure_3")
+invisible(panels)

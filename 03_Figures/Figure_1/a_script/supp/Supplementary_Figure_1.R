@@ -1,7 +1,7 @@
 # Supplementary Figure 1, study, data and model, four A4 pages: design and phenotypes (A-E),
 # quality control (F-I), what drives the proteome (J-N) and the protein-level results (O-Q). Each
-# page carries its part of the legend (03_Figures/supplementary_legends.txt); its panels' tables
-# go to Supplementary Table 1.
+# page carries its part of the legend (03_Figures/supplementary_legends.txt). Figure_1.R runs this
+# script and puts the panels' tables in Supplementary Table 1.
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 panels <- run_panels("Supplementary_Figure_1")
@@ -35,4 +35,4 @@ legends <- page_legends("Supplementary_Figure_1", c("F", "J", "O"), values = lis
   sv1_sex_r2 = sprintf("%.2f", filter(pca$sv1_permanova, term == "sex")$r2)
 ))
 save_supplement(list(design, quality, drivers, proteins), legends, "Supplementary_Figure_1")
-write_figure_table(panels, "Supplementary_Figure_1")
+invisible(panels)

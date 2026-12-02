@@ -1,7 +1,7 @@
 # Supplementary Figure 4: the proteins behind every Figure 1 and Figure 2 row, one leading-edge
 # heatmap slice per row at the contrast or trait that chose it, at most SETS_PER_PAGE slices to an
 # A4 page, a figure's rows never sharing a page. plot is a list of pages; figure names the figure
-# each page shows.
+# each page shows; leading_edges holds every leading-edge protein of every row, for Figure_3.R.
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 inputs <- c(
@@ -44,6 +44,11 @@ list(
       transmute(figure,
         block = as.character(block), set = term, key, universe, feature, gene, effect, fibre_r
       )
+  }) |>
+    list_rbind(),
+  leading_edges = imap(sets, \(s, figure) {
+    leading_edge_proteins(s, data$stats, n = Inf) |>
+      transmute(figure, set = term, key, universe, feature, gene, effect, fibre_r)
   }) |>
     list_rbind()
 )

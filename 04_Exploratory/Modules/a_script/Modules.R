@@ -36,7 +36,7 @@ legends <- page_legends("Modules", "D", values = list(
   alpha = ALPHA
 ))
 save_supplement(pages, legends, "Modules")
-write_figure_table(panels, "Modules",
+write_figure_table(list(Modules = panels),
   full = list(
     membership = m$membership, module_contrasts = fit$module_contrasts,
     module_associations = fit$module_associations
