@@ -1,6 +1,6 @@
 # Figure style, after HRvLR's: colours sampled from the design panel so a contrast looks the same
 # in the schematic and every plot, a minimal theme, the plots more than one panel draws, and the
-# writers 05_Manuscript uses. Sourced by helpers.R.
+# writers every figure script uses. Sourced by helpers.R.
 
 library(ggplot2)
 library(patchwork)
@@ -791,13 +791,13 @@ le_undetected <- \(x, y, size = 0.7) {
   )
 }
 
-# Each set's leading-edge proteins with the largest |effect| at its key, at most LE_MAX_PROTEINS.
-leading_edge_proteins <- function(sets, stats) {
+# Each set's leading-edge proteins with the largest |effect| at its key, at most n (Inf for all).
+leading_edge_proteins <- function(sets, stats, n = LE_MAX_PROTEINS) {
   sets |>
     transmute(term, key, universe, gene = str_split(leading_edge, ";")) |>
     unnest(gene) |>
     inner_join(stats, by = c("key", "universe", "gene")) |>
-    slice_max(abs(effect), n = LE_MAX_PROTEINS, by = term, with_ties = FALSE)
+    slice_max(abs(effect), n = n, by = term, with_ties = FALSE)
 }
 
 # Leading-edge heatmap after HRvLR: one slice per set (sets holds term, key, universe,
@@ -925,40 +925,77 @@ leading_edge_panel <- function(sets, data, width_mm, columns = 1, row_mm = 1.95,
   )
 }
 
-# A main figure or supplementary figure's panel scripts (04_Figures/<item>/<panel>.R), each run in
-# its own environment, as YvO's stitchers do. With more than one panel each plot is tagged by the
-# letter its file name starts with, upper case in a supplementary figure, whose letters run on
-# across its pages. A panel script returns list(plot, data) and may add more; a panel whose table
-# is already a sheet of the step that computed it returns source, naming that sheet, in place of
-# data.
-run_panels <- function(item, panels) {
-  supplement <- str_starts(item, "Supplementary")
-  map(set_names(panels), \(name) {
-    panel <- source(here("04_Figures", item, paste0(name, ".R")), local = new.env())$value
-    letter <- str_sub(name, 1, 1)
-    if (length(panels) > 1) {
-      panel$plot <- panel$plot + labs(tag = if (supplement) toupper(letter) else letter)
+# Where a figure lives, HRvLR's way. A main figure is 03_Figures/<name>; each supplementary figure
+# is filed with the main figure it supports, under its a_script/supp/ and b_reports/supp/; any other
+# name is a folder of 04_Exploratory. Panel scripts are a_script/[supp/]panels/<letter>_<what>.R,
+# a supplement's prefixed S<m>_.
+FIGURE_OF <- c(
+  Supplementary_Figure_1 = "Figure_1", Supplementary_Figure_2 = "Figure_1",
+  Supplementary_Figure_3 = "Figure_2", Supplementary_Figure_4 = "Figure_3"
+)
+path_of <- \(...) do.call(file.path, as.list(c(...)))
+figure_paths <- function(name) {
+  kind <- case_when(
+    name %in% names(FIGURE_OF) ~ "supp", str_starts(name, "Figure_") ~ "main",
+    .default = "exploratory"
+  )
+  home <- switch(kind,
+    supp = here("03_Figures", FIGURE_OF[[name]]),
+    main = here("03_Figures", name),
+    exploratory = here("04_Exploratory", name)
+  )
+  sub <- if (kind == "supp") "supp"
+  table <- if (kind == "exploratory") {
+    "Exploratory_Table.xlsx"
+  } else {
+    paste0("Supplementary_Table_", str_extract(basename(home), "\\d+$"), ".xlsx")
+  }
+  list(
+    kind = kind, home = home,
+    script = path_of(home, "a_script", sub, paste0(name, ".R")),
+    panels = path_of(home, "a_script", sub, "panels"),
+    prefix = if (kind == "supp") paste0("S", str_extract(name, "\\d+$"), "_") else "",
+    reports = path_of(home, "b_reports", sub),
+    data = file.path(home, "c_data", paste0(name, ".rds")),
+    table = file.path(home, "c_data", table),
+    legends = if (kind == "exploratory") {
+      here("04_Exploratory", "exploratory_legends.txt")
+    } else {
+      here("03_Figures", "supplementary_legends.txt")
     }
-    panel
-  })
+  )
 }
 
-manuscript_path <- \(part, file) here("05_Manuscript", part, file)
+# Every run copies the paper's figures, tables and legends to Manuscript/<folder>; the
+# exploratory figures stay out.
+to_manuscript <- function(files, folder = ".") {
+  out <- here("Manuscript", folder)
+  dir.create(out, recursive = TRUE, showWarnings = FALSE)
+  stopifnot(all(file.copy(files, out, overwrite = TRUE)))
+}
 
-# A figure's workbook, 05_Manuscript/c_data/<name>.xlsx: read_me, then the table each panel draws,
-# one sheet per panel (a panel whose data is a list of tables gives one sheet per table,
-# <panel>_<table>), columns named as the step workbooks name them. read_me names each panel's
-# sheet, or the step workbook sheet that already holds its table.
-write_figure_workbook <- function(panels, name) {
-  sheets <- list_flatten(compact(map(panels, "data")), name_spec = "{outer}_{inner}") |>
-    map(house_names)
-  read_me <- imap(panels, \(x, p) {
-    tibble(panel = p, table = x$source %||% toString(str_subset(names(sheets), paste0("^", p))))
-  }) |>
-    list_rbind()
-  writexl::write_xlsx(
-    c(list(read_me = read_me), sheets), manuscript_path("c_data", paste0(name, ".xlsx"))
-  )
+# A script's comment header, the lines before its first line of code, as one line.
+script_header <- function(file) {
+  lines <- readLines(file)
+  header <- lines[seq_len(which.min(str_starts(lines, "#")) - 1)]
+  str_squish(paste(str_remove(header, "^# ?"), collapse = " "))
+}
+
+# A figure's panel scripts, each run in its own environment, as YvO's stitchers do, named by the
+# file without its S<m>_ prefix (A_pathways, B_phenotype_pca). With more than one panel each plot
+# is tagged by the letter its file name starts with. A panel script returns list(plot, data) and
+# may add more; run_panels() adds holds, the script's header, for the figure's table.
+run_panels <- function(name) {
+  at <- figure_paths(name)
+  files <- list.files(at$panels, paste0("^", at$prefix, "[A-Z]_.+[.]R$"), full.names = TRUE)
+  stopifnot(length(files) > 0)
+  names(files) <- str_remove(basename(files), paste0("^", at$prefix)) |> str_remove("[.]R$")
+  imap(files, \(file, p) {
+    panel <- source(file, local = new.env())$value
+    if (length(files) > 1) panel$plot <- panel$plot + labs(tag = str_sub(p, 1, 1))
+    panel$holds <- script_header(file)
+    panel
+  })
 }
 
 # A main figure's title and subtitle, larger than a panel's, and notes printed under it, each note
@@ -978,29 +1015,34 @@ figure_annotation <- function(title, subtitle = NULL, notes = NULL) {
 notes_mm <- \(notes) 2.4 * sum(str_count(str_wrap(notes, NOTE_CHARACTERS), "\n") + 1)
 
 # A main figure at its printed size, as PDF (cairo, which carries Π, ≤ and the markers) and as a
-# 300 dpi PNG.
+# 300 dpi PNG, in b_reports/ and Manuscript/Main_Figures.
 save_figure <- function(plot, name, height_mm, width_mm = FIGURE_WIDTH_MM) {
   stopifnot(width_mm <= FIGURE_WIDTH_MM, height_mm <= FIGURE_MAX_MM)
-  save <- \(ext, ...) {
-    ggsave(manuscript_path("b_reports", paste0(name, ext)), plot,
-      width = width_mm, height = height_mm, units = "mm", bg = "white", ...
-    )
-  }
-  save(".pdf", device = grDevices::cairo_pdf)
-  save(".png", device = ragg::agg_png, dpi = 300)
+  at <- figure_paths(name)
+  dir.create(at$reports, recursive = TRUE, showWarnings = FALSE)
+  files <- file.path(at$reports, paste0(name, c(".pdf", ".png")))
+  ggsave(files[1], plot,
+    width = width_mm, height = height_mm, units = "mm", bg = "white", device = grDevices::cairo_pdf
+  )
+  ggsave(files[2], plot,
+    width = width_mm, height = height_mm, units = "mm", bg = "white", device = ragg::agg_png,
+    dpi = 300
+  )
+  to_manuscript(files, "Main_Figures")
 }
 
-# Supplementary figure legends: written once, in 05_Manuscript/supplementary_legends.txt, one
-# paragraph per figure opening "Supplementary Figure N. Title (k pages).", panels (A), (B) ...
-# lettered on across its pages, as HRvLR writes them. A number that follows the data is written
-# {name} and filled from values; an unfilled placeholder stops the build.
+# Figure legends: written once, one paragraph per figure opening "<Name>. Title (k pages).", panels
+# (A), (B) ... lettered on across its pages, as HRvLR writes them; the supplementary figures' in
+# 03_Figures/supplementary_legends.txt, the exploratory ones' in
+# 04_Exploratory/exploratory_legends.txt. A number that follows the data is written {name} and
+# filled from values; an unfilled placeholder stops the build.
 legend_of <- function(name, values = list()) {
   paragraphs <- str_split_1(
-    paste(readLines(manuscript_path(".", "supplementary_legends.txt")), collapse = "\n"), "\n\n+"
+    paste(readLines(figure_paths(name)$legends), collapse = "\n"), "\n\n+"
   )
   label <- paste0(str_replace_all(name, "_", " "), ".")
   legend <- str_squish(paragraphs[str_starts(paragraphs, fixed(label))])
-  stopifnot("no legend for this figure in supplementary_legends.txt" = length(legend) == 1)
+  stopifnot("no legend for this figure in its legends file" = length(legend) == 1)
   for (key in names(values)) {
     legend <- str_replace_all(legend, fixed(paste0("{", key, "}")), as.character(values[[key]]))
   }
@@ -1008,12 +1050,12 @@ legend_of <- function(name, values = list()) {
   legend
 }
 # The legend as one caption per page, HRvLR's way: split before each panel letter in at, the
-# first page under the figure's title and every later page headed "Supplementary Figure N, page
-# k."; pages gives each part's page count, and a part's later pages say it continues. {pages} in
-# the legend is the page count. Each caption is list(heading, body).
+# first page under the figure's name and title and every later page headed "<Name>, page k.";
+# pages gives each part's page count, and a part's later pages say it continues. {pages} in the
+# legend is the page count. Each caption is list(heading, body).
 page_legends <- function(name, at = character(), pages = rep(1, length(at) + 1), values = list()) {
   legend <- legend_of(name, c(values, pages = sum(pages)))
-  title_end <- str_locate(legend, "^Supplementary Figure \\d+\\. [^.]*\\.")[, "end"]
+  title_end <- str_locate(legend, "^[^.]+\\. [^.]*\\.")[, "end"]
   body <- str_sub(legend, title_end + 2)
   starts <- c(1, map_int(at, \(letter) {
     str_locate(body, fixed(paste0("(", letter, ")")))[, "start"]
@@ -1050,11 +1092,13 @@ wrap_mm <- function(text, width_mm, fontsize, face = "plain") {
   }, .init = "")
 }
 
+
 # A supplementary figure as A4 portrait pages, HRvLR's way: each page's figure from the top margin
 # and its caption (page_legends()) under it, its heading in bold. pages is one plot or a list, one
 # per page. A page of fixed-size panels shorter than the page is given its height in figure_mm (NA
 # fills the page), so its caption follows it rather than the page foot. One PDF (cairo_pdf,
-# onefile) and a 300 dpi PNG per page (<name>.png, or <name>_page<k>.png).
+# onefile) and a 300 dpi PNG per page (<name>.png, or <name>_page<k>.png) in b_reports/; a
+# supplementary figure's PDF and the legends are also copied to Manuscript/.
 save_supplement <- function(pages, legends, name, figure_mm = NA) {
   if (is_ggplot(pages) || inherits(pages, "patchwork")) pages <- list(pages)
   stopifnot(length(legends) == length(pages))
@@ -1087,16 +1131,25 @@ save_supplement <- function(pages, legends, name, figure_mm = NA) {
       plot_layout(heights = heights) +
       plot_annotation(theme = theme(plot.margin = margin_auto(PAGE_MARGIN_MM, unit = "mm")))
   })
-  grDevices::cairo_pdf(manuscript_path("b_reports", paste0(name, ".pdf")),
+  at <- figure_paths(name)
+  dir.create(at$reports, recursive = TRUE, showWarnings = FALSE)
+  pdf <- file.path(at$reports, paste0(name, ".pdf"))
+  grDevices::cairo_pdf(pdf,
     width = A4_MM[["width"]] / 25.4, height = A4_MM[["height"]] / 25.4, onefile = TRUE
   )
   walk(composed, print)
   grDevices::dev.off()
+  # Pages from an earlier, longer render would otherwise linger.
+  unlink(list.files(at$reports, paste0("^", name, "(_page\\d+)?[.]png$"), full.names = TRUE))
   png_names <- paste0(name, if (length(composed) > 1) paste0("_page", seq_along(composed)), ".png")
   walk2(composed, png_names, \(p, file) {
-    ggsave(manuscript_path("b_reports", file), p,
+    ggsave(file.path(at$reports, file), p,
       width = A4_MM[["width"]], height = A4_MM[["height"]], units = "mm",
       device = ragg::agg_png, dpi = 300, bg = "white"
     )
   })
+  if (at$kind == "supp") {
+    to_manuscript(pdf, "Supplementary_Figures")
+    to_manuscript(at$legends)
+  }
 }

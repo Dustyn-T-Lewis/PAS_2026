@@ -33,8 +33,9 @@ PHENOTYPES <- c(
 )
 # The design codes sex F and M; workbooks and the association tables spell it out.
 SEX_NAMES <- c(F = "female", M = "male")
-# figures.R reads these constants, so it is sourced once they exist.
+# figures.R reads these constants, so it is sourced once they exist; tables.R uses figures.R.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
+source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
 input_path <- \(...) here("00_Setup", "Input", ...)
 output_path <- \(stage, step, file) here(stage, step, "c_data", file)
