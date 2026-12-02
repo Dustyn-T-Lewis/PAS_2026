@@ -2,8 +2,6 @@
 
 Every model and test, run once on all 20 mice after `01_Processing`. The figures read these results and refit nothing. Steps run in number order.
 
-![The seven statistics steps, the five contrasts and who reads the results](schematic.png)
-
 | Step | Holds |
 |---|---|
 | [`01_Fit`](01_Fit/README.md) | protein, score and module contrasts; phenotype effects and associations |

@@ -2,8 +2,6 @@
 
 From the DIA-NN report to protein values per mouse, plus every protein grouping later steps test. Nothing here compares groups. Steps run in number order.
 
-![The six processing steps, their methods and the files they write](schematic.png)
-
 | Step | Holds |
 |---|---|
 | [`01_Filtering`](01_Filtering/README.md) | the filtered precursor matrix |

@@ -21,4 +21,4 @@ Co-abundance modules by WGCNA on the full proteome with sv1 removed. `02_Statist
 
 - Power 16; 15 modules of 34 to 285 proteins; 558 proteins in no module (grey).
 - Median best-match Jaccard 0.17 to 0.48; only turquoise (0.38) and brown (0.36) re-form in more than a tenth of the draws, and 10 of the 15 never re-form.
-- No eigengene test in 01_Fit reaches FDR ≤ 0.05 (smallest 0.17), so Supplementary Figure 6 shows the modules as exploratory.
+- No eigengene test in 01_Fit reaches FDR ≤ 0.05 (smallest 0.17), so the modules are drawn in `04_Exploratory/Modules` as exploratory and left out of the manuscript.
