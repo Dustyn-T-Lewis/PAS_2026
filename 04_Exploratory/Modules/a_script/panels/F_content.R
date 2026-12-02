@@ -10,7 +10,10 @@ rows <- m$content |>
   slice_min(p, n = N_SETS, by = module, with_ties = FALSE) |>
   arrange(factor(module, m$modules), p) |>
   mutate(
-    y = -row_number(), set = label_with_database(set_label(term), collection),
+    # Two sets from different databases can share a label, so those name their database.
+    set = set_label(term),
+    set = if_else(set %in% set[duplicated(set)], sprintf("%s (%s)", set, collection), set),
+    y = -row_number(),
     stats = sprintf("%d / %d", overlap, size)
   )
 modules <- summarise(rows,

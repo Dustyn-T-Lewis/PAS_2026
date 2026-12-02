@@ -6,8 +6,6 @@ inputs <- c(sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensit
 sensitivity <- readRDS(inputs[["sensitivity"]])
 named <- sensitivity$named
 FDR_BINS <- c(sprintf("≤ %.2f", c(ALPHA, FDR_LOOSE, 0.25)), "> 0.25")
-# The one variant named by a sample ID, as the reader should see it.
-VARIANT_LABELS <- \(x) str_replace(x, "without PAS_M1", "without M PAS mouse 1")
 
 order <- named |>
   filter(variant == "baseline") |>
@@ -30,7 +28,7 @@ plot <- ggplot(cells, aes(variant, row, fill = fdr)) +
     strip = contrast_strips(y = levels(droplevels(cells$contrast)))
   ) +
   scale_y_discrete(labels = genes) +
-  scale_x_discrete(labels = \(x) str_wrap(VARIANT_LABELS(x), 12)) +
+  scale_x_discrete(labels = \(x) str_wrap(variant_label(x), 12)) +
   scale_fill_manual(
     values = set_names(c("#4D4D4D", "#999999", "#D9D9D9", "#F5F5F5"), FDR_BINS),
     name = "FDR", drop = FALSE
