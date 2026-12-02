@@ -35,7 +35,7 @@ Rscript -e 'renv::restore()'
 Rscript run_all.R
 ```
 
-About 6 minutes on a laptop, the last 1.5 for the figures; about 4 more if the three cached limpa quantifications (`dpcquant_slope_*.rds`) are deleted and refitted. R 4.6.0; `renv.lock` pins every package, and enrichVolcano installs from github.com/Dustyn-T-Lewis/enrichVolcano. The lock still pins enrichVolcano at commit e92594a7; re-pin it to 2.3.1 once its `fix/msigdbr-ortholog-cache` branch is pushed. The run needs internet: msigdbr downloads MSigDB 2026.1 from Zenodo on its first run (then cached), and STRINGdb contacts string-db.org.
+About 7 minutes on a laptop, the last 1.5 for the figures; about 4 more if the three cached limpa quantifications (`dpcquant_slope_*.rds`) are deleted and refitted. R 4.6.0; `renv.lock` pins every package, and enrichVolcano installs from github.com/Dustyn-T-Lewis/enrichVolcano. The lock still pins enrichVolcano at commit e92594a7; re-pin it to 2.3.1 once its `fix/msigdbr-ortholog-cache` branch is pushed. The run needs internet: msigdbr downloads MSigDB 2026.1 from Zenodo on its first run (then cached), and STRINGdb contacts string-db.org.
 
 ## History
 

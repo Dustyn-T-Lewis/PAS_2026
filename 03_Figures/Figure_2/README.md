@@ -12,4 +12,4 @@ An association is co-movement across mice of one sex and says nothing about what
 |---|---|
 | `a_script/` | `Figure_2.R`, `panels/A_trait_pathways.R`; `supp/Supplementary_Figure_3.R`, `supp/panels/S3_A_trait_pathways.R` |
 | `b_reports/` | `Figure_2.pdf`, `.png`; `supp/Supplementary_Figure_3.pdf`, `.png` |
-| `c_data/` | `Supplementary_Table_2.xlsx`; one `.rds` per script |
+| `c_data/` | `Supplementary_Table_2.xlsx`, written by `Figure_2.R` |

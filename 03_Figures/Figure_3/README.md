@@ -10,4 +10,4 @@ The proteins behind the main pathway calls, per mouse.
 |---|---|
 | `a_script/` | `Figure_3.R`, `panels/A_leading_edge.R`; `supp/Supplementary_Figure_4.R`, `supp/panels/S4_A_leading_edge.R` |
 | `b_reports/` | `Figure_3.pdf`, `.png`; `supp/Supplementary_Figure_4.pdf` and a PNG per page |
-| `c_data/` | `Supplementary_Table_3.xlsx`; one `.rds` per script |
+| `c_data/` | `Supplementary_Table_3.xlsx`, written by `Figure_3.R` |
