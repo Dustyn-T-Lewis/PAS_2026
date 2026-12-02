@@ -232,7 +232,8 @@ GROUP_AXIS <- scale_x_discrete(labels = GROUP_LABELS, guide = guide_axis(angle =
 
 # PCA scores with a shaded 95% t-ellipse per group (fill: group; shape: treatment), the PERMANOVA
 # terms in the top-right corner (bold at p <= 0.05), and dark grey arrows (x, y, label) from the
-# origin, each named at its head. An arrow of length 1 on an axis reaches 80% of the largest score.
+# origin, each named near its head, the names repelled off the points. An arrow of length 1 on an
+# axis reaches 80% of the largest score.
 pca_panel <- function(scores, variance, title, subtitle, permanova, arrows) {
   axis <- \(i) sprintf("PC%d (%.1f%%)", i, 100 * variance[i])
   scores <- mutate(scores, group = factor(group, FIGURE_GROUPS))
@@ -258,9 +259,19 @@ pca_panel <- function(scores, variance, title, subtitle, permanova, arrows) {
       colour = "grey25"
     ) +
     group_points() +
-    geom_text(
-      aes(x * 1.08, y * 1.08, label = label, hjust = if_else(x < 0, 1, 0)), arrows,
-      size = TEXT_MM, fontface = "bold", colour = "grey25", lineheight = 0.9
+    # The points and steps along each arrow join the layer unlabelled, so the names keep clear
+    # of the points and the arrows.
+    ggrepel::geom_text_repel(
+      aes(x, y, label = label),
+      bind_rows(
+        arrows, transmute(scores, x = PC1, y = PC2, label = ""),
+        cross_join(select(arrows, x, y), tibble(k = 1:9 / 10)) |>
+          transmute(x = x * k, y = y * k, label = "")
+      ),
+      size = TEXT_MM, fontface = "bold", colour = "grey25", lineheight = 0.9,
+      box.padding = unit(1, "mm"), point.size = 2, point.padding = unit(0.5, "mm"),
+      min.segment.length = unit(2, "mm"), segment.size = 0.2, segment.colour = "grey50",
+      max.overlaps = Inf, seed = SEED
     ) +
     geom_text(
       aes(Inf, Inf, label = text, fontface = face, vjust = vjust), permanova,

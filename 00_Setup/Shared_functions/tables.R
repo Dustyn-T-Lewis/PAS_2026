@@ -73,14 +73,20 @@ COLUMN_MEANINGS <- c(
   logFC_male = "log2 fold change, PAS against VEH in males",
   logFC_shrunk = "log2 fold change shrunk by ashr",
   effect = "log2 fold change (contrast) or slope per SD of the trait (association) at key",
-  estimate = "slope per SD of the trait (association) or eigengene difference (contrast)",
+  estimate = paste(
+    "eigengene difference at the contrast (difference of differences for T×S), or slope of the",
+    "eigengene or set score per SD of the trait (SD over all mice) within one sex"
+  ),
   ci_low = "lower 95% confidence limit",
   ci_high = "upper 95% confidence limit",
   abundance = "mean log2 abundance across mice (a set's mean score for scored sets)",
   t = "moderated (limma) or least-squares t",
   df = "degrees of freedom",
   r_equiv = "r-equivalent of t, t / sqrt(t² + df)",
-  r_group = "Pearson r with group membership in a two-group contrast; empty for T×S",
+  r_group = paste(
+    "Pearson r with membership of the contrast's +1 group (PAS; male for a sex contrast) over",
+    "the two compared groups' mice; empty for T×S"
+  ),
   r = "Pearson r",
   r_veh = "Pearson r within vehicle mice",
   r_pas = "Pearson r within PAS mice",
@@ -92,7 +98,7 @@ COLUMN_MEANINGS <- c(
   fdr_B = "fgsea FDR under model B",
   fdr_C = "fgsea FDR under model C",
   fdr_bc = "the larger of fdr_B and fdr_C",
-  treat_p = "limma TREAT p for a change above 20%",
+  treat_p = "limma TREAT p for |log2 FC| > log2(1.2), a change beyond 1.2-fold either way",
   treat_fdr = "BH FDR of treat_p",
   lfsr = "local false sign rate (ashr)",
   pi_score = "Π, p raised to |log2 FC|; a ranking, controls no error rate",
@@ -104,7 +110,10 @@ COLUMN_MEANINGS <- c(
   detected_PAS_F = "female PAS mice in which the protein was detected",
   detected_VEH_M = "male vehicle mice in which the protein was detected",
   detected_PAS_M = "male PAS mice in which the protein was detected",
-  low_detection = "TRUE where a compared group detected the protein in fewer than 3 of its mice",
+  low_detection = paste(
+    "TRUE in the cell of the contrast that chose the row where a compared group detected the",
+    "protein in fewer than 3 of its mice"
+  ),
   NES = "fgsea normalised enrichment score",
   size = "set members tested (fgsea) or set size",
   direction = "up or down",
@@ -160,7 +169,7 @@ COLUMN_MEANINGS <- c(
   signed_r2 = "signed scale-free fit R²",
   signed_r2_noise = "the same fit on noise of the same shape",
   mean_k = "mean connectivity",
-  inferred_share = "share of mice in which limpa estimated the protein (not detected)",
+  inferred_share = "share of mice with no precursor detected for the protein (limpa inferred it)",
   kME = "correlation with the module eigengene"
 )
 
