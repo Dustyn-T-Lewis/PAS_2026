@@ -86,9 +86,10 @@ tidy_proteins <- function(fits) {
     list_rbind()
 }
 protein_fits <- fit_proteins(d$design, d$contrasts)
-# Two calibrated companions to Π, kept as columns: TREAT tests whether a change exceeds 20%
-# (McCarthy & Smyth 2009); ashr shrinks each fold change by its standard error and gives the
-# local false sign rate, the probability that the direction is wrong (Stephens 2017).
+# Two calibrated companions to Π, kept as columns: TREAT tests for a change beyond 1.2-fold either
+# way, |log2 FC| > log2(1.2) (McCarthy & Smyth 2009); ashr shrinks each fold change by its
+# standard error and gives the local false sign rate, the probability that the direction is wrong
+# (Stephens 2017).
 TREAT_LFC <- log2(1.2)
 treat_tables <- imap(protein_fits, \(by_contrast, universe) {
   imap(by_contrast, \(f, cn) {
@@ -365,8 +366,8 @@ write_workbook(
     "Per level, universe, phenotype and sex: p ≤ 0.05, FDR tiers.",
     paste(
       "Every protein, universe and contrast: log2 FC with 95% CI, moderated t, df, p, BH FDR,",
-      "mice detected per group, Π, TREAT p and FDR for a change above 20%, ashr shrunken log2 FC",
-      "and local false sign rate, r with group."
+      "mice detected per group, Π, TREAT p and FDR for a change beyond 1.2-fold, ashr shrunken",
+      "log2 FC and local false sign rate, r with group."
     ),
     paste(
       "Every protein's association with each phenotype per sex, group means fitted: slope",
