@@ -822,8 +822,11 @@ leading_edge_heatmap <- function(sets, data, column_mm = 2.45, row_mm = 1.95) {
   values <- map(seq_len(nrow(proteins)), \(i) {
     data$fit$E_norm[[proteins$universe[i]]][proteins$feature[i], mice$sample_id, drop = FALSE]
   }) |>
-    reduce(rbind) |>
-    centre_on_vehicle(mice)
+    reduce(rbind)
+  vehicle_mean <- vapply(c(F = "VEH_F", M = "VEH_M"), \(g) {
+    rowMeans(values[, mice$group == g, drop = FALSE])
+  }, numeric(nrow(values)))
+  values <- values - vehicle_mean[, mice$sex]
   undetected <- data$observed[proteins$feature, mice$sample_id] == 0
   titles <- sets |>
     transmute(term, title = sprintf(

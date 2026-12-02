@@ -49,7 +49,7 @@ baseline_y <- ys$full
 full_method <- filter(quant$normalization, universe == "full", chosen)$method
 
 requantify <- function(slope) {
-  q <- dpcquant_cached(filtered$y, slope, dpcquant_cache(out$data, slope))[rownames(baseline_y), ]
+  q <- dpcquant_cached(filtered$y, slope, out$data)[rownames(baseline_y), ]
   q$genes <- baseline_y$genes
   q$E <- normalize(q$E, full_method)
   q
