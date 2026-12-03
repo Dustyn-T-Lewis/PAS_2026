@@ -17,4 +17,4 @@ Fixes the model and the five contrasts every later step uses: four group means p
 ## Results
 
 - `sv1` follows run depth (log2 precursors identified): r = 0.85 across mice, 0.86 in females, 0.92 in males.
-- It does not differ by treatment (Welch p 0.46 in females, 0.71 in males), so it removes run-depth noise and not PAS signal.
+- It does not differ by treatment (Welch p 0.46 in females, 0.71 in males), so removing it takes out run-depth noise while leaving the treatment difference in place.

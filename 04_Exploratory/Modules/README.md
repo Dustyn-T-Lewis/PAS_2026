@@ -8,4 +8,4 @@ Page 1: module tests, eigengenes, stability (A to C). Page 2: soft power, nuisan
 |---|---|
 | `a_script/` | `Modules.R`, `panels/A_module_tests.R` to `F_content.R` |
 | `b_reports/` | `Modules.pdf`, `Modules_page1.png`, `Modules_page2.png` |
-| `c_data/` | `Exploratory_Table.xlsx`: index, one sheet per panel, membership, every module contrast and association |
+| `c_data/` | `Modules_Table.xlsx`: index, one sheet per panel, membership, every module contrast and association |
