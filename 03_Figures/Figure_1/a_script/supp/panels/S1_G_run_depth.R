@@ -1,5 +1,5 @@
 # Supplementary Figure 1 G: precursors and proteins identified per run, by group, from 01_Filtering.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(filtering = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))
 runs <- readRDS(inputs[["filtering"]])$run_qc |>

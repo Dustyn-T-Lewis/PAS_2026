@@ -2,7 +2,7 @@
 # named them, with the direction each hypothesis expected; fgsea per contrast, BH across the list
 # (03_Enrichment), in the pathway grid with each set's database as a coloured square after its name,
 # read from its MSigDB or MitoCarta prefix.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 literature <- readRDS(inputs[["enrichment"]])$literature
@@ -44,7 +44,7 @@ grid <- pathway_grid(
   title = "Literature-informed and ROS sets",
   subtitle = "By hypothesis; arrow: the direction it expected; ring: FDR ≤ 0.05",
   tones = set_names(c("Contrast", levels(rows$block))), min_block_mm = MIN_BLOCK_MM,
-  column_mm = 10, row_mm = 7.5
+  column_mm = 10, row_mm = 9.2
 ) +
   theme(strip.text.y.left = element_text(
     angle = 0, hjust = 0, size = 5.5, margin = margin(1.5, 1.5, 1.5, 1.5)

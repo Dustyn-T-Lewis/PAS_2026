@@ -1,7 +1,7 @@
 # Supplementary Figure 2 G: the GO Slim cellular compartments, fgsea per contrast in the full
 # proteome, BH across the compartments (03_Enrichment), in the pathway grid; rows ordered by the
 # female NES, FDR <= 0.05 ringed.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 compartments <- readRDS(inputs[["enrichment"]])$compartments
@@ -24,7 +24,7 @@ grid <- pathway_grid(
   ),
   title = "Cellular compartments",
   subtitle = "GO Slim, fgsea, full proteome; ring: FDR ≤ 0.05",
-  tones = c(Contrast = "Contrast", `GO Slim` = "GO Slim"), column_mm = 10, row_mm = 7.5
+  tones = c(Contrast = "Contrast", `GO Slim` = "GO Slim"), column_mm = 10, row_mm = 9.2
 )
 
 list(

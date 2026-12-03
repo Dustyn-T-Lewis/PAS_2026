@@ -1,6 +1,6 @@
 # Supplementary Figure 2 D: the Figure 1 rows under models A, B and C: each set's fgsea NES and FDR
 # in each contrast and model (05_Sensitivity), FDR <= 0.05 ringed, rows as in Figure 1.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"),
@@ -9,8 +9,8 @@ inputs <- c(
 sens <- readRDS(inputs[["sensitivity"]])
 rows <- contrast_rows(readRDS(inputs[["enrichment"]]), sens)
 MODELS <- names(MODEL_NAMES)
-# Rows tall enough for a set name wrapped onto two lines.
-ROW_MM <- 4.6
+# Rows and columns sized to fill the A4 page the panel has to itself.
+ROW_MM <- 8
 
 cells <- sens$model_fgsea |>
   semi_join(rows, by = c("term", "universe")) |>
@@ -23,7 +23,7 @@ plot <- pathway_grid(
   select(rows, block, term, label, collection, shade), columns,
   title = "Figure 1 rows under models A, B and C",
   subtitle = "Columns: model within contrast; ring: FDR ≤ 0.05 in that model", tones = BLOCK_KEYS,
-  column_mm = 6, row_mm = ROW_MM
+  column_mm = 11, row_mm = ROW_MM
 ) +
   theme(axis.text.x = element_text(angle = 0, hjust = 0.5))
 

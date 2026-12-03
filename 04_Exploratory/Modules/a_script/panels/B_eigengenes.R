@@ -1,6 +1,6 @@
 # Modules B: the eigengene per mouse for the N_SHOWN modules with the smallest
 # contrast p, with each group's mean and the three contrast p (06_Modules, 01_Fit).
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   modules = output_path("01_Processing", "06_Modules", "modules.rds"),

@@ -1,6 +1,7 @@
 # Supplementary Figure 1 E: the codes every figure uses for groups, contrasts and traits, with each
-# trait's full name and unit (00_Setup/Input's dictionary), as a table in two columns.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# trait's full name and unit (00_Setup/Input's dictionary), as a table in two columns. The sheet
+# adds the name each code has in the full-results sheets of Supplementary Tables 1 to 3.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 TRAIT_NAMES <- c(
   csa_mean = "Mean myofibre cross-sectional area (unit assumed)",
@@ -13,7 +14,8 @@ TRAIT_NAMES <- c(
 codes <- bind_rows(
   tibble(
     side = 1, kind = "Groups", code = GROUP_LABELS[FIGURE_GROUPS],
-    meaning = c("Female, vehicle", "Female, PAS", "Male, vehicle", "Male, PAS"), unit = ""
+    meaning = c("Female, vehicle", "Female, PAS", "Male, vehicle", "Male, PAS"), unit = "",
+    full_name = FIGURE_GROUPS
   ),
   tibble(
     side = 1, kind = "Contrasts", code = CONTRAST_SHORT,
@@ -21,11 +23,11 @@ codes <- bind_rows(
       "PAS vs VEH in females", "PAS vs VEH in males",
       "Treatment × sex: the female PAS effect minus the male"
     ),
-    unit = ""
+    unit = "", full_name = names(CONTRAST_SHORT)
   ),
   tibble(
     side = 2, kind = "Traits", code = TRAIT_SHORT, meaning = TRAIT_NAMES[names(TRAIT_SHORT)],
-    unit = TRAIT_UNITS
+    unit = TRAIT_UNITS, full_name = names(TRAIT_SHORT)
   )
 ) |>
   mutate(line = row_number() + match(kind, unique(kind)) - 1, .by = side)
@@ -52,4 +54,4 @@ plot <- ggplot(cells, aes(x, -line, label = text)) +
     axis.text = element_blank(), axis.title = element_blank(), panel.grid.major = element_blank()
   )
 
-list(plot = plot, data = select(codes, kind, code, meaning, unit))
+list(plot = plot, data = select(codes, kind, code, meaning, unit, full_name))

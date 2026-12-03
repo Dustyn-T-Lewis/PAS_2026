@@ -1,7 +1,7 @@
 # Supplementary Figure 1 C: what PAS did to each phenotype within each sex, as a % change with its
 # 95% CI on a log ratio axis (so rises and falls of the same size look the same size), with the
 # treatment-by-sex p per trait (01_Fit).
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
 fit <- readRDS(inputs[["fit"]])
@@ -19,7 +19,8 @@ plot <- ggplot(effects, aes(pct_change, trait, colour = sex)) +
     position = position_dodge(width = 0.6), size = 0.25, linewidth = 0.4, fill = "white"
   ) +
   scale_x_continuous(
-    transform = "log2", breaks = c(0.5, 1, 2, 4), labels = \(x) sprintf("%+.0f%%", 100 * (x - 1))
+    transform = "log2", breaks = c(0.5, 1, 2, 4),
+    labels = \(x) str_replace(sprintf("%+.0f%%", 100 * (x - 1)), "^\\+0%", "0%")
   ) +
   scale_y_discrete(labels = \(x) {
     sprintf("%s\n%s %s", x, CONTRAST_SHORT[["treatment_by_sex"]], format_p(interaction_p[x]))
@@ -43,6 +44,15 @@ plot <- ggplot(effects, aes(pct_change, trait, colour = sex)) +
     shape = guide_legend(order = 2, ncol = 1, reverse = TRUE)
   )
 
-list(plot = plot, data = list(
-  effects = fit$phenotype_effects, interaction = fit$phenotype_interaction
+list(plot = plot, data = bind_rows(
+  transmute(fit$phenotype_effects,
+    phenotype,
+    sex = SEX_NAMES[as.character(sex)], comparison = "PAS vs VEH", n_pas, n_veh,
+    pct_change, ci_low, ci_high, P.Value
+  ),
+  transmute(fit$phenotype_interaction,
+    phenotype,
+    comparison = CONTRAST_SHORT[["treatment_by_sex"]], pct_change = pct_female_vs_male,
+    ci_low, ci_high, P.Value
+  )
 ))

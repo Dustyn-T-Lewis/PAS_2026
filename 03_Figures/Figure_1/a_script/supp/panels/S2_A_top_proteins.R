@@ -1,10 +1,10 @@
 # Supplementary Figure 2 A: the proteins each comparison contrast ranks highest by Π (p raised to
-# |log2 FC|, Π <= 0.05), up to ten a contrast, each listed once, drawn in all three contrasts
-# (01_Fit, full proteome). Fill: log2 FC; area: -log10 p; ring: FDR <= 0.05; box: the contrast that
-# chose the block. The label gives the mice detected in vehicle and PAS of five; a cross beside the
-# cell that chose the row marks a compared group detected in fewer than MIN_DETECTED of its five
-# mice.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# the absolute log2 FC, Π <= 0.05), up to ten a contrast, each listed once, drawn in all three
+# contrasts (01_Fit, full proteome). Fill: log2 FC; area: -log10 p; ring: FDR <= 0.05; box: the
+# contrast that chose the row. The label gives the mice detected in vehicle and PAS of five; a
+# cross beside the cell that chose the row marks a compared group detected in fewer than three of
+# its five mice.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
 proteins <- readRDS(inputs[["fit"]])$protein_contrasts |>
@@ -63,7 +63,8 @@ grid <- pathway_grid(
   subtitle = sprintf(
     "≤ %d per contrast by Π ≤ %s; area: p; ring: FDR ≤ %s", ROWS_PER_BLOCK, ALPHA, ALPHA
   ),
-  tones = BLOCK_KEYS, chosen = distinct(rows, block, column = contrast), fill_name = "log2 FC",
+  tones = BLOCK_KEYS, chosen = distinct(rows, block, column = contrast, term),
+  fill_name = "log2 FC",
   fill_limit = 1.5, fill_breaks = c(-1.5, 0, 1.5), size_name = "p",
   column_mm = 12, row_mm = ROW_MM
 ) +
