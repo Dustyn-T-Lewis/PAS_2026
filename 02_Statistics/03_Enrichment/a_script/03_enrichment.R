@@ -18,8 +18,6 @@ pellet <- readRDS(inputs[["composition"]])$pellet
 sets <- map(gs$tested, \(x) unlist(unname(x), recursive = FALSE))
 universes <- set_names(names(gs$tested))
 
-flatten <- \(x) map_chr(x, \(g) paste(g, collapse = ";"))
-
 ranks <- map(set_names(COMPARISON_CONTRASTS), \(cn) {
   map(universes, \(u) gene_ranks(filter(fit$protein_contrasts, universe == u, contrast == cn)))
 })
@@ -71,7 +69,7 @@ results <- map(enrichment_tables, \(by_universe) {
     contrast, universe,
     collection = database, term, NES, p, padj, size, direction,
     overlap_group, shown, score_logFC, score_p, score_fdr, r_group, families,
-    leading_edge = flatten(leading_edge)
+    leading_edge = collapse_members(leading_edge)
   ) |>
   arrange(factor(contrast, COMPARISON_CONTRASTS), universe, collection, p)
 
@@ -85,7 +83,7 @@ side_list <- function(collection, size) {
     list_rbind() |>
     transmute(
       contrast,
-      set = term, NES, p, padj, size, direction, leading_edge = flatten(leading_edge)
+      set = term, NES, p, padj, size, direction, leading_edge = collapse_members(leading_edge)
     )
 }
 compartments <- side_list(gs$compartments, side_windows$compartments)
@@ -114,7 +112,7 @@ association_fgsea <- association_tests |>
   transmute(
     sex, universe,
     collection = database, phenotype = contrast, term, NES, fgsea_p = p,
-    fgsea_fdr = padj, size, overlap_group, shown, leading_edge = flatten(leading_edge)
+    fgsea_fdr = padj, size, overlap_group, shown, leading_edge = collapse_members(leading_edge)
   ) |>
   left_join(
     fit$score_associations |>
@@ -183,7 +181,7 @@ plot_index <- preview_pdf(
         filter(contrast == cn, universe == "full") |>
         slice_min(p, n = 5, by = direction, with_ties = FALSE) |>
         arrange(desc(NES))
-      short <- set_label(top$term, 36)
+      short <- enrichVolcano::clean_label(top$term, width = 36)
       \() {
         print(fgsea::plotGseaTable(
           set_names(sets$full[top$term], short), ranks[[cn]]$full,

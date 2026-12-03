@@ -59,16 +59,9 @@ plot_index <- preview_pdf(
 
 saveRDS(list(scores = scores, collection = set_collection), file.path(out$data, "scores.rds"))
 write_workbook(
-  list(
-    catalog = catalog,
-    scores_full = as_tibble(scores$full, rownames = "set"),
-    scores_mito = as_tibble(scores$mito, rownames = "set"),
-    plot_index = plot_index
-  ),
+  list(catalog = catalog, plot_index = plot_index),
   c(
     "Every scored set, complex and cluster: universe, collection, mean score.",
-    "Scores by mouse: full-proteome pathway sets, CORUM complexes and STRING clusters.",
-    "Scores by mouse: MitoCarta pathways in the mitochondrial universe.",
     "Which PDF page shows what."
   ),
   out$workbook

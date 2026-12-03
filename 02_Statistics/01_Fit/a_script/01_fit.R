@@ -352,7 +352,6 @@ write_workbook(
   list(
     contrast_summary = contrast_summary, association_summary = association_summary,
     protein_contrasts = select(protein_contrasts, -genes),
-    protein_associations = select(protein_associations, -genes),
     score_contrasts = rename(score_contrasts, set = feature, size = members),
     score_associations = rename(score_associations, set = feature),
     module_contrasts = rename(module_contrasts, logFC = estimate),
@@ -368,11 +367,6 @@ write_workbook(
       "Every protein, universe and contrast: log2 FC with 95% CI, moderated t, df, p, BH FDR,",
       "mice detected per group, Π, TREAT p and FDR for a change beyond 1.2-fold, ashr shrunken",
       "log2 FC and local false sign rate, r with group."
-    ),
-    paste(
-      "Every protein's association with each phenotype per sex, group means fitted: slope",
-      "(log2 per SD across all 20 mice), t, p, FDR, mice detected per group, r (pooled, VEH,",
-      "PAS)."
     ),
     paste(
       "Every pathway (GO:BP, Reactome, Hallmark, KEGG, MitoCarta), complex and cluster score:",
