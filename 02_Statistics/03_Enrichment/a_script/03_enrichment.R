@@ -16,14 +16,12 @@ fit <- readRDS(inputs[["fit"]])
 pellet <- readRDS(inputs[["composition"]])$pellet
 
 sets <- map(gs$tested, \(x) unlist(unname(x), recursive = FALSE))
-da <- map(set_names(names(gs$tested)), \(u) {
-  protein_da(filter(fit$protein_contrasts, universe == u))
-})
+universes <- set_names(names(gs$tested))
 
 flatten <- \(x) map_chr(x, \(g) paste(g, collapse = ";"))
 
 ranks <- map(set_names(COMPARISON_CONTRASTS), \(cn) {
-  map(da, \(x) gene_ranks(x[x$contrast == cn, ]))
+  map(universes, \(u) gene_ranks(filter(fit$protein_contrasts, universe == u, contrast == cn)))
 })
 # A set's tested members: its genes in the ranking, the same genes in every contrast and
 # association.
@@ -44,7 +42,7 @@ mark_shown <- function(tests, by) {
 }
 enrichment_tables <- map(set_names(COMPARISON_CONTRASTS), \(cn) {
   imap(gs$tested, \(collection, u) {
-    fgsea_of(da[[u]][da[[u]]$contrast == cn, ], collection, TEST_WINDOW[[u]])
+    mutate(fgsea_of(ranks[[cn]][[u]], collection, TEST_WINDOW[[u]]), contrast = cn, .before = 1)
   })
 })
 
@@ -81,15 +79,13 @@ results <- map(enrichment_tables, \(by_universe) {
 # full proteome's ranked genes.
 side_windows <- side_list_size(length(ranks[[1]]$full))
 side_list <- function(collection, size) {
-  side_sets <- unlist(unname(collection), recursive = FALSE)
   map(COMPARISON_CONTRASTS, \(cn) {
-    mutate(fgsea_ranked(side_sets, ranks[[cn]]$full, size), contrast = cn)
+    mutate(fgsea_of(ranks[[cn]]$full, collection, size), contrast = cn)
   }) |>
     list_rbind() |>
     transmute(
       contrast,
-      set = pathway, NES, p = pval, padj, size, direction = if_else(NES > 0, "up", "down"),
-      leading_edge = flatten(leadingEdge)
+      set = term, NES, p, padj, size, direction, leading_edge = flatten(leading_edge)
     )
 }
 compartments <- side_list(gs$compartments, side_windows$compartments)
@@ -109,13 +105,9 @@ association_fgsea <- association_tests |>
   pmap(\(sex, phenotype, u) {
     fit$protein_associations |>
       filter(sex == !!sex, phenotype == !!phenotype, universe == u) |>
-      transmute(
-        feature, gene,
-        contrast = phenotype, logFC = estimate, t, P.Value, adj.P.Val, AveExpr
-      ) |>
-      protein_da() |>
+      gene_ranks() |>
       fgsea_of(gs$tested[[u]], TEST_WINDOW[[u]]) |>
-      mutate(sex = sex, universe = u, .before = 1)
+      mutate(sex = sex, universe = u, contrast = phenotype, .before = 1)
   }) |>
   list_rbind() |>
   mark_shown(c("sex", "contrast")) |>
@@ -141,10 +133,10 @@ association_fgsea <- association_tests |>
 # is averaged per mouse; then Pearson r with the GO:CC contractile muscle fibre score, both sides
 # with the four group means removed, so PAS's shift in fibre content and in the proteins does not
 # count. The same r is kept for every protein, for the heatmaps' protein strip.
-ranked_protein <- map(da, \(x) {
-  x <- x[x$contrast == COMPARISON_CONTRASTS[[1]], ]
-  keep <- one_per_gene(x$protein, x$gene, x$abundance)
-  set_names(x$protein[keep], x$gene[keep])
+ranked_protein <- map(universes, \(u) {
+  x <- filter(fit$protein_contrasts, universe == u, contrast == COMPARISON_CONTRASTS[[1]])
+  keep <- one_per_gene(x$feature, x$gene, x$AveExpr)
+  set_names(x$feature[keep], x$gene[keep])
 })
 targets <- fit$targets
 stopifnot(identical(pellet$sample_id, targets$sample_id))

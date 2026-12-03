@@ -15,7 +15,7 @@ quant <- readRDS(inputs[["proteins"]])
 gs <- readRDS(inputs[["gene_sets"]])
 targets <- quant$proteins$targets
 
-# One protein per gene by average abundance, the rule enrichVolcano applies before fgsea.
+# One protein per gene by average abundance, named by its first symbol, as fgsea ranks them.
 symbol <- set_names(first_symbol(quant$proteins$genes$Genes), rownames(quant$proteins))
 by_gene <- function(E) {
   keep <- one_per_gene(rownames(E), symbol[rownames(E)], rowMeans(E))

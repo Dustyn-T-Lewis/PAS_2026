@@ -122,9 +122,8 @@ results <- imap(variants, \(v, name) mutate(fit_variant(v), variant = name, .bef
 # Model A's fgsea is 03_Enrichment's; B and C rerun it on their own moderated t.
 model_fgsea <- model_proteins |>
   nest(.by = c(model, universe, contrast)) |>
-  mutate(fgsea = pmap(list(data, universe, contrast), \(x, u, cn) {
-    fgsea_of(protein_da(mutate(x, contrast = cn)), gs$tested[[u]], TEST_WINDOW[[u]]) |>
-      select(term, NES, p, padj)
+  mutate(fgsea = map2(data, universe, \(x, u) {
+    select(fgsea_of(gene_ranks(x), gs$tested[[u]], TEST_WINDOW[[u]]), term, NES, p, padj)
   })) |>
   select(-data) |>
   unnest(fgsea) |>
