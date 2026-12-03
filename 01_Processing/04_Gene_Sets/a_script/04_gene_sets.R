@@ -1,7 +1,7 @@
 # Every protein grouping the later steps test: the pathway collections trimmed to TEST_WINDOW
 # detected genes, GO Slim compartments, CORUM complexes, STRING clusters, the literature and ROS
-# sets, and every detected protein's memberships. Hallmark or Reactome names the clusters and
-# modules. None of this looks at the samples.
+# sets, the GO:CC sets 02_Composition scores, and every detected protein's memberships. Hallmark or
+# Reactome names the clusters. None of this looks at the samples.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
@@ -49,6 +49,11 @@ in_window <- function(sets, universe, window = TEST_WINDOW[[universe]]) {
   n <- map_int(sets, \(s) length(intersect(s, detected_in[[universe]])))
   sets[n >= window[1] & n <= window[2]]
 }
+# Reactome's disease and infection branch is left out of the tested sets and of cluster names.
+REACTOME_DISEASE <- paste0(
+  "INFECTION|INFECTIOUS|DISEASE|VIRUS|VIRAL|CANCER|BACTERIAL|LEISHMANIA|SARS_COV|HIV|",
+  "INFLUENZA|DEFECTIVE|MUTANT|VARIANT"
+)
 reactome <- full$Reactome[!str_detect(names(full$Reactome), REACTOME_DISEASE)]
 tested <- list(
   full = list(
@@ -74,6 +79,17 @@ cc <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
   filter(!is.na(gene)) |>
   mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(go_id))))
 compartments <- list(Compartments = split(cc$gene, cc$set))
+
+# msigdbr 26.1 keeps the mouse orthologs of the genes in a session's first collection and reuses
+# them for every later collection, so a mouse GO:CC call here would keep only genes that are also
+# in Hallmark. The human sets are mapped with babelgene on Ensembl IDs instead, as msigdbr maps
+# them in a fresh session.
+go_cc <- msigdbr::msigdbr(species = "Homo sapiens", collection = "C5", subcollection = "GO:CC") |>
+  filter(gs_name %in% COMPOSITION_SETS)
+go_cc_mouse <- babelgene::orthologs(unique(go_cc$db_ensembl_gene), species = "Mus musculus") |>
+  distinct(db_ensembl_gene = human_ensembl, gene = symbol) |>
+  inner_join(go_cc, by = "db_ensembl_gene", relationship = "many-to-many")
+composition <- map(COMPOSITION_SETS, \(s) sort(unique(go_cc_mouse$gene[go_cc_mouse$gs_name == s])))
 
 go_ids <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:BP") |>
   distinct(term = gs_name, go_id = gs_exact_source)
@@ -130,14 +146,41 @@ complex_members <- corum |>
   ))
 complexes <- list(CORUM = set_names(complex_members$members, complex_members$set))
 
-# STRING v12 network among the detected proteins (score >= 400), clustered by walktrap; clusters
-# of at least five proteins, named by their best over-represented Hallmark or Reactome term.
-stringdb <- string_db()
+# STRING v12 network among the detected proteins (mouse, score >= 400), clustered by walktrap;
+# clusters of at least five proteins. map() and get_clusters() read the copies in
+# 00_Setup/Input/STRING_v12, but STRINGdb$new() contacts string-db.org every time it is built.
+stringdb <- STRINGdb::STRINGdb$new(
+  version = "12.0", species = 10090, score_threshold = 400, network_type = "full",
+  input_directory = input_path("STRING_v12")
+)
 string_map <- stringdb$map(data.frame(gene = detected), "gene", removeUnmappedRows = TRUE)
 string_clusters <- stringdb$get_clusters(unique(string_map$STRING_id), algorithm = "walktrap") |>
   map(\(ids) sort(unique(string_map$gene[string_map$STRING_id %in% ids]))) |>
   keep(\(g) length(g) >= MIN_GROUP_SIZE)
-cluster_labels <- label_groups(string_clusters, full[c("Hallmark", "Reactome")], detected)
+# A cluster's name: its most over-represented Hallmark or Reactome term (fgsea::fora against the
+# detected proteome) when that term reaches FDR <= 0.05, else "unannotated", so no cluster is
+# named by a chance hit.
+label_sets <- unlist(unname(full[c("Hallmark", "Reactome")]), recursive = FALSE)
+disease <- str_detect(names(label_sets), paste0("^REACTOME_.*(", REACTOME_DISEASE, ")"))
+label_sets <- label_sets[!disease]
+cluster_labels <- map(string_clusters, \(g) {
+  top <- fgsea::fora(label_sets, g, detected,
+    minSize = LABEL_MIN_SIZE, maxSize = TEST_WINDOW$full[2]
+  ) |>
+    as_tibble() |>
+    slice_min(pval, n = 1, with_ties = FALSE)
+  named <- nrow(top) == 1 && top$padj <= ALPHA
+  tibble(
+    size = length(g), label = if (named) top$pathway else "unannotated",
+    label_fdr = if (named) top$padj else NA_real_, members = paste(g, collapse = ";")
+  )
+}) |>
+  list_rbind() |>
+  mutate(
+    label_id = str_remove(str_to_upper(label), "^(HALLMARK|REACTOME)_") |>
+      str_trunc(40, ellipsis = ""),
+    .after = label
+  )
 clusters <- list(STRING = set_names(
   string_clusters,
   sprintf("STRING_%02d_%s", seq_along(string_clusters), cluster_labels$label_id)
@@ -176,7 +219,7 @@ all_sets <- unlist(unname(c(full, mito)), recursive = FALSE)
 literature_sets <- all_sets[intersect(LITERATURE_SETS$set, names(all_sets))]
 
 collections <- c(full, list(KEGG = kegg), mito, compartments, complexes, clusters)
-# Compartments are tested as a side list in 02_Enrichment, on its window; every kept complex and
+# Compartments are tested as a side list in 03_Enrichment, on its window; every kept complex and
 # cluster is scored and tested in 01_Fit.
 side_window <- side_list_size(length(detected_in$full))$compartments
 tested_names <- c(
@@ -196,9 +239,7 @@ catalog <- collections |>
 
 # Every detected protein and each tested group it belongs to; a protein inherits its first gene
 # symbol's memberships. Long for filtering, wide for reading.
-groups <- c(
-  tested$full, tested$mito, compartments, complexes, clusters
-)
+groups <- c(tested$full, tested$mito, compartments, complexes, clusters)
 protein_genes <- tibble(
   protein = rownames(proteins), gene = gene, is_mito = proteins$genes$is_mito
 ) |>
@@ -238,7 +279,7 @@ saveRDS(
   list(
     full = full, tested = tested, compartments = compartments, complexes = complexes,
     clusters = clusters, goslim = goslim,
-    literature = LITERATURE_SETS, literature_sets = literature_sets
+    literature = LITERATURE_SETS, literature_sets = literature_sets, composition = composition
   ),
   file.path(out$data, "gene_sets.rds")
 )

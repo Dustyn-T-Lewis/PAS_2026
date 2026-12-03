@@ -2977,7 +2977,7 @@
     },
     "enrichVolcano": {
       "Package": "enrichVolcano",
-      "Version": "2.3.0",
+      "Version": "2.3.1",
       "Source": "GitHub",
       "Title": "Volcano-in-Ring and Concordance Plots from Enrichment Results",
       "Date": "2026-09-27",
@@ -3005,18 +3005,20 @@
       ],
       "Suggests": [
         "AnnotationDbi",
+        "callr",
         "correlation",
         "covr",
         "data.table",
         "fgsea",
         "knitr",
         "limma",
-        "msigdbr (>= 10.0.0)",
+        "msigdbr (>= 26.1.1)",
         "org.Hs.eg.db",
         "org.Mm.eg.db",
         "org.Rn.eg.db",
         "pdftools",
         "pkgdown",
+        "pkgload",
         "readxl",
         "rmarkdown",
         "testthat (>= 3.0.0)",
@@ -3032,8 +3034,8 @@
       "RemoteHost": "api.github.com",
       "RemoteUsername": "Dustyn-T-Lewis",
       "RemoteRepo": "enrichVolcano",
-      "RemoteRef": "feature/ring-arc-span",
-      "RemoteSha": "e92594a74c64b70924a6e8aa2c0512e26713497d"
+      "RemoteRef": "a2a5a14ab4bce0deddf4ffc7444d1ef97a6e2118",
+      "RemoteSha": "a2a5a14ab4bce0deddf4ffc7444d1ef97a6e2118"
     },
     "etrunct": {
       "Package": "etrunct",
@@ -5156,11 +5158,11 @@
     },
     "msigdbr": {
       "Package": "msigdbr",
-      "Version": "26.1.0",
+      "Version": "26.1.1",
       "Source": "Repository",
       "Type": "Package",
       "Title": "MSigDB Gene Sets for Multiple Organisms in a Tidy Data Format",
-      "Authors@R": "person(\"Igor\", \"Dolgalev\", , \"igor.dolgalev@nyumc.org\", role = c(\"aut\", \"cre\"), comment = c(ORCID = \"0000-0003-4451-126X\"))",
+      "Authors@R": "person(\"Igor\", \"Dolgalev\", , \"igor.dolgalev@nyumc.org\", role = c(\"aut\", \"cre\", \"cph\"), comment = c(ORCID = \"0000-0003-4451-126X\"))",
       "Description": "Provides the 'Molecular Signatures Database' (MSigDB) gene sets typically used with the 'Gene Set Enrichment Analysis' (GSEA) software (Subramanian et al. 2005 <doi:10.1073/pnas.0506580102>, Liberzon et al. 2015 <doi:10.1016/j.cels.2015.12.004>, Castanza et al. 2023 <doi:10.1038/s41592-023-02014-7>) as an R data frame. The package includes the human genes as listed in MSigDB as well as the corresponding symbols and IDs for frequently studied model organisms such as mouse, rat, pig, fly, and yeast.",
       "License": "MIT + file LICENSE",
       "URL": "https://igordot.github.io/msigdbr/",
@@ -5174,7 +5176,6 @@
         "curl",
         "dplyr (>= 1.1.1)",
         "lifecycle",
-        "methods",
         "rlang",
         "tibble",
         "tidyselect (>= 1.2.0)",
@@ -5186,11 +5187,11 @@
         "roxygen2",
         "testthat"
       ],
-      "Config/Needs/website": "rmarkdown",
+      "Config/Needs/website": "rmarkdown, eulerr",
+      "Config/roxygen2/version": "8.1.0",
       "Encoding": "UTF-8",
-      "RoxygenNote": "7.3.3",
       "NeedsCompilation": "no",
-      "Author": "Igor Dolgalev [aut, cre] (ORCID: <https://orcid.org/0000-0003-4451-126X>)",
+      "Author": "Igor Dolgalev [aut, cre, cph] (ORCID: <https://orcid.org/0000-0003-4451-126X>)",
       "Maintainer": "Igor Dolgalev <igor.dolgalev@nyumc.org>",
       "Repository": "CRAN"
     },
@@ -5385,44 +5386,6 @@
       "NeedsCompilation": "no",
       "Author": "Gábor Csárdi [aut, cre]",
       "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
-      "Repository": "CRAN"
-    },
-    "pROC": {
-      "Package": "pROC",
-      "Version": "1.19.0.1",
-      "Source": "Repository",
-      "Type": "Package",
-      "Title": "Display and Analyze ROC Curves",
-      "Date": "2025-07-31",
-      "Encoding": "UTF-8",
-      "Depends": [
-        "R (>= 2.14)"
-      ],
-      "Imports": [
-        "methods",
-        "Rcpp (>= 0.11.1)"
-      ],
-      "Suggests": [
-        "tcltk",
-        "MASS",
-        "logcondens",
-        "testthat",
-        "vdiffr",
-        "ggplot2",
-        "rlang"
-      ],
-      "LinkingTo": [
-        "Rcpp"
-      ],
-      "Authors@R": "c(person(\"Xavier\", \"Robin\", role = c(\"cre\", \"aut\"),  email = \"pROC-cran@xavier.robin.name\", comment = c(ORCID = \"0000-0002-6813-3200\")), person(\"Natacha\", \"Turck\", role = \"aut\"), person(\"Alexandre\", \"Hainard\", role = \"aut\"), person(\"Natalia\", \"Tiberti\", role = \"aut\"), person(\"Frédérique\", \"Lisacek\", role = \"aut\"), person(\"Jean-Charles\", \"Sanchez\", role = \"aut\"), person(\"Markus\", \"Müller\", role = \"aut\"), person(\"Stefan\", \"Siegert\", role = \"ctb\",  comment = \"Fast DeLong code\",  email = \"stefan_siegert@gmx.de\"), person(\"Matthias\", \"Doering\", role = \"ctb\",  comment = \"Hand & Till Multiclass\"), person(\"Zane\", \"Billings\", role = \"ctb\",  comment = \"DeLong paired test CI\"))",
-      "Description": "Tools for visualizing, smoothing and comparing receiver operating characteristic (ROC curves). (Partial) area under the curve (AUC) can be compared with statistical tests based on U-statistics or bootstrap. Confidence intervals can be computed for (p)AUC or ROC curves.",
-      "License": "GPL (>= 3)",
-      "URL": "https://xrobin.github.io/pROC/",
-      "BugReports": "https://github.com/xrobin/pROC/issues",
-      "LazyData": "yes",
-      "NeedsCompilation": "yes",
-      "Author": "Xavier Robin [cre, aut] (ORCID: <https://orcid.org/0000-0002-6813-3200>), Natacha Turck [aut], Alexandre Hainard [aut], Natalia Tiberti [aut], Frédérique Lisacek [aut], Jean-Charles Sanchez [aut], Markus Müller [aut], Stefan Siegert [ctb] (Fast DeLong code), Matthias Doering [ctb] (Hand & Till Multiclass), Zane Billings [ctb] (DeLong paired test CI)",
-      "Maintainer": "Xavier Robin <pROC-cran@xavier.robin.name>",
       "Repository": "CRAN"
     },
     "patchwork": {
@@ -6888,7 +6851,7 @@
       "biocViews": "ImmunoOncology, Microarray, StatisticalMethod, Preprocessing, MultipleComparison, Sequencing, RNASeq, BatchEffect, Normalization",
       "RoxygenNote": "7.0.2",
       "Config/pak/sysreqs": "libpng-dev libxml2-dev libssl-dev zlib1g-dev",
-      "Repository": "Bioconductor 3.23",
+      "Repository": "https://bioc-release.r-universe.dev",
       "NeedsCompilation": "yes",
       "RemoteType": "repository",
       "RemoteUrl": "https://github.com/bioc/sva",

@@ -1,8 +1,7 @@
-# Every model the comparisons read, fitted once on all mice on 01_Processing/03_Design's design:
-# proteins by limpa's dpcDE per universe, scores by limma, eigengenes by ordinary t, each with the
-# five contrasts and a per-sex association with each phenotype. Two association models ask two
-# questions: pooled, whether a feature co-varies with the phenotype across PAS and vehicle mice;
-# treatment, whether it tracks the phenotype among mice given the same treatment.
+# Every model the later steps read, fitted once on all mice on 01_Processing/03_Design's design:
+# proteins by limpa's dpcDE per universe, scores by limma and module eigengenes by least squares,
+# each with the five contrasts and a per-sex association with each phenotype. The association
+# asks whether a feature tracks the phenotype among mice given the same treatment.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)
@@ -19,19 +18,14 @@ inputs <- c(
 quant <- readRDS(inputs[["proteins"]])
 d <- readRDS(inputs[["design"]])
 sc <- readRDS(inputs[["scores"]])
-mods <- readRDS(inputs[["modules"]])
 gs <- readRDS(inputs[["gene_sets"]])
 targets <- quant$proteins$targets
 ph <- readxl::read_excel(inputs[["phenotypes"]], "phenotypes") |>
   select(mouse, sample_label, treatment, sex, group, all_of(PHENOTYPES))
 ph <- ph[match(targets$mouse, ph$mouse), ]
 female <- as.numeric(targets$sex == "F")
-pellet_mito <- quant$pct_mito - ave(quant$pct_mito, targets$group)
-sex_design <- model.matrix(~ 0 + sex, targets)
-colnames(sex_design) <- c("F", "M")
 group_design <- model.matrix(~ 0 + group, targets)
 sv1 <- d$design[, "sv1"]
-ASSOCIATION_MODELS <- c("pooled", "treatment", "pooled_mito")
 # propTrueNull reads the share of true nulls off the p-value distribution, which a few dozen tests
 # cannot shape.
 PI0_MIN_TESTS <- 100
@@ -45,17 +39,14 @@ genes <- as_tibble(quant$proteins$genes, rownames = "feature") |>
   transmute(feature, gene = first_symbol(Genes), genes = Genes, is_mito) |>
   bind_cols(as_tibble(detected))
 
-# The phenotype design: a mean per sex (pooled) or per group (treatment) and the z-scored
-# phenotype's slope within each sex; the check adds the pellet's mitochondrial share around its
-# group mean to the pooled model.
-association_design <- function(x, model) {
+# The phenotype design: a mean per group, the z-scored phenotype's slope within each sex and sv1
+# within each sex.
+association_design <- function(x) {
   z <- as.numeric(scale(x))
-  means <- if (model == "treatment") group_design else sex_design
-  m <- cbind(means,
+  cbind(group_design,
     slope_F = z * female, slope_M = z * (1 - female),
     sv1_F = sv1 * female, sv1_M = sv1 * (1 - female)
   )
-  if (model == "pooled_mito") cbind(m, pellet_mito = pellet_mito) else m
 }
 slope_contrasts <- \(design) limma::makeContrasts(female = slope_F, male = slope_M, levels = design)
 
@@ -77,14 +68,9 @@ tidy <- function(fit, coefs) {
 # makes the design non-orthogonal. So each contrast is refitted as the first coefficient of an
 # equivalent design (limma::contrastAsCoef): the fitted values and weights are unchanged and the
 # contrast's standard error is exact.
-protein_elist <- function(universe) {
-  p <- quant$proteins[quant$universes[[universe]], ]
-  p$E <- quant$E_norm[[universe]]
-  p
-}
 fit_proteins <- function(design, contrasts) {
   map(set_names(names(quant$universes)), \(universe) {
-    y <- protein_elist(universe)
+    y <- protein_elist(quant, universe)
     map(set_names(colnames(contrasts)), \(cn) {
       reparametrised <- limma::contrastAsCoef(design, contrasts[, cn])$design
       limma::eBayes(dpcDE(y, reparametrised, sample.weights = TRUE, plot = FALSE))
@@ -100,9 +86,10 @@ tidy_proteins <- function(fits) {
     list_rbind()
 }
 protein_fits <- fit_proteins(d$design, d$contrasts)
-# Two calibrated companions to Π, kept as columns: TREAT tests whether a change exceeds 20%
-# (McCarthy & Smyth 2009); ashr shrinks each fold change by its standard error and gives the
-# local false sign rate, the probability that the direction is wrong (Stephens 2017).
+# Two calibrated companions to Π, kept as columns: TREAT tests for a change beyond 1.2-fold either
+# way, |log2 FC| > log2(1.2) (McCarthy & Smyth 2009); ashr shrinks each fold change by its
+# standard error and gives the local false sign rate, the probability that the direction is wrong
+# (Stephens 2017).
 TREAT_LFC <- log2(1.2)
 treat_tables <- imap(protein_fits, \(by_contrast, universe) {
   imap(by_contrast, \(f, cn) {
@@ -129,89 +116,82 @@ protein_contrasts <- tidy_proteins(protein_fits) |>
   ungroup() |>
   relocate(universe, feature, contrast)
 
-association_fits <- expand_grid(phenotype = PHENOTYPES, model = ASSOCIATION_MODELS) |>
-  mutate(
-    design = map2(phenotype, model, \(x, m) association_design(ph[[x]], m)),
-    fits = map(design, \(x) fit_proteins(x, slope_contrasts(x)))
-  )
-protein_associations <- association_fits |>
-  pmap(\(phenotype, model, design, fits) {
-    mutate(tidy_proteins(fits), phenotype = phenotype, model = model, .before = 1)
-  }) |>
+protein_associations <- map(PHENOTYPES, \(phenotype) {
+  design <- association_design(ph[[phenotype]])
+  fits <- fit_proteins(design, slope_contrasts(design))
+  mutate(tidy_proteins(fits), phenotype = phenotype, .before = 1)
+}) |>
   list_rbind() |>
   rename(sex = coef) |>
   left_join(genes, by = "feature")
 
-# Scores and eigengenes, plain limma: one value per mouse, no precision weights.
-score_sets <- list(
-  full = sc$scores$full, mito = sc$scores$mito,
-  module = t(as.matrix(mods$eigengenes))
-)
-level_of <- \(universe, feature) {
+# Scores, plain limma: one value per mouse, no precision weights.
+score_sets <- list(full = sc$scores$full, mito = sc$scores$mito)
+level_of <- \(feature) {
   case_when(
-    universe == "module" ~ "module",
     sc$collection[feature] == "CORUM" ~ "complex",
     sc$collection[feature] == "STRING" ~ "cluster",
     .default = "pathway"
   )
 }
-# Ordinary least-squares t on the residual df, for the module eigengenes: eBayes estimates its prior
-# from the spread of variances across features, and eight standardised eigengenes cannot inform
-# that; it put the prior df at its cap and gave every module about 120 df.
-tidy_ordinary <- function(fit, coefs) {
-  map(coefs, \(k) {
-    estimate <- unname(fit$coefficients[, k])
-    se <- unname(fit$stdev.unscaled[, k] * fit$sigma)
-    t <- estimate / se
-    margin <- qt(0.975, fit$df.residual) * se
-    p <- 2 * pt(-abs(t), fit$df.residual)
-    tibble(
-      feature = rownames(fit$coefficients), coef = k, estimate = estimate,
-      ci_low = estimate - margin, ci_high = estimate + margin, AveExpr = unname(fit$Amean), t = t,
-      df = fit$df.residual, r_equiv = t / sqrt(t^2 + df), P.Value = p,
-      adj.P.Val = p.adjust(p, "BH")
-    )
-  }) |>
-    list_rbind()
-}
 fit_scores <- function(design, contrasts, coefs) {
   imap(score_sets, \(m, universe) {
     f <- limma::contrasts.fit(limma::lmFit(m, design), contrasts)
-    tidied <- if (universe == "module") tidy_ordinary(f, coefs) else tidy(limma::eBayes(f), coefs)
-    tidied |>
+    tidy(limma::eBayes(f), coefs) |>
       mutate(
-        level = level_of(universe, feature),
-        collection = if_else(level == "module", "WGCNA", unname(sc$collection[feature])),
-        universe = if_else(universe == "module", "full", universe),
-        .before = 1
+        level = level_of(feature), collection = unname(sc$collection[feature]),
+        universe = universe, .before = 1
       )
   }) |>
     list_rbind()
 }
 score_contrasts <- fit_scores(d$design, d$contrasts, CONTRASTS) |>
   rename(contrast = coef, logFC = estimate)
-score_associations <- expand_grid(phenotype = PHENOTYPES, model = ASSOCIATION_MODELS) |>
-  pmap(\(phenotype, model) {
-    design <- association_design(ph[[phenotype]], model)
-    fit_scores(design, slope_contrasts(design), c("female", "male")) |>
-      mutate(phenotype = phenotype, model = model, .before = 1)
+score_associations <- map(PHENOTYPES, \(phenotype) {
+  design <- association_design(ph[[phenotype]])
+  fit_scores(design, slope_contrasts(design), c("female", "male")) |>
+    mutate(phenotype = phenotype, .before = 1)
+}) |>
+  list_rbind() |>
+  rename(sex = coef)
+
+# Module eigengenes (01_Processing/06_Modules, sv1 already removed) on the same designs, with
+# ordinary least-squares t on the residual df and no eBayes: fifteen eigengenes cannot inform a
+# prior. BH within each contrast, or each phenotype and sex, over the modules.
+modules <- readRDS(inputs[["modules"]])
+stopifnot(identical(rownames(modules$eigengenes), targets$sample_id))
+eigengenes <- t(modules$eigengenes)
+ordinary_t <- function(design, contrasts) {
+  f <- limma::contrasts.fit(limma::lmFit(eigengenes, design), contrasts)
+  map(colnames(contrasts), \(k) {
+    se <- f$stdev.unscaled[, k] * f$sigma
+    margin <- qt(1 - ALPHA / 2, f$df.residual) * se
+    p <- 2 * pt(-abs(f$coefficients[, k] / se), f$df.residual)
+    tibble(
+      module = rownames(f$coefficients), coef = k, estimate = f$coefficients[, k],
+      ci_low = estimate - margin, ci_high = estimate + margin, t = estimate / se,
+      df = f$df.residual, r_equiv = t / sqrt(t^2 + df), p = p, fdr = p.adjust(p, "BH")
+    )
   }) |>
+    list_rbind()
+}
+module_contrasts <- ordinary_t(d$design, d$contrasts[, COMPARISON_CONTRASTS]) |>
+  rename(contrast = coef)
+module_associations <- map(PHENOTYPES, \(phenotype) {
+  design <- association_design(ph[[phenotype]])
+  mutate(ordinary_t(design, slope_contrasts(design)), phenotype = phenotype, .before = 1)
+}) |>
   list_rbind() |>
   rename(sex = coef)
 
 # Effect sizes beside every test, as Pearson r on the normalised values. For a two-group contrast,
-# r with group membership (first group = 1), the r-equivalent of a two-group t; empty for the
-# interaction. For a phenotype association, r across the sex's ten mice and, descriptively, within
-# its five vehicle and five PAS mice.
-GROUP_PAIRS <- list(
-  PAS_vs_VEH_female = c("PAS_F", "VEH_F"),
-  PAS_vs_VEH_male = c("PAS_M", "VEH_M"),
-  sex_in_VEH = c("VEH_M", "VEH_F"),
-  sex_in_PAS = c("PAS_M", "PAS_F")
-)
+# r with group membership (the group weighted +1 = 1), the r-equivalent of a two-group t; empty for
+# the interaction, which weights four groups. For a phenotype association, r across the sex's ten
+# mice and, descriptively, within its five vehicle and five PAS mice.
 group_r <- function(m, contrast) {
-  g <- GROUP_PAIRS[[contrast]]
-  if (is.null(g)) {
+  w <- d$contrasts[setdiff(rownames(d$contrasts), "sv1"), contrast]
+  g <- c(names(w)[w == 1], names(w)[w == -1])
+  if (sum(w != 0) != 2) {
     return(tibble(feature = rownames(m), r_group = NA_real_))
   }
   keep <- targets$group %in% g
@@ -245,8 +225,7 @@ r_associations <- imap(matrices, \(m, name) {
     mutate(source = name)
 }) |>
   list_rbind()
-# Score, module and protein names are unique within their source, so each contrast row takes
-# exactly one r; an association's r is shared by its rows under each model.
+# Score and protein names are unique within their source, so each row takes exactly one r.
 protein_r <- \(r) {
   filter(r, str_starts(source, "protein")) |>
     mutate(universe = str_remove(source, "protein_")) |>
@@ -269,26 +248,24 @@ score_members <- imap(quant$E_norm, \(E, universe) {
 })
 # The sets each contrast shows (rows sharing contrast and universe are one test): those at
 # singscore p <= ALPHA, grouped by measured members and picked by representative_sets(), as
-# 02_Enrichment picks among fgsea sets at FDR. Modules share no members and are not grouped.
+# 03_Enrichment picks among fgsea sets at FDR.
 called <- score_contrasts |>
-  filter(level != "module", P.Value <= ALPHA) |>
+  filter(P.Value <= ALPHA) |>
   mutate(
     representative_sets(score_members[[universe[1]]][feature], P.Value),
     .by = c(contrast, universe)
   )
 score_contrasts <- score_contrasts |>
-  mutate(members = if_else(level == "module", NA,
-    lengths(map2(universe, feature, \(u, f) score_members[[u]][[f]]))
-  )) |>
+  mutate(members = lengths(map2(universe, feature, \(u, f) score_members[[u]][[f]]))) |>
   left_join(
     select(called, contrast, universe, feature, overlap_group, shown),
     by = c("contrast", "universe", "feature")
   ) |>
-  mutate(shown = if_else(level == "module", NA, coalesce(shown, FALSE)))
+  mutate(shown = coalesce(shown, FALSE))
 protein_associations <- protein_associations |>
-  join_r(protein_r(r_associations), c("universe", "phenotype", "sex", "feature"), "many-to-one")
+  join_r(protein_r(r_associations), c("universe", "phenotype", "sex", "feature"))
 score_associations <- score_associations |>
-  join_r(score_r(r_associations), c("phenotype", "sex", "feature"), "many-to-one")
+  join_r(score_r(r_associations), c("phenotype", "sex", "feature"))
 
 # Phenotype effects: PAS against the same sex's vehicle as a % change (Welch t on log values,
 # exponentiated), and the treatment-by-sex term on the same log scale as female minus male.
@@ -336,7 +313,7 @@ contrast_summary <- bind_rows(
 association_summary <- protein_associations |>
   mutate(level = "protein") |>
   bind_rows(score_associations) |>
-  reframe(tier_counts(P.Value, adj.P.Val), .by = c(level, universe, phenotype, sex, model))
+  reframe(tier_counts(P.Value, adj.P.Val), .by = c(level, universe, phenotype, sex))
 
 sa_page <- \(universe) \() limma::plotSA(protein_fits[[universe]][[1]], main = universe)
 volcano <- \(cn) {
@@ -364,55 +341,53 @@ saveRDS(
     protein_contrasts = protein_contrasts, protein_associations = protein_associations,
     score_contrasts = score_contrasts, score_associations = score_associations,
     phenotype_effects = phenotype_effects, phenotype_interaction = phenotype_interaction,
+    contrast_summary = contrast_summary,
+    module_contrasts = module_contrasts, module_associations = module_associations,
     E_norm = quant$E_norm, scores = score_sets, targets = targets, phenotypes = ph,
-    pct_mito = quant$pct_mito,
-    association_designs = select(filter(association_fits, model != "pooled_mito"), -fits)
+    pct_mito = quant$pct_mito
   ),
   file.path(out$data, "fit.rds")
 )
 write_workbook(
   list(
     contrast_summary = contrast_summary, association_summary = association_summary,
-    protein_contrasts = p_fdr(select(protein_contrasts, -genes)),
-    protein_associations = protein_associations |>
-      filter(model != "pooled_mito") |>
-      select(-genes) |>
-      p_fdr(),
-    score_contrasts = p_fdr(rename(score_contrasts, size = members)),
-    score_associations = p_fdr(filter(score_associations, model != "pooled_mito")),
-    phenotype_effects = phenotype_effects |>
-      transmute(phenotype,
-        sex = SEX_NAMES[as.character(sex)], pct_change, ci_low, ci_high,
-        p = P.Value
-      ),
-    phenotype_interaction = rename(phenotype_interaction, p = P.Value),
+    protein_contrasts = select(protein_contrasts, -genes),
+    protein_associations = select(protein_associations, -genes),
+    score_contrasts = rename(score_contrasts, set = feature, size = members),
+    score_associations = rename(score_associations, set = feature),
+    module_contrasts = rename(module_contrasts, logFC = estimate),
+    module_associations = module_associations,
+    phenotype_effects = mutate(phenotype_effects, sex = SEX_NAMES[as.character(sex)]),
+    phenotype_interaction = phenotype_interaction,
     plot_index = plot_index
   ),
   c(
     "Per level, universe and contrast: p ≤ 0.05, Π ≤ 0.05, FDR tiers, true-effect share.",
-    paste(
-      "Per level, universe, phenotype, sex and model: p ≤ 0.05, FDR tiers;",
-      "pooled_mito is the pellet mito-share check."
-    ),
+    "Per level, universe, phenotype and sex: p ≤ 0.05, FDR tiers.",
     paste(
       "Every protein, universe and contrast: log2 FC with 95% CI, moderated t, df, p, BH FDR,",
-      "mice detected per group, Π, TREAT p and FDR for a change above 20%, ashr shrunken log2 FC",
-      "and local false sign rate, r with group."
+      "mice detected per group, Π, TREAT p and FDR for a change beyond 1.2-fold, ashr shrunken",
+      "log2 FC and local false sign rate, r with group."
     ),
     paste(
-      "Every protein's association with each phenotype per sex and model (pooled, treatment):",
-      "slope (log2 per SD across all 20 mice), t, p, FDR, mice detected per group, r (pooled,",
-      "VEH, PAS)."
+      "Every protein's association with each phenotype per sex, group means fitted: slope",
+      "(log2 per SD across all 20 mice), t, p, FDR, mice detected per group, r (pooled, VEH,",
+      "PAS)."
     ),
     paste(
-      "Every pathway (GO:BP, Reactome, Hallmark, KEGG, MitoCarta), complex, cluster and module",
-      "score: the five contrasts, r with group, measured members (size), and the overlap group",
-      "and shown flag (one set per group of overlapping sets at p ≤ 0.05, modules not grouped)."
+      "Every pathway (GO:BP, Reactome, Hallmark, KEGG, MitoCarta), complex and cluster score:",
+      "the five contrasts, r with group, measured members (size), and the overlap group and shown",
+      "flag (one set per group of overlapping sets at p ≤ 0.05)."
     ),
     paste(
-      "Every score's association with each phenotype per sex and model: slope, t, p, FDR,",
+      "Every score's association with each phenotype per sex: slope, t, p, FDR,",
       "r (pooled, VEH, PAS)."
     ),
+    paste(
+      "Every module eigengene and comparison contrast: difference (logFC) with 95% CI,",
+      "ordinary t, df, r-equivalent, p, BH FDR over modules."
+    ),
+    "Every module eigengene's association with each phenotype per sex, as for proteins.",
     str_glue(
       "Phenotype effects: PAS ({phenotype_effects$n_pas[1]} mice) vs vehicle ",
       "({phenotype_effects$n_veh[1]}) within sex, % change with 95% CI and Welch p."
