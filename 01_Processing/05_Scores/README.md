@@ -15,4 +15,4 @@ One singscore per mouse per tested set, complex and cluster: the mean within-mou
 
 ## Results
 
-- 1,110 scores per mouse: 755 GO:BP, 139 Reactome, 34 Hallmark, 33 KEGG, 98 complexes, 7 clusters, 44 MitoCarta.
+- 1,651 scores per mouse: 1,117 GO:BP, 304 Reactome, 34 Hallmark, 47 KEGG, 98 complexes and 7 clusters on the full matrix, 44 MitoCarta on the mitochondrial one. The scores are in `scores.rds`; the workbook lists each set with its mean score.

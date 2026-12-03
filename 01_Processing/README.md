@@ -1,6 +1,6 @@
 # 01_Processing
 
-From the DIA-NN report to protein values per mouse, plus every protein grouping later steps test. Nothing here compares groups. Steps run in number order.
+From the DIA-NN report to protein values per mouse, plus every protein grouping later steps test. No step here compares groups. Steps run in number order.
 
 | Step | Holds |
 |---|---|

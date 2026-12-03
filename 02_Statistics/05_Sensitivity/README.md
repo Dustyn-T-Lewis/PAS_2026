@@ -32,4 +32,4 @@ Tests how much the protein results depend on choices made once. Each variant cha
 - Only models B and C give an interaction protein at FDR ≤ 0.10 (one each). No baseline protein changes sign.
 - Counts at p ≤ 0.05 move little except in males without adjustment (135) or sample weights (132), against 193 at baseline.
 - Models B and C, proteins at FDR ≤ 0.05: female 3 and 2 (baseline 3), male 4 and 13 (baseline 0), interaction 0 and 0.
-- Shown sets (both universes) losing FDR ≤ 0.05 under B or C: 21 of 32 female, 4 of 31 male, 15 of 28 interaction.
+- Shown sets (both universes) losing FDR ≤ 0.05 under B or C: 20 of 31 female, 6 of 33 male, 18 of 31 interaction.
