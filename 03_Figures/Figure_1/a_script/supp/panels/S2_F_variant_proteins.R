@@ -1,6 +1,6 @@
 # Supplementary Figure 2 F: every protein at FDR <= 0.10 in the baseline, its FDR under each variant
 # (05_Sensitivity). Tile colour bins the FDR; the text is the log2 FC, so a sign change would show.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 sensitivity <- readRDS(inputs[["sensitivity"]])

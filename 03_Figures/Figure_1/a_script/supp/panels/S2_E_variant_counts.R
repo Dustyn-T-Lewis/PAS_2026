@@ -1,8 +1,8 @@
-# Supplementary Figure 2 E: how many proteins each sensitivity variant finds per contrast, against
-# the baseline (05_Sensitivity). Each cell holds the count; its teal is the absolute log2 ratio to
-# the baseline (one added to both), so a cell darkens the further the variant moves from the
-# baseline. Teal, not grey, as panel F's greys bin an FDR.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# Supplementary Figure 2 E: how many proteins each sensitivity variant and model finds per
+# contrast, against the baseline (05_Sensitivity). Each cell holds the count, shaded by its log2
+# ratio to the baseline's (one added to both): teal where the variant finds more, brown where it
+# finds fewer.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 sensitivity <- readRDS(inputs[["sensitivity"]])
@@ -16,7 +16,7 @@ RATIO_CAP <- 2.5
 cells <- sensitivity$counts |>
   pivot_longer(all_of(names(METRICS)), names_to = "metric", values_to = "n") |>
   mutate(
-    ratio = abs(log2((n + 1) / (n[variant == "baseline"] + 1))),
+    ratio = log2((n + 1) / (n[variant == "baseline"] + 1)),
     .by = c(contrast, metric)
   ) |>
   mutate(
@@ -27,15 +27,15 @@ cells <- sensitivity$counts |>
 
 plot <- ggplot(cells, aes(metric, variant, fill = ratio)) +
   geom_tile(colour = "white", linewidth = 0.5) +
-  geom_text(aes(label = n, colour = ratio > RATIO_CAP / 2), size = TEXT_MM) +
+  geom_text(aes(label = n, colour = abs(ratio) > RATIO_CAP / 2), size = TEXT_MM) +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
   ggh4x::facet_wrap2(~contrast,
     nrow = 1, labeller = as_labeller(CONTRAST_SHORT),
     strip = contrast_strips(COMPARISON_CONTRASTS)
   ) +
-  scale_fill_gradient(
-    low = "grey97", high = "#01665E", limits = c(0, RATIO_CAP), breaks = 0:2,
-    oob = scales::squish, name = "Absolute log2 ratio to baseline", guide = colour_bar()
+  scale_fill_distiller(
+    palette = "BrBG", direction = 1, limits = c(-RATIO_CAP, RATIO_CAP), breaks = -2:2,
+    oob = scales::squish, name = "log2 ratio to baseline", guide = colour_bar()
   ) +
   scale_x_discrete(labels = scales::label_wrap(9)) +
   scale_y_discrete(labels = variant_label) +

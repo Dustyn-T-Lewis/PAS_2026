@@ -1,6 +1,6 @@
-# Supplementary Figure 1 O: how much of each of the first four proteome principal components sex,
+# Supplementary Figure 1 M: how much of each of the first four proteome principal components sex,
 # treatment, their interaction, the pellet's MitoCarta share and run depth explain, as R² (04_PCA).
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(pca = output_path("02_Statistics", "04_PCA", "pca.rds"))
 pca <- readRDS(inputs[["pca"]])

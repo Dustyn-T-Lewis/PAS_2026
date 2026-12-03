@@ -1,6 +1,6 @@
 # Supplementary Figure 1 N: every pellet measure per mouse (02_Composition) and sv1 (03_Design),
 # each scaled across the 20 mice for colour, with the three shares of signal printed in their cells.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   composition = output_path("02_Statistics", "02_Composition", "composition.rds"),

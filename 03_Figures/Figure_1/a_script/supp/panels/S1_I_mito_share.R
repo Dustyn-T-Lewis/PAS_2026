@@ -1,7 +1,7 @@
 # Supplementary Figure 1 I: the share of each pellet's protein signal from MitoCarta proteins, by
 # group, with the sex p from 02_Quantification and the PAS effect within each sex (difference, 95%
-# CI and Welch p) from 02_Composition.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# CI and Welch p) from 02_Composition: one row per mouse, then one per test.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   quantification = output_path("01_Processing", "02_Quantification", "proteins.rds"),
@@ -34,7 +34,11 @@ plot <- ggplot(share, aes(group, pct_mito_signal)) +
   ) +
   theme_figure()
 
-list(plot = plot, data = list(
-  mice = quant$mito_share, sex_test = rename(quant$mito_share_tests, p = p_value),
-  pas_within_sex = within
+list(plot = plot, data = bind_rows(
+  select(quant$mito_share, sample_id, group, pct_mito_signal),
+  transmute(filter(quant$mito_share_tests, factor == "sex"),
+    test = "female vs male, Welch",
+    p = p_value
+  ),
+  transmute(within, test = paste("PAS vs VEH in", sex), difference, ci_low, ci_high, p)
 ))
