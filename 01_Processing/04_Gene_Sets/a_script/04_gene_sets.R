@@ -7,6 +7,17 @@ source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 out <- stage_paths("01_Processing", "04_Gene_Sets", reports = FALSE)
 MIN_GROUP_SIZE <- 5
+# Pellet composition sets for 02_Composition. MSigDB 2026.1 carries no myofibril, sarcoplasmic
+# reticulum or collagen-containing ECM set, so the nearest set it does carry stands in for each.
+COMPOSITION_SETS <- c(
+  go_muscle_fiber = "GOCC_CONTRACTILE_MUSCLE_FIBER",
+  go_sr_membrane = "GOCC_SARCOPLASMIC_RETICULUM_MEMBRANE",
+  go_blood = "GOCC_BLOOD_MICROPARTICLE",
+  go_basement = "GOCC_BASEMENT_MEMBRANE",
+  go_myelin = "GOCC_MYELIN_SHEATH"
+)
+# Set names in MSigDB style: upper case, runs of other characters as one underscore.
+set_id <- \(x) str_to_upper(str_replace_all(x, "[^A-Za-z0-9]+", "_"))
 inputs <- c(
   mitocarta = input_path("Mouse.MitoCarta3.0.xls"),
   corum = input_path("corum_complete.txt"),

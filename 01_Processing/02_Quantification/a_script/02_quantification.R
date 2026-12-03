@@ -56,11 +56,6 @@ mito_share_tests <- tibble(
   )
 )
 
-normalization_evidence <- tibble(
-  sample_id = colnames(proteins), group = proteins$targets$group,
-  median = apply(proteins$E, 2, median), iqr = apply(proteins$E, 2, IQR)
-)
-
 # Replicate spread within each of the four groups, as NormalyzerDE scores normalisations
 # (Willforss et al. 2019): PMAD, the mean within-group median absolute deviation; PEV, the pooled
 # within-group variance; PCV, the mean within-group CV on the linear scale. No contrast is used.
@@ -90,7 +85,7 @@ normalization <- candidates |>
   unnest(spread) |>
   mutate(chosen = eligible & method == method[eligible][which.min(pmad[eligible])], .by = universe)
 chosen <- filter(normalization, chosen)
-E_norm <- set_names(
+normalised <- set_names(
   map2(chosen$universe, chosen$method, \(u, m) normalize(proteins$E[universes[[u]], ], m)),
   chosen$universe
 )[names(universes)]
@@ -115,7 +110,7 @@ plot_index <- preview_pdf(file.path(out$reports, "02_quantification.pdf"), list(
     )
   },
   "protein abundance per mouse, chosen normalisation" = \() {
-    limma::plotDensities(E_norm$full,
+    limma::plotDensities(normalised$full,
       group = group, col = GROUP_COLOURS[levels(group)], main = "full proteome, as used"
     )
   },
@@ -131,7 +126,7 @@ plot_index <- preview_pdf(file.path(out$reports, "02_quantification.pdf"), list(
 
 saveRDS(
   list(
-    proteins = proteins, E_norm = E_norm, universes = universes, pct_mito = pct_mito,
+    proteins = proteins, E_norm = normalised, universes = universes, pct_mito = pct_mito,
     mito_share = mito_share, mito_share_tests = mito_share_tests, normalization = normalization
   ),
   file.path(out$data, "proteins.rds")
@@ -140,14 +135,12 @@ write_workbook(
   list(
     dpc_parameters = dpc_parameters, mito_share = mutate(mito_share, sex = SEX_NAMES[sex]),
     mito_share_tests = rename(mito_share_tests, p = p_value),
-    normalization_evidence = normalization_evidence,
     normalization = normalization, plot_index = plot_index
   ),
   c(
     "Detection-probability curve intercept and slope, by estimator.",
     "MitoCarta share of signal per mouse.",
     "Welch t-tests of the MitoCarta share against sex and against treatment.",
-    "Median and IQR of log2 abundance per mouse before normalisation.",
     paste(
       "Normalisation benchmark per universe: PMAD, PEV, PCV within groups; eligible = keeps",
       "limpa's standard errors valid; chosen = lowest PMAD among eligible."
@@ -159,6 +152,6 @@ write_workbook(
 
 tibble(
   n_proteins = nrow(proteins), samples = ncol(proteins), mitocarta = sum(proteins$genes$is_mito),
-  median_spread_log2 = diff(range(normalization_evidence$median))
+  median_spread_log2 = diff(range(apply(proteins$E, 2, median)))
 )
 select(chosen, universe, method, pmad)
