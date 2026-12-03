@@ -17,17 +17,7 @@ quant <- readRDS(inputs[["proteins"]])
 proteins <- quant$proteins
 gene <- first_symbol(proteins$genes$Genes)
 detected <- setdiff(unique(gene), c("", NA))
-# enrichVolcano maps accessions to symbols itself, so the tested window counts the genes it ranks.
-detected_in <- map(quant$universes, \(keep) {
-  da <- enrichVolcano::as_da(
-    tibble(
-      protein = rownames(proteins)[keep], gene = gene[keep], logFC = 0, t = 0, P.Value = 1,
-      adj.P.Val = 1, abundance = 0
-    ),
-    contrast = "none", species = "Mus musculus"
-  )
-  setdiff(unique(da$gene), c("", NA))
-})
+detected_in <- map(quant$universes, \(keep) setdiff(unique(gene[keep]), c("", NA)))
 
 full <- enrichVolcano::load_gene_sets(c("Hallmark", "Reactome", "GO:BP"), species = "Mus musculus")
 # KEGG LEGACY is human-only in MSigDB; msigdbr maps it to mouse orthologs, as it does every other
@@ -43,8 +33,8 @@ mito <- list(MitoCarta = set_names(
   paste0("MITOCARTA_", set_id(mitocarta$MitoPathway))
 ))
 
-# The tested lists: a set enters when its detected genes in the universe fall inside TEST_WINDOW,
-# the window enrichVolcano applies to the ranked genes, so fgsea and singscore test the same sets.
+# The tested lists: a set enters when its detected genes in the universe fall inside TEST_WINDOW.
+# fgsea and singscore both name a protein by its first DIA-NN symbol, so they test the same sets.
 in_window <- function(sets, universe, window = TEST_WINDOW[[universe]]) {
   n <- map_int(sets, \(s) length(intersect(s, detected_in[[universe]])))
   sets[n >= window[1] & n <= window[2]]
@@ -80,16 +70,9 @@ cc <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
   mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(go_id))))
 compartments <- list(Compartments = split(cc$gene, cc$set))
 
-# msigdbr 26.1 keeps the mouse orthologs of the genes in a session's first collection and reuses
-# them for every later collection, so a mouse GO:CC call here would keep only genes that are also
-# in Hallmark. The human sets are mapped with babelgene on Ensembl IDs instead, as msigdbr maps
-# them in a fresh session.
-go_cc <- msigdbr::msigdbr(species = "Homo sapiens", collection = "C5", subcollection = "GO:CC") |>
+go_cc <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:CC") |>
   filter(gs_name %in% COMPOSITION_SETS)
-go_cc_mouse <- babelgene::orthologs(unique(go_cc$db_ensembl_gene), species = "Mus musculus") |>
-  distinct(db_ensembl_gene = human_ensembl, gene = symbol) |>
-  inner_join(go_cc, by = "db_ensembl_gene", relationship = "many-to-many")
-composition <- map(COMPOSITION_SETS, \(s) sort(unique(go_cc_mouse$gene[go_cc_mouse$gs_name == s])))
+composition <- map(COMPOSITION_SETS, \(s) sort(unique(go_cc$gene_symbol[go_cc$gs_name == s])))
 
 go_ids <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:BP") |>
   distinct(term = gs_name, go_id = gs_exact_source)

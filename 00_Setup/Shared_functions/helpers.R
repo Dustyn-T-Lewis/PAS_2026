@@ -91,19 +91,12 @@ jaccard <- function(a, b = a) {
   shared / (outer(colSums(ia), colSums(ib), `+`) - shared)
 }
 
-# A protein table (feature, gene, contrast, logFC, t, P.Value, adj.P.Val, AveExpr) in
-# enrichVolcano's form, which ranks by the moderated t, and the ranking fgsea tests: one protein
-# per gene by abundance, named by gene.
-protein_da <- function(x) {
-  x |>
-    transmute(
-      protein = feature, gene, contrast, logFC, t, P.Value, adj.P.Val, abundance = AveExpr
-    ) |>
-    enrichVolcano::as_da(species = "Mus musculus")
-}
-gene_ranks <- function(da) {
-  keep <- one_per_gene(da$protein, da$gene, da$abundance) & !is.na(da$rank)
-  set_names(da$rank[keep], da$gene[keep])
+# The ranking fgsea tests, from a protein table (feature, gene, t, AveExpr): each protein's t, one
+# protein per gene by abundance, named by DIA-NN's first symbol, the name singscore and the
+# heatmaps use.
+gene_ranks <- function(x) {
+  keep <- one_per_gene(x$feature, x$gene, x$AveExpr)
+  set_names(x$t[keep], x$gene[keep])
 }
 
 # At fgsea's default nPermSimple of 1000 a set with strongly one-sided gene statistics can come
@@ -130,13 +123,13 @@ fgsea_ranked <- function(sets, ranks, size) {
   }
   as_tibble(res)
 }
-# fgsea on one enrichVolcano table for each collection of a named list, BH within collection.
-fgsea_of <- function(da, collections, size) {
-  ranks <- gene_ranks(da)
+# fgsea on one ranking for each collection of a named list, BH within collection.
+fgsea_of <- function(ranks, collections, size) {
   imap(collections, \(sets, database) {
     fgsea_ranked(sets, ranks, size) |>
       transmute(
-        contrast = da$contrast[1], database, term = pathway, NES, p = pval, padj, size,
+        database,
+        term = pathway, NES, p = pval, padj, size,
         direction = if_else(NES > 0, "up", "down"), leading_edge = leadingEdge
       )
   }) |>
