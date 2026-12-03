@@ -10,7 +10,8 @@ Fixes the model and the five contrasts every later step uses: four group means p
 
 ## Method
 
-- `model.matrix(~ 0 + group)` plus `sv1` from `sva::sva(n.sv = 1)` on the normalised full proteome; 15 residual df. One sample per mouse, so nothing is blocked.
+- `model.matrix(~ 0 + group)` plus `sv1` from `sva::sva(n.sv = 1)` on the normalised full proteome; 15 residual df for most proteins (limpa lowers them for proteins fully imputed in a group). One sample per mouse, so nothing is blocked.
+- The number of surrogate variables is a choice. The sva vignette estimates it with `num.sv()` and sets no rule for small studies; here its two estimators disagree (`be` 4, `leek` 0, sheet `n_sv`). One surrogate variable spends one residual df. The 05_Sensitivity rows "run depth instead of sv1" and "no adjustment" are the check on that choice.
 - Contrasts: `PAS_vs_VEH_female` (PAS_F − VEH_F), `PAS_vs_VEH_male` (PAS_M − VEH_M) and `treatment_by_sex` ((PAS_F − VEH_F) − (PAS_M − VEH_M)) are the three questions. `sex_in_VEH` and `sex_in_PAS` (male − female) are context only.
 
 ## Results
