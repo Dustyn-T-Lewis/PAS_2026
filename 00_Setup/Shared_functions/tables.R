@@ -1,8 +1,9 @@
 # The table behind each figure, HRvLR's way: c_data/Supplementary_Table_<n>.xlsx for a main figure
-# and its supplements, written by the main figure's script, and Exploratory_Table.xlsx for an
-# exploratory folder: index, then one sheet per drawn panel, main then supplements (A_pathways,
-# S1_A_design; a panel whose data is a list of tables gives one sheet per table, S1_C_effects),
-# then the full results. Sourced by helpers.R after figures.R.
+# and its supplements, written by the main figure's script, and <name>_Table.xlsx for an
+# exploratory folder: index, then one sheet per drawn panel, main then supplements (A_rows,
+# S1_B_phenotype_pca; a panel whose data is a list of tables gives one sheet per table), then the
+# full results. A panel with no data gives no sheet. Sourced, after figures.R, by the composites
+# that write a table.
 
 # What each column holds, so the index can say it once for every sheet. Columns take the house
 # names (house_names()); a list column is written as its members joined by ";".
@@ -30,6 +31,7 @@ COLUMN_MEANINGS <- c(
   variant = "processing or model variant, one choice changed from the baseline",
   figure = "the main figure whose row this is",
   key = "contrast or trait (sex: phenotype) that chose the row",
+  full_name = "the name the full-results sheets use for the code",
   # Rows and layout of the grids
   block = "figure block the row sits in",
   chosen_in = "contrast or trait that chose the row",
@@ -39,15 +41,21 @@ COLUMN_MEANINGS <- c(
   section = "block of grid columns: contrasts or traits",
   shown = "TRUE where the set represents its overlap group in that test",
   selected = "TRUE in the cell that chose the row",
-  in_figure_3 = "TRUE where the row is drawn in Figure 3",
+  in_figure_2 = "TRUE where Figure 2 draws the set",
+  figure_2_chosen_in = "trait (and sex) that chose the set in Figure 2",
+  in_figure_3 = "TRUE where Figure 3 draws the protein",
+  in_supp_4 = "TRUE where Supplementary Figure 4 draws the protein",
+  in_figure_2_leading_edge = "TRUE where the protein is in the leading edge of a Figure 2 row",
   overlap_group = "group of sets sharing members within one test",
   families = "GO Slim families the set falls in",
-  what = "point kind: mouse score or trait loading",
+  what = "row kind: mouse score, trait loading or envfit arrow",
   kind = "kind of code",
   code = "code the figures print",
   meaning = "what the code stands for",
   unit = "unit",
   step = "filtering step",
+  comparison = "PAS vs VEH within a sex, or T×S (female PAS effect against the male)",
+  test = "test reported in the row",
   state = "with or without sv1 fitted first",
   model_term = "PERMANOVA term",
   measure = "what is measured",
@@ -73,11 +81,11 @@ COLUMN_MEANINGS <- c(
   effect = "log2 fold change (contrast) or slope per SD of the trait (association) at key",
   estimate = paste(
     "eigengene difference at the contrast (difference of differences for T×S), or slope of the",
-    "eigengene or set score per SD of the trait (SD over all mice) within one sex"
+    "protein (log2), eigengene or set score per SD of the trait (SD over all mice) within one sex"
   ),
   ci_low = "lower 95% confidence limit",
   ci_high = "upper 95% confidence limit",
-  abundance = "mean log2 abundance across mice (a set's mean score for scored sets)",
+  abundance = "mean across mice: log2 abundance (protein) or singscore (scored set)",
   t = "moderated (limma) or least-squares t",
   df = "degrees of freedom",
   r_equiv = "r-equivalent of t, t / sqrt(t² + df)",
@@ -123,7 +131,7 @@ COLUMN_MEANINGS <- c(
   score_r_pas = "score_r within PAS mice",
   score_p = "p of the set's singscore test",
   score_fdr = "BH FDR of score_p",
-  fibre_r = "within-group Pearson r with the contractile fibre score",
+  fibre_r = "Pearson r with the contractile muscle fibre score, group means removed from both",
   fibre_p = "p of fibre_r",
   distinct_fdr_le_0.05 = "distinct sets at FDR ≤ 0.05 (one per overlap group)",
   all_fdr_le_0.05 = "all sets at FDR ≤ 0.05",
@@ -139,8 +147,7 @@ COLUMN_MEANINGS <- c(
   chance = "value expected by chance",
   top_shared = "of the baseline's smallest-p proteins, how many stay in the variant's",
   value = "phenotype value as measured",
-  pct_change = "PAS effect, % change against the same sex's vehicle",
-  pct_female_vs_male = "female PAS % change against the male",
+  pct_change = "PAS effect, % change against the same sex's vehicle; for T×S, female against male",
   pct_signal = "% of the starting signal kept after the step",
   pct_mito_signal = "% of protein signal from MitoCarta proteins",
   mean_pas = "PAS group mean",
@@ -174,11 +181,12 @@ COLUMN_MEANINGS <- c(
 table_sheet <- function(x) {
   as_tibble(x) |>
     house_names() |>
-    mutate(across(where(is.list), \(v) map_chr(v, \(m) paste(m, collapse = ";"))))
+    mutate(across(where(is.list), collapse_members))
 }
 
 # panels: run_panels() output per figure, named by figure, main first; full: named tables with
-# holds saying what each is.
+# holds saying what each is. A panel's several tables share its description, given in full on the
+# first sheet and by reference on the rest.
 write_figure_table <- function(panels, full = list(), holds = character()) {
   sheets <- imap(panels, \(figure, name) {
     prefix <- figure_paths(name)$prefix
@@ -186,10 +194,16 @@ write_figure_table <- function(panels, full = list(), holds = character()) {
       if (is.data.frame(d)) {
         return(list(list(sheet = paste0(prefix, p), data = d, holds = figure[[p]]$holds)))
       }
+      first <- paste0(prefix, str_sub(p, 1, 1), "_", names(d)[1])
       imap(d, \(x, k) {
+        sheet <- paste0(prefix, str_sub(p, 1, 1), "_", k)
         list(
-          sheet = paste0(prefix, str_sub(p, 1, 1), "_", k), data = x,
-          holds = paste0(figure[[p]]$holds, " Table: ", k, ".")
+          sheet = sheet, data = x,
+          holds = if (sheet == first) {
+            paste0(figure[[p]]$holds, " This sheet: ", k, ".")
+          } else {
+            paste0("Same panel as ", first, "; this sheet: ", k, ".")
+          }
         )
       })
     })

@@ -2,7 +2,7 @@
 # and, within each sex, each trait (01_Fit's eigengene tests), as the r-equivalent of the
 # least-squares t. Rows are labelled by colour, size and the module's most over-represented set when
 # it reaches FDR <= 0.05.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   modules = output_path("01_Processing", "06_Modules", "modules.rds"),

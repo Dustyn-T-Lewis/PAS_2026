@@ -1,5 +1,5 @@
 # Definitions and writers every stage shares, so a contrast, a phenotype or a workbook layout is
-# defined once. Every script sources this file; it sources figures.R after the constants.
+# defined once. Every script sources this file; the figure scripts reach it through figures.R.
 
 library(here)
 library(dplyr)
@@ -29,9 +29,16 @@ PHENOTYPES <- c(
 )
 # The design codes sex F and M; workbooks and the association tables spell it out.
 SEX_NAMES <- c(F = "female", M = "male")
-# figures.R reads these constants, so it is sourced once they exist; tables.R uses figures.R.
-source(here::here("00_Setup", "Shared_functions", "figures.R"))
-source(here::here("00_Setup", "Shared_functions", "tables.R"))
+# Groups in figure order and their colours, sampled from the design panel, so a group looks the
+# same in the step reports and the figures.
+FIGURE_GROUPS <- c("VEH_F", "PAS_F", "VEH_M", "PAS_M")
+GROUP_COLOURS <- c(VEH_F = "#FDB863", PAS_F = "#D55E00", VEH_M = "#92C5DE", PAS_M = "#0072B2")
+SEX_SHAPES <- c(F = 16, M = 17)
+# Long contrast names for the workbooks and the step reports.
+CONTRAST_LABELS <- c(
+  PAS_vs_VEH_female = "PAS vs VEH, female", PAS_vs_VEH_male = "PAS vs VEH, male",
+  treatment_by_sex = "Treatment × sex", sex_in_VEH = "Sex in VEH", sex_in_PAS = "Sex in PAS"
+)
 
 input_path <- \(...) here("00_Setup", "Input", ...)
 output_path <- \(stage, step, file) here(stage, step, "c_data", file)
@@ -60,19 +67,21 @@ side_list_size <- function(n_ranked) {
 # them (Merico et al. 2010, PLoS One, doi:10.1371/journal.pone.0013984; Huang et al. 2007, Genome
 # Biol, doi:10.1186/gb-2007-8-9-r183), on HRvLR's average-linkage Jaccard tree of the tested genes,
 # or of each set's leading edge when one is given (the genes that carry its enrichment score;
-# Subramanian et al. 2005, PNAS, doi:10.1073/pnas.0506580102). Cut at 0.70, a group's sets share on
-# average at least 30% of their proteins. Each group shows the smallest set (tested genes) with p
-# within 10-fold of the group's best, ties to the smaller p. Returns one row per set:
+# Subramanian et al. 2005, PNAS, doi:10.1073/pnas.0506580102). Cut at OVERLAP_CUT, a group's sets
+# share on average at least 30% of their proteins. Each group shows the smallest set (tested genes)
+# with p within NEAR_BEST_FOLD of the group's best, ties to the smaller p. Returns one row per set:
 # overlap_group and shown.
+OVERLAP_CUT <- 0.70
+NEAR_BEST_FOLD <- 10
 representative_sets <- function(sets, p, leading_edge = NULL) {
   size <- lengths(sets)
   # hclust needs two sets; a lone set is its own group.
   group <- if (length(p) > 1) {
-    cutree(hclust(as.dist(1 - jaccard(leading_edge %||% sets)), "average"), h = 0.70)
+    cutree(hclust(as.dist(1 - jaccard(leading_edge %||% sets)), "average"), h = OVERLAP_CUT)
   } else {
     1L
   }
-  near_best <- p <= 10 * ave(p, group, FUN = min)
+  near_best <- p <= NEAR_BEST_FOLD * ave(p, group, FUN = min)
   pick <- order(group, !near_best, size, p)
   tibble(overlap_group = unname(group), shown = seq_along(p) %in% pick[!duplicated(group[pick])])
 }
@@ -91,19 +100,12 @@ jaccard <- function(a, b = a) {
   shared / (outer(colSums(ia), colSums(ib), `+`) - shared)
 }
 
-# A protein table (feature, gene, contrast, logFC, t, P.Value, adj.P.Val, AveExpr) in
-# enrichVolcano's form, which ranks by the moderated t, and the ranking fgsea tests: one protein
-# per gene by abundance, named by gene.
-protein_da <- function(x) {
-  x |>
-    transmute(
-      protein = feature, gene, contrast, logFC, t, P.Value, adj.P.Val, abundance = AveExpr
-    ) |>
-    enrichVolcano::as_da(species = "Mus musculus")
-}
-gene_ranks <- function(da) {
-  keep <- one_per_gene(da$protein, da$gene, da$abundance) & !is.na(da$rank)
-  set_names(da$rank[keep], da$gene[keep])
+# The ranking fgsea tests, from a protein table (feature, gene, t, AveExpr): each protein's t, one
+# protein per gene by abundance, named by DIA-NN's first symbol, the name singscore and the
+# heatmaps use.
+gene_ranks <- function(x) {
+  keep <- one_per_gene(x$feature, x$gene, x$AveExpr)
+  set_names(x$t[keep], x$gene[keep])
 }
 
 # At fgsea's default nPermSimple of 1000 a set with strongly one-sided gene statistics can come
@@ -130,13 +132,13 @@ fgsea_ranked <- function(sets, ranks, size) {
   }
   as_tibble(res)
 }
-# fgsea on one enrichVolcano table for each collection of a named list, BH within collection.
-fgsea_of <- function(da, collections, size) {
-  ranks <- gene_ranks(da)
+# fgsea on one ranking for each collection of a named list, BH within collection.
+fgsea_of <- function(ranks, collections, size) {
   imap(collections, \(sets, database) {
     fgsea_ranked(sets, ranks, size) |>
       transmute(
-        contrast = da$contrast[1], database, term = pathway, NES, p = pval, padj, size,
+        database,
+        term = pathway, NES, p = pval, padj, size,
         direction = if_else(NES > 0, "up", "down"), leading_edge = leadingEdge
       )
   }) |>
@@ -168,16 +170,6 @@ collection_of <- function(collections) {
     unlist()
 }
 
-# Pellet composition: MSigDB GO:CC sets (mouse symbols, msigdbr's ortholog map), fetched in
-# 04_Gene_Sets. MSigDB 2026.1 carries no myofibril, sarcoplasmic reticulum or collagen-containing
-# ECM set, so the nearest set it does carry stands in for each.
-COMPOSITION_SETS <- c(
-  go_muscle_fiber = "GOCC_CONTRACTILE_MUSCLE_FIBER",
-  go_sr_membrane = "GOCC_SARCOPLASMIC_RETICULUM_MEMBRANE",
-  go_blood = "GOCC_BLOOD_MICROPARTICLE",
-  go_basement = "GOCC_BASEMENT_MEMBRANE",
-  go_myelin = "GOCC_MYELIN_SHEATH"
-)
 MIN_MICE_DETECTED <- 15
 # A composition score per mouse: over the set's proteins detected in at least MIN_MICE_DETECTED
 # mice, the mean of each protein's log2 abundance centred and scaled across mice. Returns the
@@ -227,8 +219,8 @@ run_depth_log2 <- function(run_qc, sample_id) {
 # DIA-NN lists every gene of a protein group; the first names the group.
 first_symbol <- \(genes) str_split_i(genes, ";", 1)
 
-# Set names in MSigDB style: upper case, runs of other characters as one underscore.
-set_id <- \(x) str_to_upper(str_replace_all(x, "[^A-Za-z0-9]+", "_"))
+# A list column as text, each row's members joined by ";", as every workbook writes gene lists.
+collapse_members <- \(x) map_chr(x, \(m) paste(m, collapse = ";"))
 
 # Π (Xiao et al. 2014): p raised to |log2 fold change|. A ranking that rewards large changes;
 # it controls no error rate, and Π <= 0.05 can include proteins with p > 0.05.
@@ -245,8 +237,8 @@ tier_counts <- function(p, fdr, pi = NULL) {
 # Smallest set fgsea::fora tests when naming a STRING cluster or reading a module's content.
 LABEL_MIN_SIZE <- 10
 
-# One protein per gene, the rule enrichVolcano applies: the most abundant protein represents the
-# gene, ties broken by accession. Returns a logical keep vector in input order.
+# One protein per gene: the most abundant protein represents the gene, ties broken by accession.
+# Returns a logical keep vector in input order.
 one_per_gene <- function(protein, gene, abundance) {
   o <- order(gene, -abundance, protein)
   keep <- logical(length(protein))
@@ -277,15 +269,9 @@ HOUSE_NAMES <- c(
 )
 house_names <- \(x) rename(x, any_of(HOUSE_NAMES))
 
-# Every workbook opens on read_me and ends with the packages loaded, including those called
-# through :: without being attached.
+# Every workbook opens on read_me; run_all.R records the package versions once.
 write_workbook <- function(sheets, holds, file) {
   sheets <- map(sheets, house_names)
-  sheets <- c(sheets, list(
-    package_versions = sessioninfo::package_info("loaded", dependencies = FALSE) |>
-      as_tibble() |>
-      dplyr::select(package, version = loadedversion, source)
-  ))
-  read_me <- tibble(sheet = names(sheets), holds = c(holds, "Packages loaded at run time."))
+  read_me <- tibble(sheet = names(sheets), holds = holds)
   writexl::write_xlsx(c(list(read_me = read_me), sheets), file)
 }

@@ -1,6 +1,6 @@
-# Supplementary Figure 1 A: the design. The image is 03_Figures/Figure_1/assets/design.png (built
-# from assets/design_spec/).
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# Supplementary Figure 1 A: the design, drawn from 03_Figures/Figure_1/assets/design.png. Panel E's
+# sheet gives the groups, so the panel writes no sheet of its own.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   design = here("03_Figures", "Figure_1", "assets", "design.png"),
@@ -22,4 +22,4 @@ plot <- ggplot() +
   theme_figure() +
   theme(axis.text = element_blank(), axis.title = element_blank(), panel.grid = element_blank())
 
-list(plot = plot, data = groups)
+list(plot = plot)

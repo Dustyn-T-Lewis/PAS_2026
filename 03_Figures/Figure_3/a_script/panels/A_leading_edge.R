@@ -1,7 +1,8 @@
 # Figure 3: the proteins behind the Figure 1 rows whose leading edge does not follow the fibre score
-# and that hold under models B and C (figure_3_rows()), one leading-edge heatmap slice per row at
-# the contrast that chose it, in two columns of slices. Supplementary Figure 4 draws every row.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# (absolute fibre r below 0.5) and that hold at FDR <= 0.05 under models B and C, one leading-edge
+# heatmap slice per row at the contrast that chose it, in two columns of slices. Figure_3.R flags
+# the proteins drawn in Supplementary Table 3, so the panel writes no sheet of its own.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"),
@@ -20,11 +21,7 @@ panel <- leading_edge_panel(sets, data, FIGURE_WIDTH_MM, columns = 2, row_mm = 1
 
 list(
   plot = panel$plot,
-  data = leading_edge_proteins(sets, data$stats) |>
-    left_join(select(sets, term, block, contrast), by = "term") |>
-    transmute(
-      block = as.character(block), set = term, contrast, universe, feature, gene,
-      logFC = effect, fibre_r
-    ),
+  rows = nrow(sets),
+  drawn = transmute(leading_edge_proteins(sets, data$stats), figure = "Figure 1", term, feature),
   height_mm = panel$height_mm
 )

@@ -1,6 +1,6 @@
-# Supplementary Figure 1 L: the PERMANOVA R² of each design term with and without sv1 fitted first,
+# Supplementary Figure 1 K: the PERMANOVA R² of each design term with and without sv1 fitted first,
 # on the same unadjusted distances (04_PCA: adonis2, Euclidean, sequential terms), with its p.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(pca = output_path("02_Statistics", "04_PCA", "pca.rds"))
 pca <- readRDS(inputs[["pca"]])

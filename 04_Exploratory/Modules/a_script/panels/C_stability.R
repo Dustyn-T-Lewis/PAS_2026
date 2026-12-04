@@ -1,7 +1,7 @@
 # Modules C: how often each module re-forms when the network is rebuilt on four of
 # the five mice per group: the best-match Jaccard of each rebuild (06_Modules). Boxes grey, each
 # module's colour a swatch by its name, as in panel F.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(modules = output_path("01_Processing", "06_Modules", "modules.rds"))
 m <- readRDS(inputs[["modules"]])

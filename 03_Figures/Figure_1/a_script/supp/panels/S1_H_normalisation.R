@@ -1,7 +1,7 @@
 # Supplementary Figure 1 H: the label-blind normalisation benchmark from 02_Quantification.
 # Within-group spread (NormalyzerDE's PCV, PMAD, PEV; lower is tighter) per method and universe;
 # only methods that keep limpa's standard errors were eligible, and the chosen one is filled.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(quantification = output_path("01_Processing", "02_Quantification", "proteins.rds"))
 benchmark <- readRDS(inputs[["quantification"]])$normalization |>

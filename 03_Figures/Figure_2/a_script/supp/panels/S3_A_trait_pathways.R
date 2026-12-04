@@ -1,8 +1,7 @@
-# Supplementary Figure 3: Figure 2's grid at greater depth: up to ROWS_PER_SEX sets per sex per
-# trait (trait_rows()), Figure 1's sets not skipped, each drawn in the three contrasts and at every
-# trait in both sexes, ringed at FDR <= 0.05, each block boxed in the trait column of each sex that
-# chose its rows, with each row's fibre r beside it.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# Supplementary Figure 3: Figure 2's grid at greater depth, up to four sets per sex per trait with
+# Figure 1's sets kept, each drawn in the three contrasts and at every trait in both sexes, ringed
+# at FDR <= 0.05, each row boxed in the trait column that chose it, with its fibre r beside it.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 enr <- readRDS(inputs[["enrichment"]])
@@ -21,14 +20,20 @@ list(
   plot = pathway_grid(
     transmute(drawn, term, column, value = NES, p = fdr, sig = fdr <= ALPHA), rows,
     distinct(drawn, column, column_block, label),
-    title = sprintf("Up to %d sets per sex per trait, Figure 1 sets kept", ROWS_PER_SEX),
-    subtitle = "Shade: the sex that chose the row (orange F, blue M); box: the choosing trait",
-    tones = SEX_TRAIT_TONES, chosen = distinct(rows, block, column = key), column_mm = 6.4,
+    title = "Pathways that track the phenotypes, full grid",
+    subtitle = sprintf(
+      paste(
+        "Up to %d sets per sex per trait, Figure 1 sets kept; shade: the sex that chose the row;",
+        "box: its trait"
+      ),
+      ROWS_PER_SEX
+    ),
+    tones = SEX_TRAIT_TONES, chosen = distinct(rows, block, column = key, term), column_mm = 6.4,
     row_mm = ROW_MM, side_columns = TRUE
   ),
   data = list(
     rows = transmute(rows,
-      block = as.character(block), set = term, collection, chosen_in = code, universe, NES,
+      block = as.character(block), set = term, collection, label, chosen_in = code, universe, NES,
       fdr = padj, fibre_r, fibre_p = p_fibre
     ),
     cells = transmute(drawn,

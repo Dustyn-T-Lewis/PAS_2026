@@ -1,9 +1,9 @@
-# Figure 1: the pathway sets each comparison contrast shows (contrast_rows(): fgsea FDR <= 0.05,
-# one set per group sharing a leading edge, up to six a block), each drawn in all three contrasts
-# and at every trait in both sexes, ringed at FDR <= 0.05, each block boxed in the contrast or
-# contrasts that chose its rows, with each row's fibre r and its FDR under models B and C beside
-# it. Bars under the grid count each column's distinct significant sets by direction and database.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# Figure 1: the pathway sets each comparison contrast shows (fgsea FDR <= 0.05, one set per group
+# sharing a leading edge, up to six a block), each drawn in all three contrasts and at every trait
+# in both sexes, ringed at FDR <= 0.05, each row boxed in the contrast that chose it, with its
+# fibre r and its FDR under models B and C beside it. Bars under the grid count each column's
+# distinct significant sets by direction and database.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"),
@@ -17,19 +17,16 @@ ROW_MM <- 4.8
 
 rows <- contrast_rows(enr, readRDS(inputs[["sensitivity"]]))
 drawn <- contrast_trait_cells(enr, rows$term) |>
-  inner_join(select(rows, term, block), by = "term") |>
+  inner_join(select(rows, term, block, chosen_in = contrast), by = "term") |>
   arrange(block, match(term, rows$term)) |>
-  mutate(
-    selected = shown & !is.na(contrast) &
-      (block == CONTRAST_SHORT[contrast] | block == "MitoCarta")
-  )
+  mutate(selected = column == chosen_in)
 columns <- distinct(drawn, column, column_block, label)
 # Significant sets per column, direction and database: all of them, and the distinct ones the bars
 # draw. MitoCarta sets count in their contrast's or trait's column.
 counts <- column_counts(enr)
 grid <- pathway_grid(
   transmute(drawn, term, column, value = NES, p = fdr, sig = fdr <= ALPHA), rows, columns,
-  tones = BLOCK_KEYS, chosen = distinct(filter(drawn, selected), block, column),
+  tones = BLOCK_KEYS, chosen = distinct(rows, block, column = contrast, term),
   column_labels = FALSE, column_mm = COLUMN_MM, row_mm = ROW_MM, side_columns = TRUE
 )
 

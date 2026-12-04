@@ -1,7 +1,7 @@
-# Supplementary Figure 1 M: how strongly the proteins follow each covariate before and after
-# removing sv1, as the median absolute Spearman rho across the 1,962 proteins, against the median
+# Supplementary Figure 1 L: how strongly the proteins follow each covariate before and after
+# removing sv1, as the median absolute Spearman rho across the proteins, against the median
 # for a permuted covariate (04_PCA).
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(pca = output_path("02_Statistics", "04_PCA", "pca.rds"))
 pca <- readRDS(inputs[["pca"]])

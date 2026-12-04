@@ -1,6 +1,6 @@
 # Supplementary Figure 1 D: every phenotype value per mouse, by group, with the group mean as a bar
 # (01_Fit's phenotype table, as measured), each trait's unit in its header.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
 values <- readRDS(inputs[["fit"]])$phenotypes |>

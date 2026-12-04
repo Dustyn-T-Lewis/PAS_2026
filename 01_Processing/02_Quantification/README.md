@@ -18,4 +18,4 @@ Rolls precursors up to proteins with limpa's detection probability curve, so eve
 
 - 1,962 proteins in 20 mice, 595 in MitoCarta.
 - Full proteome: no normalisation (PMAD 0.409 against 0.442 for median centring). MitoCarta: median centring (0.387 against 0.388).
-- MitoCarta proteins carry 45 to 52% of signal in female pellets and 52 to 61% in male pellets (Welch sex p = 1.9e-08; treatment p = 0.83). A male against female comparison partly reflects mitochondrial enrichment; a within-sex PAS contrast does not.
+- MitoCarta proteins carry 45 to 52% of signal in female pellets and 52 to 61% in male pellets (Welch sex p = 1.9e-08; treatment p = 0.83). A male against female comparison partly reflects mitochondrial enrichment. A within-sex PAS contrast compares pellets of one sex, whose shares do not differ by treatment.

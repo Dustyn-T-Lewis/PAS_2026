@@ -1,6 +1,6 @@
 # Modules D: the signed scale-free fit and mean connectivity by soft-threshold power,
 # beside the fit on noise of the same shape, and the power used (06_Modules).
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(modules = output_path("01_Processing", "06_Modules", "modules.rds"))
 m <- readRDS(inputs[["modules"]])

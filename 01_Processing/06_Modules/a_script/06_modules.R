@@ -48,8 +48,7 @@ adjusted <- limma::removeBatchEffect(E,
   covariates = sv1, design = model.matrix(~ 0 + group, targets)
 )
 # WGCNA takes mice in rows.
-centre <- \(x, group) t(within_group(x, group))
-centred <- centre(adjusted, targets$group)
+centred <- t(within_group(adjusted, targets$group))
 
 build <- function(x, power) {
   net <- blockwiseModules(x,
@@ -80,7 +79,7 @@ fit_indices <- function(x) {
 set.seed(SEED)
 noise <- matrix(rnorm(length(adjusted)), nrow(adjusted))
 soft <- fit_indices(centred) |>
-  mutate(signed_r2_noise = fit_indices(centre(noise, targets$group))$signed_r2)
+  mutate(signed_r2_noise = fit_indices(t(within_group(noise, targets$group)))$signed_r2)
 reached <- soft$power[soft$signed_r2 >= RSQ_CUT]
 power <- if (length(reached) > 0) min(reached) else FAQ_POWER
 soft <- mutate(soft, chosen = power == !!power)
@@ -143,7 +142,7 @@ nuisance <- list(
   )
 )
 guards <- imap(nuisance, \(v, k) {
-  r <- cor(centre(t(v$me), targets$group), within_group(v$x, targets$group))[, 1]
+  r <- cor(t(within_group(t(v$me), targets$group)), within_group(v$x, targets$group))[, 1]
   df <- nrow(v$me) - n_distinct(targets$group) - 1 - (k != "sv1_before")
   tibble(module = names(r), nuisance = k, r = r, p = partial_r_p(r, df))
 }) |>
@@ -156,7 +155,7 @@ draws <- map(seq_len(N_DRAWS), \(i) {
 })
 stability_draws <- parallel::mclapply(seq_along(draws), \(i) {
   keep <- draws[[i]]
-  drawn <- members(build(centre(adjusted[, keep], targets$group[keep]), power))
+  drawn <- members(build(t(within_group(adjusted[, keep], targets$group[keep])), power))
   tibble(
     draw = i, module = modules,
     jaccard = apply(cbind(jaccard(full_members, drawn), 0), 1, max)
@@ -219,10 +218,10 @@ saveRDS(
   ),
   file.path(out$data, "modules.rds")
 )
+# Membership, the soft-threshold fit and the subsample draws are in 04_Exploratory/Modules's table.
 write_workbook(
   list(
-    summary = summary, membership = membership, soft_threshold = soft, content = content,
-    guards = guards, stability_draws = stability_draws,
+    summary = summary, content = content, guards = guards,
     eigengenes = as_tibble(eigengenes, rownames = "sample_id"), plot_index = plot_index
   ),
   c(
@@ -230,14 +229,11 @@ write_workbook(
       "Per module: proteins (size), MitoCarta and inferred-value shares, median kME, stability",
       "(best-match Jaccard quartiles, share of draws re-formed), top set, r with each check."
     ),
-    "Every protein: module (grey = none), MitoCarta, share of values limpa inferred, kME.",
-    "Signed scale-free fit and mean connectivity per power, on the centred data and on noise.",
     "fgsea::fora of each module against every detected gene: overlap, size, p, BH FDR.",
     paste(
       "Each eigengene against sv1 (before and after removal), run depth, MitoCarta share and",
       "contractile score, within group: r, p."
     ),
-    str_glue("Best-match Jaccard of each module in each of the {N_DRAWS} subsample rebuilds."),
     "Module eigengenes by mouse, sv1 removed.",
     "Which PDF page shows what."
   ),

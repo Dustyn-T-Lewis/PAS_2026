@@ -1,8 +1,9 @@
 # Modules, exploratory and not part of the manuscript: co-abundance modules (WGCNA), on two A4
 # pages, tests, eigengenes and stability (A-C) then construction checks and content (D-F), each page
-# with its part of the legend (04_Exploratory/exploratory_legends.txt), and Exploratory_Table.xlsx
-# with the membership and every module test.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# with its part of the legend (04_Exploratory/exploratory_legends.txt), and Modules_Table.xlsx with
+# the membership and every module test.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
+source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
 panels <- run_panels("Modules")
 p <- map(panels, "plot")
@@ -25,7 +26,7 @@ power_reason <- if (length(reached) > 0) {
 } else {
   paste("no power reaches", m$settings$rsq_cut, "so the WGCNA FAQ value for 20 to 30 samples")
 }
-legends <- page_legends("Modules", "D", values = list(
+legend <- figure_legend("Modules", values = list(
   wgcna = m$settings$wgcna, min_size = m$settings$min_size, merge = 1 - m$settings$merge,
   proteins = format(nrow(m$membership), big.mark = ","), modules = length(m$modules),
   never = sum(m$stability$reform_share == 0), reform = m$settings$reform,
@@ -33,9 +34,9 @@ legends <- page_legends("Modules", "D", values = list(
   per_group = max(table(fit$targets$group)), mice = nrow(fit$targets), power = m$settings$power,
   power_reason = power_reason, min_fdr = sprintf("%.2f", min(tests$fdr)),
   contrast_df = fit$module_contrasts$df[1], trait_df = fit$module_associations$df[1],
-  alpha = ALPHA
+  alpha = ALPHA, pages = length(pages)
 ))
-save_supplement(pages, legends, "Modules")
+save_supplement(pages, page_legends(legend, "D"), "Modules")
 write_figure_table(list(Modules = panels),
   full = list(
     membership = m$membership, module_contrasts = fit$module_contrasts,

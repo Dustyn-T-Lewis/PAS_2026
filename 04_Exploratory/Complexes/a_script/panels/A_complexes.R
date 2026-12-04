@@ -5,7 +5,7 @@
 # contrasts and traits share one scale; area: -log10 p; ring: BH FDR <= 0.05 over every scored set
 # in the universe. Rows sit in two blocks, CORUM then MitoCarta, each ordered by female
 # r-equivalent; labels give the measured members.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
 fit <- readRDS(inputs[["fit"]])
