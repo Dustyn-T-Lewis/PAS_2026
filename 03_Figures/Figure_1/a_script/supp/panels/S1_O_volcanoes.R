@@ -1,13 +1,18 @@
-# Supplementary Figure 1 Q: every full-proteome protein in each comparison contrast, log2 FC against
+# Supplementary Figure 1 O: every full-proteome protein in each comparison contrast, log2 FC against
 # -log10 p (01_Fit), proteins at p <= 0.05 in light up or down tones and at FDR <= 0.05 in full
-# tones and named.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# tones and named. Each strip gives the counts at p <= 0.05 by direction, the count at FDR <= 0.05
+# and the share of unchanged proteins (pi0, limma propTrueNull). Every protein is in Supplementary
+# Table 1's protein_contrasts, so the panel writes no sheet of its own.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
-proteins <- readRDS(inputs[["fit"]])$protein_contrasts |>
+fit <- readRDS(inputs[["fit"]])
+pi0 <- fit$contrast_summary |>
+  filter(level == "protein", universe == "full") |>
+  transmute(contrast, pi0 = 1 - share_true_effects)
+proteins <- fit$protein_contrasts |>
   filter(universe == "full", contrast %in% COMPARISON_CONTRASTS) |>
   mutate(
-    contrast = factor(CONTRAST_SHORT[contrast], CONTRAST_SHORT),
     direction = if_else(logFC > 0, "Up", "Down"),
     tier = case_when(
       adj.P.Val <= ALPHA ~ paste0(direction, ", FDR ≤ ", ALPHA),
@@ -16,11 +21,23 @@ proteins <- readRDS(inputs[["fit"]])$protein_contrasts |>
     )
   ) |>
   arrange(desc(P.Value))
+strips <- proteins |>
+  summarise(
+    up = sum(P.Value <= ALPHA & logFC > 0), down = sum(P.Value <= ALPHA & logFC < 0),
+    fdr = sum(adj.P.Val <= ALPHA), .by = contrast
+  ) |>
+  left_join(pi0, by = "contrast") |>
+  mutate(strip = sprintf(
+    "%s: %d up, %d down at p ≤ %s; %d at FDR ≤ %s; π0 %.2f",
+    CONTRAST_SHORT[contrast], up, down, ALPHA, fdr, ALPHA, pi0
+  ))
+n_tested <- n_distinct(proteins$feature)
 TIER_COLOURS <- c(
   set_names(DIRECTION_COLOURS, paste0(names(DIRECTION_COLOURS), ", FDR ≤ ", ALPHA)),
   set_names(c("#F1B6DA", "#B8E186"), paste0(names(DIRECTION_COLOURS), ", p ≤ ", ALPHA)),
   `not significant` = "grey80"
 )[c(1, 3, 4, 2, 5)]
+proteins <- mutate(proteins, contrast = factor(contrast, COMPARISON_CONTRASTS))
 
 plot <- ggplot(proteins, aes(logFC, -log10(P.Value))) +
   geom_hline(yintercept = -log10(ALPHA), linetype = "22", linewidth = 0.25, colour = "grey50") +
@@ -33,19 +50,21 @@ plot <- ggplot(proteins, aes(logFC, -log10(P.Value))) +
     size = TEXT_MM, fontface = "italic", segment.size = 0.2, min.segment.length = 0,
     max.overlaps = Inf, seed = SEED
   ) +
-  ggh4x::facet_wrap2(~contrast, nrow = 1, strip = contrast_strips(COMPARISON_CONTRASTS)) +
+  ggh4x::facet_wrap2(~contrast,
+    nrow = 1, labeller = as_labeller(deframe(select(strips, contrast, strip))),
+    strip = contrast_strips(COMPARISON_CONTRASTS)
+  ) +
   scale_colour_manual(values = TIER_COLOURS, breaks = names(TIER_COLOURS), name = NULL) +
   scale_fill_manual(values = TIER_COLOURS, guide = "none") +
   guides(colour = guide_legend(nrow = 1, override.aes = list(size = 1.5))) +
   labs(
     x = "log2 fold change", y = "-log10 p", title = "Volcano plots",
-    subtitle = "Full proteome; dashed: p = 0.05; named: FDR ≤ 0.05"
+    subtitle = sprintf(
+      "Full proteome; dashed: p = %s, which %s of the %s proteins would pass by chance",
+      ALPHA, round(ALPHA * n_tested), format(n_tested, big.mark = ",")
+    )
   ) +
-  theme_figure()
+  theme_figure() +
+  theme(strip.text = element_text(size = 5.5))
 
-list(
-  plot = plot,
-  data = proteins |>
-    filter(P.Value <= ALPHA) |>
-    transmute(contrast = as.character(contrast), feature, gene, logFC, p = P.Value, fdr = adj.P.Val)
-)
+list(plot = plot)

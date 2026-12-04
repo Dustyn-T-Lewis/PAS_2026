@@ -1,7 +1,8 @@
 # Supplementary Figure 2 B: each full-proteome protein's PAS effect in females against males
 # (01_Fit), coloured by the sex in which Π <= 0.05, with Pearson and Spearman correlations over all
-# proteins; proteins at Π <= 0.05 in both sexes are named.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+# proteins; proteins at Π <= 0.05 in both sexes are named, their labels kept off every point. The
+# sheet holds the proteins at Π <= 0.05 in either sex.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
 both <- readRDS(inputs[["fit"]])$protein_contrasts |>
@@ -36,10 +37,12 @@ plot <- ggplot(both, aes(logFC_female, logFC_male)) +
   geom_vline(xintercept = 0, linewidth = 0.25, colour = "grey50") +
   geom_abline(linetype = "22", linewidth = 0.3, colour = "grey40") +
   geom_point(aes(colour = class), size = 0.7, stroke = 0) +
+  # Every protein joins the layer unlabelled, so the names keep clear of the points.
   ggrepel::geom_text_repel(
-    aes(label = gene), filter(both, class == "Both"),
+    aes(label = if_else(class == "Both", gene, "")),
     size = TEXT_MM, fontface = "italic", segment.size = 0.2, min.segment.length = 0,
-    max.overlaps = Inf, box.padding = 0.4, seed = SEED
+    max.overlaps = Inf, box.padding = 0.5, point.padding = 0.1, point.size = 0.7,
+    force = 3, seed = SEED
   ) +
   annotate("text",
     x = -reach, y = reach, label = label, hjust = 0, vjust = 1, size = TEXT_MM,

@@ -169,10 +169,7 @@ write_workbook(
     )),
     component_r2 = select(component_r2, component, factor, r2),
     mito_vector = mito_vector,
-    after_scores = mutate(after_scores, sex = SEX_NAMES[sex]),
-    after_variance = tibble(component = seq_along(after_sv1$variance), share = after_sv1$variance),
     sv1_permanova = sv1_permanova,
-    after_mito_vector = mito_vector_after,
     covariate_rho = mutate(covariate_rho, chance = rho_chance),
     phenotype_scores = mutate(phenotype_scores, sex = SEX_NAMES[sex]),
     phenotype_loadings = phenotype_loadings,
@@ -190,16 +187,10 @@ write_workbook(
     ),
     "R² of each design factor, the MitoCarta share and run depth on PC1 to PC4.",
     "MitoCarta share fitted onto PC1-PC2 (envfit): unit direction, R² and permutation p.",
-    paste(
-      "Proteome PCA scores after removing sv1 (removeBatchEffect, group means kept), each",
-      "component's sign matched to the one before."
-    ),
-    "Share of proteome variance per component after removing sv1.",
     str_glue(
       "Proteome PERMANOVA with sv1 as the first sequential term (adonis2, Euclidean, ",
       "unadjusted values, {PERMUTATIONS} permutations, same seed)."
     ),
-    "MitoCarta share fitted onto PC1-PC2 after removing sv1 (envfit).",
     str_glue(
       "Median |Spearman rho| across proteins with each covariate before and after removing sv1; ",
       "chance: the same median against a permuted covariate ({CHANCE_PERMUTATIONS} permutations)."

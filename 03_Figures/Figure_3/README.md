@@ -2,9 +2,11 @@
 
 The proteins behind the main pathway calls, per mouse.
 
-- **Figure 3.** Leading-edge proteins of the Figure 1 rows with |fibre r| < 0.5 that hold at FDR ≤ 0.05 under models B and C, up to eight per row. Reads 01_Fit, 02_Composition, 03_Enrichment, 05_Sensitivity, 02_Quantification.
-- **Supplementary Figure 4** (4 pages). The same heatmap for every Figure 1 and Figure 2 row. Same inputs.
-- **Supplementary Table 3.** One sheet per panel above, then every leading-edge protein of every Figure 1 and Figure 2 row with its fibre r.
+| Output | Shows | Reads |
+|---|---|---|
+| Figure 3 | leading-edge proteins of the Figure 1 rows with absolute fibre r below 0.5 that hold at FDR ≤ 0.05 under models B and C, up to eight per row | 01_Fit, 02_Composition, 03_Enrichment, 05_Sensitivity, 02_Quantification |
+| Supplementary Figure 4 (3 pages) | the same heatmap for the other Figure 1 rows and every Figure 2 row, the Figure 2 pages with a bar per trait | same inputs |
+| Supplementary Table 3 | every leading-edge protein of every Figure 1 and Figure 2 row with its fibre r, flagged `in_figure_3` and `in_supp_4` where a figure draws it | |
 
 | Folder | Holds |
 |---|---|

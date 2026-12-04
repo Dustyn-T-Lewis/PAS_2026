@@ -198,8 +198,6 @@ write_workbook(
     filter_log = filter_log,
     contaminants_removed = removed,
     crap_detected = crap_detected,
-    contaminant_share = contaminant_share,
-    contaminant_per_run = contaminant_per_run,
     run_qc = raw_totals,
     plot_index = plot_index
   ),
@@ -207,11 +205,6 @@ write_workbook(
     "Precursors, protein groups and share of signal entering filtering and after each filter.",
     "Contaminant symbols removed, with precursors and share of signal.",
     "cRAP entries the search appended, with precursors and share of signal.",
-    str_glue(
-      "Median contaminant and plasma share of signal per group of ",
-      "{min(table(contaminant_per_run$group))} mice."
-    ),
-    "Contaminant and plasma share of signal per mouse, before removal.",
     "Per run: raw signal, precursors and protein groups identified.",
     "Which PDF page shows what."
   ),

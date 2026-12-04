@@ -2,7 +2,7 @@
 # it, r is zero by construction and not drawn), run depth, the pellet's MitoCarta share and the
 # contractile fibre score, both sides centred on the group means (06_Modules); dashed outline p <=
 # 0.05.
-source(here::here("00_Setup", "Shared_functions", "helpers.R"))
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(modules = output_path("01_Processing", "06_Modules", "modules.rds"))
 m <- readRDS(inputs[["modules"]])

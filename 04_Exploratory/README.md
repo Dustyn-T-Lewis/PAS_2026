@@ -1,6 +1,6 @@
 # 04_Exploratory
 
-Analyses that were run and are not in the manuscript. Same layout as `03_Figures`: `a_script/` (composite and `panels/`), `b_reports/` (A4 pages with their legend), `c_data/Exploratory_Table.xlsx` (index, one sheet per panel, the full results). Legends are in [`exploratory_legends.txt`](exploratory_legends.txt). Nothing here is copied to `Manuscript/`.
+Analyses that were run and left out of the manuscript. Same layout as `03_Figures`: `a_script/` (composite and `panels/`), `b_reports/` (A4 pages with their legend), `c_data/<name>_Table.xlsx` (index, one sheet per panel, the full results). Legends are in [`exploratory_legends.txt`](exploratory_legends.txt). Nothing here is copied to `Manuscript/`.
 
 | Folder | Shows | Why it is out |
 |---|---|---|
