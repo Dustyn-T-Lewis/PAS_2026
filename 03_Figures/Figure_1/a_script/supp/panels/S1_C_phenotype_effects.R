@@ -34,7 +34,7 @@ plot <- ggplot(effects, aes(pct_change, trait, colour = sex)) +
     name = NULL
   ) +
   labs(
-    x = "% change (95% CI, log scale)", y = NULL, title = "Phenotype effects",
+    x = "% change (95% CI, log scale)", y = NULL, title = "Phenotype Effects",
     subtitle = "PAS vs VEH within each sex (F, M); row label: T×S p"
   ) +
   theme_figure() +

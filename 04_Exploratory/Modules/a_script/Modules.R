@@ -6,16 +6,18 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
 panels <- run_panels("Modules")
-p <- map(panels, "plot")
+p <- letter_titles(map(panels, "plot"))
 m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 # B's y title kept by its own axis, not aligned with A's long row names.
 eigengenes <- free(p$B_eigengenes, type = "label", side = "l")
+# Keys under each panel, so the panels keep the column width.
 pages <- list(
   p$A_module_tests / (eigengenes | p$C_stability + plot_layout(widths = c(2, 1))) +
     plot_layout(heights = c(1.2, 1)),
   (p$D_soft_power | p$E_nuisance) / p$F_content + plot_layout(heights = c(1, 1.6))
-)
+) |>
+  map(\(page) page & theme(legend.position = "bottom"))
 tests <- bind_rows(fit$module_contrasts, fit$module_associations)
 reached <- with(m$soft, power[signed_r2 >= m$settings$rsq_cut])
 power_reason <- if (length(reached) > 0) {
@@ -26,7 +28,7 @@ power_reason <- if (length(reached) > 0) {
 } else {
   paste("no power reaches", m$settings$rsq_cut, "so the WGCNA FAQ value for 20 to 30 samples")
 }
-legend <- figure_legend("Modules", values = list(
+legend <- page_legends("Modules", "\\(D\\)", values = list(
   wgcna = m$settings$wgcna, min_size = m$settings$min_size, merge = 1 - m$settings$merge,
   proteins = format(nrow(m$membership), big.mark = ","), modules = length(m$modules),
   never = sum(m$stability$reform_share == 0), reform = m$settings$reform,
@@ -36,7 +38,7 @@ legend <- figure_legend("Modules", values = list(
   contrast_df = fit$module_contrasts$df[1], trait_df = fit$module_associations$df[1],
   alpha = ALPHA, pages = length(pages)
 ))
-save_supplement(pages, page_legends(legend, "D"), "Modules")
+save_figure(pages, "Modules", 178, page_height(legend), legend)
 write_figure_table(list(Modules = panels),
   full = list(
     membership = m$membership, module_contrasts = fit$module_contrasts,

@@ -11,7 +11,7 @@ plot <- ggplot(rho, aes(y = label)) +
   geom_vline(xintercept = pca$rho_chance, linetype = "22", linewidth = 0.3, colour = "grey40") +
   annotate("text",
     x = pca$rho_chance, y = Inf, label = sprintf("chance %.2f", pca$rho_chance),
-    hjust = -0.08, vjust = 1.2, size = TEXT_MM, colour = "grey30"
+    hjust = -0.08, vjust = 1.2, size = text_mm("dense"), colour = "grey30"
   ) +
   geom_segment(aes(x = before, xend = after), colour = "grey60", linewidth = 0.4) +
   geom_point(aes(before, fill = "Before"), shape = 21, size = 2, stroke = 0.25) +
@@ -24,7 +24,7 @@ plot <- ggplot(rho, aes(y = label)) +
   scale_y_discrete(expand = expansion(add = c(0.6, 1))) +
   labs(
     x = "Median absolute Spearman correlation across proteins", y = NULL,
-    title = "How strongly the proteins follow each covariate",
+    title = "Proteins Against Each Covariate",
     subtitle = "Dashed: the same median for a permuted covariate"
   ) +
   theme_figure() +

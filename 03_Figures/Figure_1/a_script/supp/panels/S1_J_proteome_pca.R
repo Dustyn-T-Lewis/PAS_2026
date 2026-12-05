@@ -10,7 +10,7 @@ MITO_LABEL <- "MitoCarta share\n(envfit)"
 proteins <- format(pca$proteins, big.mark = ",")
 
 plot <- pca_panel(
-  pca$proteome_scores, pca$proteome_variance, "Normalised proteome",
+  pca$proteome_scores, pca$proteome_variance, "Normalised Proteome",
   str_glue(
     "{proteins} proteins; {nrow(pca$proteome_scores)} mice; PERMANOVA top right"
   ),

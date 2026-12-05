@@ -27,20 +27,20 @@ cells <- sensitivity$counts |>
 
 plot <- ggplot(cells, aes(metric, variant, fill = ratio)) +
   geom_tile(colour = "white", linewidth = 0.5) +
-  geom_text(aes(label = n, colour = abs(ratio) > RATIO_CAP / 2), size = TEXT_MM) +
+  geom_text(aes(label = n, colour = abs(ratio) > RATIO_CAP / 2), size = text_mm("dense")) +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
   ggh4x::facet_wrap2(~contrast,
     nrow = 1, labeller = as_labeller(CONTRAST_SHORT),
-    strip = contrast_strips(COMPARISON_CONTRASTS)
+    strip = block_strips(strong(CONTRAST_SHORT[COMPARISON_CONTRASTS]))
   ) +
   scale_fill_distiller(
     palette = "BrBG", direction = 1, limits = c(-RATIO_CAP, RATIO_CAP), breaks = -2:2,
-    oob = scales::squish, name = "log2 ratio to baseline", guide = colour_bar()
+    oob = scales::squish, name = "log2 ratio to baseline"
   ) +
-  scale_x_discrete(labels = scales::label_wrap(9)) +
+  scale_x_discrete(guide = guide_axis(angle = 90)) +
   scale_y_discrete(labels = variant_label) +
   labs(
-    x = NULL, y = NULL, title = "Protein results under each variant",
+    x = NULL, y = NULL, title = "Protein Results Under Each Variant",
     subtitle = sprintf(
       "%s proteins; top %d kept: of the baseline's %d smallest p",
       format(max(sensitivity$counts$tests), big.mark = ","), top_n, top_n

@@ -37,17 +37,17 @@ steps <- filtered$filter_log |>
 plot <- ggplot(steps, aes(n, step)) +
   geom_col(aes(fill = step == detected_label), width = 0.65) +
   geom_text(aes(label = format(n, big.mark = ",")),
-    hjust = -0.1, size = TEXT_MM, colour = "grey15"
+    hjust = -0.1, size = text_mm("dense"), colour = "grey15"
   ) +
   facet_wrap(~unit, scales = "free_x") +
   scale_fill_manual(values = c(`TRUE` = "grey40", `FALSE` = "grey70"), guide = "none") +
   scale_x_continuous(
     labels = scales::label_comma(), breaks = scales::breaks_pretty(2),
-    expand = expansion(mult = c(0, 0.3))
+    expand = expansion(mult = c(0, 0.5))
   ) +
   labs(
     x = "Count", y = NULL, title = "Filtering",
-    subtitle = "Counts entering, after each filter, then the proteins quantified"
+    subtitle = "After each filter, then the proteins quantified"
   ) +
   theme_figure() +
   theme(panel.grid.major.y = element_blank(), panel.spacing.x = unit(4, "mm"))

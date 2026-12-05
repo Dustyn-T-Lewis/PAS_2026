@@ -3,15 +3,17 @@
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
+# Each trait's header: its code over its unit, a long unit broken after "per".
+header <- \(phenotype) {
+  unit <- str_replace(TRAIT_UNITS[phenotype], " per ", " per\n")
+  sprintf("%s\n(%s)", TRAIT_SHORT[phenotype], unit)
+}
 values <- readRDS(inputs[["fit"]])$phenotypes |>
   pivot_longer(all_of(PHENOTYPES), names_to = "phenotype", values_to = "value") |>
   filter(!is.na(value)) |>
   mutate(
     group = factor(group, FIGURE_GROUPS),
-    trait = factor(
-      sprintf("%s\n(%s)", TRAIT_SHORT[phenotype], TRAIT_UNITS[phenotype]),
-      sprintf("%s\n(%s)", TRAIT_SHORT, TRAIT_UNITS)
-    )
+    trait = factor(header(phenotype), header(names(TRAIT_SHORT)))
   )
 
 plot <- ggplot(values, aes(group, value)) +
@@ -20,10 +22,10 @@ plot <- ggplot(values, aes(group, value)) +
   facet_wrap(~trait, nrow = 2, scales = "free_y") +
   GROUP_AXIS +
   labs(
-    x = NULL, y = "Value as measured (unit in header)", title = "Phenotype values",
+    x = NULL, y = "Value as measured (unit in header)", title = "Phenotype Values",
     subtitle = "One point per mouse; bar: group mean"
   ) +
   theme_figure() +
-  theme(strip.text = element_text(size = 5.5), legend.position = "none")
+  theme(strip.text = element_text(size = pt("dense")), legend.position = "none")
 
 list(plot = plot, data = select(values, mouse, group, sex, treatment, phenotype, value))

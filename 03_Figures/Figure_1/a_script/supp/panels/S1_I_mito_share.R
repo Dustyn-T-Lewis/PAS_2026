@@ -24,12 +24,13 @@ label <- paste(
 plot <- ggplot(share, aes(group, pct_mito_signal)) +
   group_points(position_jitter(width = 0.15, height = 0, seed = SEED)) +
   annotate("text",
-    x = 0.5, y = Inf, label = label, hjust = 0, vjust = 1.2, size = TEXT_MM, lineheight = 0.95
+    x = 0.5, y = Inf, label = label, hjust = 0, vjust = 1.2, size = text_mm("dense"),
+    lineheight = 0.95
   ) +
   scale_y_continuous(expand = expansion(mult = c(0.05, 0.35))) +
   GROUP_AXIS +
   labs(
-    x = NULL, y = "% signal from MitoCarta", title = "Pellet mitochondrial share",
+    x = NULL, y = "% signal from MitoCarta", title = "Pellet Mitochondrial Share",
     subtitle = "One point per mouse"
   ) +
   theme_figure()

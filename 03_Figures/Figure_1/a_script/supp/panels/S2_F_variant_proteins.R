@@ -21,20 +21,22 @@ genes <- set_names(order$gene, paste(order$contrast, order$feature))
 
 plot <- ggplot(cells, aes(variant, row, fill = fdr)) +
   geom_tile(colour = "white", linewidth = 0.5) +
-  geom_text(aes(label = sprintf("%.1f", logFC), colour = fdr == FDR_BINS[1]), size = TEXT_MM) +
+  geom_text(aes(label = sprintf("%.1f", logFC), colour = fdr == FDR_BINS[1]),
+    size = text_mm("dense")
+  ) +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
   ggh4x::facet_grid2(contrast ~ .,
     scales = "free_y", space = "free_y", labeller = as_labeller(CONTRAST_SHORT), switch = "y",
-    strip = contrast_strips(y = levels(droplevels(cells$contrast)))
+    strip = block_strips(y = strong(CONTRAST_SHORT[levels(droplevels(cells$contrast))]))
   ) +
   scale_y_discrete(labels = genes) +
-  scale_x_discrete(labels = \(x) str_wrap(variant_label(x), 12)) +
+  scale_x_discrete(labels = variant_label, guide = guide_axis(angle = 90)) +
   scale_fill_manual(
     values = set_names(c("#4D4D4D", "#999999", "#D9D9D9", "#F5F5F5"), FDR_BINS),
     name = "FDR", drop = FALSE
   ) +
   labs(
-    x = NULL, y = NULL, title = "Baseline proteins under each variant",
+    x = NULL, y = NULL, title = "Baseline Proteins Under Each Variant",
     subtitle = sprintf("Proteins at FDR ≤ %.2f in the baseline; text: log2 FC", FDR_LOOSE)
   ) +
   theme_figure() +
