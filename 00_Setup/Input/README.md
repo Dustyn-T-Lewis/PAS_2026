@@ -12,6 +12,7 @@ Study data and reference files. The pipeline reads them from here, with two netw
 | `STRING_v12/` | STRING v12 mouse aliases, protein info and links at score ≥ 400 | `01_Processing/04_Gene_Sets` |
 | `phenotypes.xlsx` | one mouse, 41 measures, plus `dictionary` and `notes` sheets | `02_Statistics/01_Fit` |
 | `VEH_PAS_HLI_Master Data.xlsx` | one measure, one column per mouse, as delivered | nothing; source of `phenotypes.xlsx` |
+| `set_short_names.csv` | one gene set whose name is too long for a figure row, with the short name the figures print, keyed by the set without its database prefix | `00_Setup/Shared_functions/figures.R` (`short_name()`) |
 
 ## Proteomics
 

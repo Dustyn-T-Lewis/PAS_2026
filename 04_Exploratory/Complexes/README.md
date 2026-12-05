@@ -5,7 +5,7 @@ Exploratory, not part of the manuscript. CORUM complexes and MitoCarta pathways 
 | Folder | Holds |
 |---|---|
 | `a_script/` | `Complexes.R`, `panels/A_complexes.R` |
-| `b_reports/` | `Complexes.pdf`, `Complexes_page1.png` |
+| `b_reports/` | `Complexes.pdf`, `Complexes.png` |
 | `c_data/` | `Complexes_Table.xlsx`: index, `A_complexes`, every complex and MitoCarta score in every contrast and at every trait |
 
 Reads 01_Fit.
