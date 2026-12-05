@@ -12,7 +12,7 @@ m <- readRDS(inputs[["modules"]])
 fit <- readRDS(inputs[["fit"]])
 labels <- with(m$summary, set_names(
   sprintf(
-    "%s (%d) · %s", module, size, if_else(top_fdr <= ALPHA, set_label(top_set, 36), "unannotated")
+    "%s (%d) · %s", module, size, if_else(top_fdr <= ALPHA, short_name(top_set), "unannotated")
   ),
   module
 ))
@@ -24,12 +24,12 @@ cells <- bind_rows(
   ),
   transmute(fit$module_associations,
     module,
-    section = names(SEX_TRAIT_TONES)[match(sex, SEX_NAMES)], column = TRAIT_SHORT[phenotype],
+    section = TRAIT_BLOCKS[sex], column = TRAIT_SHORT[phenotype],
     r_equiv, p, fdr
   )
 ) |>
   mutate(
-    section = factor(section, c("Contrast", names(SEX_TRAIT_TONES))),
+    section = factor(section, COLUMN_BLOCKS),
     column = factor(column, unique(c(CONTRAST_SHORT, TRAIT_SHORT))),
     module = factor(module, rev(m$modules)),
     tier = case_when(fdr <= ALPHA ~ "FDR ≤ 0.05", p <= ALPHA ~ "p ≤ 0.05")
@@ -46,15 +46,15 @@ plot <- ggplot(cells, aes(column, module)) +
       label = str_replace(sprintf("%.2f", r_equiv), "^(-?)0\\.", "\\1."),
       colour = abs(r_equiv) > 0.75
     ),
-    size = TEXT_MM
+    size = text_mm("dense")
   ) +
   ggh4x::facet_grid2(~section,
     scales = "free_x", space = "free_x",
-    strip = contrast_strips(c(Contrast = "Contrast", SEX_TRAIT_TONES))
+    strip = block_strips(strong(COLUMN_BLOCKS))
   ) +
   scale_fill_distiller(
     palette = "PiYG", direction = 1, limits = c(-1, 1), breaks = c(-1, 0, 1),
-    name = "r-equivalent", guide = colour_bar()
+    name = "r-equivalent"
   ) +
   scale_colour_manual(values = c(`FALSE` = "grey15", `TRUE` = "white"), guide = "none") +
   scale_linetype_manual(
@@ -62,7 +62,7 @@ plot <- ggplot(cells, aes(column, module)) +
   ) +
   scale_y_discrete(labels = labels) +
   labs(
-    x = NULL, y = NULL, title = "Modules against PAS and the phenotypes",
+    x = NULL, y = NULL, title = "Modules Against PAS and the Phenotypes",
     subtitle = "r-equivalent t / √(t² + df) of each eigengene's least-squares t"
   ) +
   theme_figure() +
@@ -71,7 +71,7 @@ plot <- ggplot(cells, aes(column, module)) +
     axis.text.x = element_text(
       angle = 90, hjust = 1, vjust = 0.5, face = "bold", colour = "black"
     ),
-    strip.text = element_text(size = 5.5), panel.spacing = unit(1, "mm")
+    strip.text = element_text(size = pt("dense")), panel.spacing = unit(1, "mm")
   )
 
 list(

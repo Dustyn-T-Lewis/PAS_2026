@@ -19,7 +19,7 @@ plot <- ggplot(counts, aes(contrast, n, fill = model)) +
     position = position_dodge(width = 0.8), width = 0.75, colour = "grey20", linewidth = 0.2
   ) +
   geom_text(aes(label = n),
-    position = position_dodge(width = 0.8), vjust = -0.4, size = TEXT_MM
+    position = position_dodge(width = 0.8), vjust = -0.4, size = text_mm("dense")
   ) +
   facet_wrap(~universe, nrow = 1, scales = "free_y") +
   scale_y_continuous(
@@ -28,7 +28,7 @@ plot <- ggplot(counts, aes(contrast, n, fill = model)) +
   scale_fill_manual(values = MODEL_COLOURS, labels = MODEL_NAMES, name = NULL) +
   guides(fill = guide_legend(ncol = 1)) +
   labs(
-    x = NULL, y = sprintf("Sets, FDR ≤ %s (all)", ALPHA), title = "Sets under each model",
+    x = NULL, y = sprintf("Sets, FDR ≤ %s (all)", ALPHA), title = "Sets Under Each Model",
     subtitle = "fgsea on each model's moderated t"
   ) +
   theme_figure() +

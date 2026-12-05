@@ -34,13 +34,13 @@ plot <- ggplot(points, aes(group, eigengene)) +
   ) +
   group_points(position_jitter(width = 0.12, height = 0, seed = SEED)) +
   geom_text(aes(x = 0.5, y = Inf, label = p_label), mutate(p_text, module = factor(module, shown)),
-    hjust = 0, vjust = 1.1, size = TEXT_MM, lineheight = 0.9, colour = "grey25"
+    hjust = 0, vjust = 1.1, size = text_mm("dense"), lineheight = 0.9, colour = "grey25"
   ) +
   facet_wrap(~module, nrow = 1) +
   scale_y_continuous(expand = expansion(mult = c(0.05, 0.35))) +
   GROUP_AXIS +
   labs(
-    x = NULL, y = "Eigengene", title = "Eigengenes per mouse",
+    x = NULL, y = "Eigengene", title = "Eigengenes per Mouse",
     subtitle = sprintf("The %d modules with the smallest contrast p; bar: group mean", N_SHOWN)
   ) +
   theme_figure() +

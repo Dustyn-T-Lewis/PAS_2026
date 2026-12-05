@@ -25,16 +25,16 @@ plot <- ggplot(guards, aes(nuisance, module)) +
   ) +
   geom_text(
     aes(label = str_replace(sprintf("%.2f", r), "^(-?)0\\.", "\\1."), colour = abs(r) > 0.75),
-    size = TEXT_MM
+    size = text_mm("dense")
   ) +
   scale_fill_distiller(
     palette = "PiYG", direction = 1, limits = c(-1, 1), breaks = c(-1, 0, 1),
-    name = "r within group", guide = colour_bar()
+    name = "r within group"
   ) +
   scale_colour_manual(values = c(`FALSE` = "grey15", `TRUE` = "white"), guide = "none") +
   scale_x_discrete(position = "top") +
   labs(
-    x = NULL, y = NULL, title = "Eigengenes against nuisance variables",
+    x = NULL, y = NULL, title = "Eigengenes Against Nuisance Variables",
     subtitle = "Pearson r, both sides centred on group means"
   ) +
   theme_figure() +

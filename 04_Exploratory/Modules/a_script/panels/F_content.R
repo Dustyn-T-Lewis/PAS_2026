@@ -11,7 +11,7 @@ rows <- m$content |>
   arrange(factor(module, m$modules), p) |>
   mutate(
     # Two sets from different databases can share a label, so those name their database.
-    set = set_label(term),
+    set = short_name(term),
     set = if_else(set %in% set[duplicated(set)], sprintf("%s (%s)", set, collection), set),
     y = -row_number(),
     stats = sprintf("%d / %d", overlap, size)
@@ -30,29 +30,33 @@ plot <- ggplot(rows) +
     width = 1, height = 1, fill = "grey95"
   ) +
   geom_point(aes(0.005, y, fill = module), modules, shape = 22, size = 1.8, stroke = 0.2) +
-  geom_text(aes(0.025, y, label = module), modules, hjust = 0, size = TEXT_MM) +
+  geom_text(aes(0.025, y, label = module), modules, hjust = 0, size = text_mm("dense")) +
   geom_point(aes(0.145, y, colour = collection), shape = 15, size = 1.3) +
-  geom_text(aes(0.16, y, label = set), hjust = 0, size = TEXT_MM) +
-  geom_text(aes(0.74, y, label = stats), hjust = 1, size = TEXT_MM) +
-  geom_text(aes(0.84, y, label = sprintf("%.1g", p)), hjust = 1, size = TEXT_MM) +
+  geom_text(aes(0.16, y, label = set), hjust = 0, size = text_mm("dense")) +
+  geom_text(aes(0.74, y, label = stats), hjust = 1, size = text_mm("dense")) +
+  geom_text(aes(0.84, y, label = sprintf("%.1g", p)), hjust = 1, size = text_mm("dense")) +
   geom_text(
     aes(0.94, y, label = sprintf("%.2g", fdr), fontface = if_else(fdr <= ALPHA, "bold", "plain")),
-    hjust = 1, size = TEXT_MM
+    hjust = 1, size = text_mm("dense")
   ) +
-  geom_text(aes(x, 0.4, label = label, hjust = hjust), header, size = TEXT_MM, fontface = "bold") +
+  geom_text(aes(x, 0.4, label = label, hjust = hjust), header,
+    size = text_mm("dense"), fontface = "bold"
+  ) +
   scale_fill_identity() +
   scale_colour_manual(values = DATABASE_COLOURS, name = "Database") +
   scale_x_continuous(limits = c(-0.02, 1.02), expand = expansion(0)) +
   scale_y_continuous(expand = expansion(add = 0.7)) +
   labs(
-    title = "What each module holds",
+    title = "What Each Module Holds",
     subtitle = sprintf(
       "Top %d sets per module by over-representation p; FDR bold ≤ %s", N_SETS, ALPHA
     )
   ) +
   theme_figure() +
   theme(
-    axis.text = element_blank(), axis.title = element_blank(), panel.grid.major = element_blank()
+    axis.text = element_blank(), axis.title = element_blank(), panel.grid.major = element_blank(),
+    panel.border = element_blank(),
+    axis.ticks = element_blank()
   )
 
 list(plot = plot, data = select(rows, -y, -set, -stats))

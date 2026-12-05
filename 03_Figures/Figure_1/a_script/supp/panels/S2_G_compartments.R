@@ -9,22 +9,20 @@ rows <- compartments |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
   arrange(desc(NES)) |>
   transmute(
-    block = factor("GO Slim"), term = set, label = set_label(set, 40),
-    shade = scales::alpha("grey94", 0.5)
+    block = factor("GO Slim"), term = set, label = short_name(set), row = factor(label, rev(label)),
+    shade = row_shade(block)
   )
+columns <- grid_columns(set_names(COMPARISON_CONTRASTS, CONTRAST_SHORT), "Contrast")
 
-grid <- pathway_grid(
-  transmute(compartments,
-    term = set, column = contrast, value = NES, p = padj, sig = padj <= ALPHA
-  ),
-  rows,
-  tibble(
-    column = COMPARISON_CONTRASTS, column_block = "Contrast",
-    label = CONTRAST_SHORT[COMPARISON_CONTRASTS]
-  ),
-  title = "Cellular compartments",
-  subtitle = "GO Slim, fgsea, full proteome; ring: FDR ≤ 0.05",
-  tones = c(Contrast = "Contrast", `GO Slim` = "GO Slim"), column_mm = 10, row_mm = 9.2
+grid <- dot_grid(
+  compartments |>
+    inner_join(select(rows, set = term, row, block, shade), by = "set") |>
+    transmute(
+      column = factor(contrast, columns$key), column_block = factor("Contrast"), row, block,
+      shade, value = NES, p = padj, sig = padj <= ALPHA
+    ),
+  columns, "Cellular Compartments", "GO Slim, fgsea, full proteome; ring: FDR ≤ 0.05",
+  "NES", 3, "FDR"
 )
 
 list(

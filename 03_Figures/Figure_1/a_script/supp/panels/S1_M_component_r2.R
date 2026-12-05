@@ -12,16 +12,17 @@ r2 <- pca$component_r2 |>
 
 plot <- ggplot(r2, aes(pc, factor)) +
   geom_tile(aes(fill = r2), colour = "white", linewidth = 0.4) +
-  geom_text(aes(label = sprintf("%.2f", r2), colour = r2 > 0.5), size = TEXT_MM) +
+  geom_text(aes(label = sprintf("%.2f", r2), colour = r2 > 0.5), size = text_mm("dense")) +
   scale_fill_gradient(
     low = "grey97", high = "grey25", limits = c(0, 1), breaks = c(0, 0.5, 1), name = "R²",
-    guide = colour_bar()
   ) +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
-  scale_x_discrete(position = "top", expand = expansion(0)) +
+  scale_x_discrete(
+    position = "top", expand = expansion(0), labels = \(x) str_replace(x, " ", "\n")
+  ) +
   scale_y_discrete(expand = expansion(0)) +
   labs(
-    x = NULL, y = NULL, title = "What the proteome components track",
+    x = NULL, y = NULL, title = "What the Proteome Components Track",
     subtitle = "R² of each factor on each component (its % of variance)"
   ) +
   theme_figure() +

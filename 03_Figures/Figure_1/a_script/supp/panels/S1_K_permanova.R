@@ -19,12 +19,12 @@ plot <- ggplot(terms, aes(r2, term, fill = state)) +
   ) +
   geom_text(aes(label = format_p(p)),
     position = position_dodge(width = 0.8, reverse = TRUE, preserve = "single"),
-    hjust = -0.1, size = TEXT_MM, colour = "grey15"
+    hjust = -0.1, size = text_mm("dense"), colour = "grey15"
   ) +
   scale_fill_manual(values = c(design = "grey75", sv1 = "grey20"), labels = STATES, name = NULL) +
   scale_x_continuous(limits = c(0, 0.6), breaks = seq(0, 0.4, 0.2), expand = expansion(0)) +
   labs(
-    x = "PERMANOVA R²", y = NULL, title = "Variance each term explains",
+    x = "PERMANOVA R²", y = NULL, title = "Variance Each Term Explains",
     subtitle = sprintf("adonis2, Euclidean, sequential terms, %d permutations", pca$permutations)
   ) +
   theme_figure() +

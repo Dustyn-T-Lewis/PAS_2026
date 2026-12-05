@@ -28,7 +28,7 @@ plot <- ggplot(soft, aes(power, value, colour = input)) +
     values = c(Proteome = "grey10", `Noise, same shape` = "grey65"), name = NULL
   ) +
   labs(
-    x = "Soft-threshold power", y = NULL, title = "Soft-threshold power",
+    x = "Soft-threshold power", y = NULL, title = "Soft-Threshold Power",
     subtitle = sprintf(
       "Vertical line: power %d; dashed: R² %.2f", m$settings$power, m$settings$rsq_cut
     )

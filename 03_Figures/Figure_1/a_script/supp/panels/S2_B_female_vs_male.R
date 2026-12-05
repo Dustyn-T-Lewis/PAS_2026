@@ -10,7 +10,6 @@ both <- readRDS(inputs[["fit"]])$protein_contrasts |>
   select(feature, gene, contrast, logFC, pi_score) |>
   pivot_wider(names_from = contrast, values_from = c(logFC, pi_score)) |>
   rename_with(\(x) str_replace(x, "PAS_vs_VEH_", ""))
-PANEL_MM <- 80
 CLASS_COLOURS <- c(
   `Female only` = "#D55E00", `Male only` = "#0072B2", Both = "black", Neither = "grey80"
 )
@@ -40,12 +39,12 @@ plot <- ggplot(both, aes(logFC_female, logFC_male)) +
   # Every protein joins the layer unlabelled, so the names keep clear of the points.
   ggrepel::geom_text_repel(
     aes(label = if_else(class == "Both", gene, "")),
-    size = TEXT_MM, fontface = "italic", segment.size = 0.2, min.segment.length = 0,
+    size = text_mm("dense"), fontface = "italic", segment.size = 0.2, min.segment.length = 0,
     max.overlaps = Inf, box.padding = 0.5, point.padding = 0.1, point.size = 0.7,
     force = 3, seed = SEED
   ) +
   annotate("text",
-    x = -reach, y = reach, label = label, hjust = 0, vjust = 1, size = TEXT_MM,
+    x = -reach, y = reach, label = label, hjust = 0, vjust = 1, size = text_mm("dense"),
     lineheight = 0.95
   ) +
   scale_colour_manual(
@@ -53,12 +52,11 @@ plot <- ggplot(both, aes(logFC_female, logFC_male)) +
     labels = \(x) sprintf("%s (%d)", x, class_counts$n[match(x, class_counts$class)]),
     name = sprintf("Π ≤ %s in", ALPHA)
   ) +
-  coord_cartesian(xlim = c(-reach, reach), ylim = c(-reach, reach)) +
-  ggh4x::force_panelsizes(rows = unit(PANEL_MM, "mm"), cols = unit(PANEL_MM, "mm")) +
+  coord_equal(xlim = c(-reach, reach), ylim = c(-reach, reach)) +
   guides(colour = guide_legend(override.aes = list(size = 1.5))) +
   labs(
     x = "log2 FC, PAS vs VEH, female", y = "log2 FC, PAS vs VEH, male",
-    title = "Female and male responses",
+    title = "Female and Male Responses",
     subtitle = sprintf("%s proteins; dashed: equal change", format(nrow(both), big.mark = ","))
   ) +
   theme_figure() +

@@ -20,7 +20,7 @@ plot <- ggplot(draws, aes(jaccard, module)) +
   scale_x_continuous(limits = c(-0.04, 1), breaks = c(0, 0.5, 1)) +
   coord_cartesian(clip = "off") +
   labs(
-    x = "Best-match Jaccard", y = NULL, title = "Do the modules re-form?",
+    x = "Best-match Jaccard", y = NULL, title = "Do the Modules Re-Form?",
     subtitle = sprintf(
       "%d rebuilds on %d of 5 mice per group; shaded: re-forms", m$settings$n_draws,
       m$settings$per_group
