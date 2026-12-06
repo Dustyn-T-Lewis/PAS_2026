@@ -11,14 +11,16 @@ enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 on_pages <- \(figure) paste(which(panel$figure == figure), collapse = " and ")
-legend <- figure_legend("Supplementary_Figure_4", values = list(
-  pages = length(panel$figure), figure_1_pages = on_pages("Figure 1"),
-  figure_2_pages = on_pages("Figure 2"), max_proteins = LE_MAX_PROTEINS, clip = LE_CLIP,
-  per_group = max(table(fit$targets$group)), fibre_df = enr$fibre_df,
-  figure_3_rows = nrow(figure_3_rows(contrast_rows(enr, sens)))
-))
-save_supplement(panel$plot, page_legends(legend, pages = length(panel$figure)),
-  "Supplementary_Figure_4",
-  figure_mm = panel$height_mm
+legend <- page_legends("Supplementary_Figure_4",
+  pages = length(panel$figure), values = list(
+    pages = length(panel$figure), figure_1_pages = on_pages("Figure 1"),
+    figure_2_pages = on_pages("Figure 2"), max_proteins = LE_MAX_PROTEINS, clip = LE_CLIP,
+    per_group = max(table(fit$targets$group)), fibre_df = enr$fibre_df,
+    figure_3_rows = nrow(figure_3_rows(contrast_rows(enr, sens)))
+  )
+)
+# Each page's heatmaps keep their size from the top of the page.
+save_figure(
+  panel$plot, "Supplementary_Figure_4", 178, max(page_height(legend), panel$height_mm), legend
 )
 invisible(panels)

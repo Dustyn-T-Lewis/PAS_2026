@@ -6,37 +6,31 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 enr <- readRDS(inputs[["enrichment"]])
 ROWS_PER_SEX <- 4
-# The page is wide enough for most names on one line.
-LABEL_WIDTH <- 62
-ROW_MM <- 4.1
 
-rows <- trait_rows(enr, ROWS_PER_SEX, label_width = LABEL_WIDTH)
-drawn <- contrast_trait_cells(enr, rows$term) |>
-  inner_join(select(rows, term, block, chosen_sex = sex), by = "term") |>
-  arrange(block, match(term, rows$term)) |>
+rows <- trait_rows(enr, ROWS_PER_SEX)
+drawn <- contrast_trait_grid(
+  enr, rows, "Pathways That Track the Phenotypes, Full Grid",
+  sprintf(
+    "Up to %d sets per sex per trait, Figure 1 sets kept; ring: FDR ≤ %s; box: chosen in<br>%s",
+    ROWS_PER_SEX, ALPHA, database_key(intersect(names(DATABASE_COLOURS), rows$collection))
+  ),
+  row_labels = FALSE
+)
+cells <- drawn$cells |>
+  left_join(select(rows, term, chosen_sex = sex), by = "term") |>
   mutate(selected = shown & !is.na(phenotype) & block == TRAIT_SHORT[phenotype])
 
 list(
-  plot = pathway_grid(
-    transmute(drawn, term, column, value = NES, p = fdr, sig = fdr <= ALPHA), rows,
-    distinct(drawn, column, column_block, label),
-    title = "Pathways that track the phenotypes, full grid",
-    subtitle = sprintf(
-      paste(
-        "Up to %d sets per sex per trait, Figure 1 sets kept; shade: the sex that chose the row;",
-        "box: its trait"
-      ),
-      ROWS_PER_SEX
-    ),
-    tones = SEX_TRAIT_TONES, chosen = distinct(rows, block, column = key, term), column_mm = 6.4,
-    row_mm = ROW_MM, side_columns = TRUE
+  plot = list(
+    side = side_grid(rows),
+    grid = drawn$grid + theme_key() + theme(plot.margin = margin(1.5, 0, 0, 1.5))
   ),
   data = list(
     rows = transmute(rows,
       block = as.character(block), set = term, collection, label, chosen_in = code, universe, NES,
       fdr = padj, fibre_r, fibre_p = p_fibre
     ),
-    cells = transmute(drawn,
+    cells = transmute(cells,
       block = as.character(block), set = term, collection, universe, contrast, sex, phenotype,
       NES, fdr, shown, selected, chosen_sex
     )

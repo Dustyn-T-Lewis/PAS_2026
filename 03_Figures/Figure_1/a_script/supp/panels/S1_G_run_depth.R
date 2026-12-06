@@ -16,7 +16,7 @@ plot <- ggplot(runs, aes(group, n)) +
   scale_y_continuous(labels = scales::label_comma()) +
   GROUP_AXIS +
   labs(
-    x = NULL, y = "Identified per run", title = "Depth per run", subtitle = "One point per mouse"
+    x = NULL, y = "Identified per run", title = "Depth per Run", subtitle = "One point per mouse"
   ) +
   theme_figure()
 

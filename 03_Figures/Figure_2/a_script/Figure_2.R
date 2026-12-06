@@ -1,5 +1,6 @@
-# Figure 2, pathways that track the phenotypes: panel A with its title and a one-line note under
-# it, its legend (03_Figures/figure_legends.txt). Then Supplementary Figure 3, and Supplementary
+# Figure 2, pathways that track the phenotypes: panel A laid out as Figure 1, the fibre r column and
+# row labels left of the grid, the leading-edge bars right of it and the keys in a row under it; its
+# legend (03_Figures/figure_legends.txt). Then Supplementary Figure 3, and Supplementary
 # Table 2 with Supplementary Figure 3's rows and cells (Figure 2's flagged), every association fgsea
 # and the protein-level associations behind them.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
@@ -9,21 +10,26 @@ panels <- run_panels("Figure_2")
 rows <- panels$A_trait_pathways$rows
 enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-figure <- panels$A_trait_pathways$plot +
-  figure_annotation(
-    "Pathways that track the phenotypes",
-    sprintf(
-      paste(
-        "fgsea on trait association within sex, ≤ %d sets per sex per trait, none from Figure 1;",
-        "ring: FDR ≤ %s; box: choosing trait; shade: its sex"
-      ),
-      panels$A_trait_pathways$rows_per_sex, ALPHA
-    ),
-    FIBRE_NOTE
-  )
-save_figure(figure, "Figure_2",
-  height_mm = panels$A_trait_pathways$height_mm + notes_mm(FIBRE_NOTE)
+parts <- panels$A_trait_pathways$plot
+no_key <- theme(legend.position = "none")
+horizontal <- \(name) guide_colourbar(title = name, barwidth = unit(14, "mm"))
+keys <- key_rows(list(
+  parts$grid + guides(
+    fill = "none", shape = "none",
+    size = guide_legend(nrow = 1, override.aes = list(fill = "grey65"))
+  ),
+  parts$grid + guides(size = "none", fill = "none"),
+  parts$grid + guides(size = "none", shape = "none", fill = horizontal("NES")),
+  parts$side + guides(fill = horizontal("Absolute fibre r"))
+))
+columns <- nrow(distinct(parts$grid$data, column))
+figure <- wrap_plots(
+  S = parts$side + no_key, G = parts$grid + no_key,
+  E = free(parts$edges, type = "space", side = "b"), K = keys,
+  design = "SGE\nKKK", widths = c(1.3, columns, 2.6),
+  heights = c(nrow(rows) * 5.2, 8)
 )
+save_figure(figure, "Figure_2", 240, 200)
 figure_legend("Figure_2", values = list(
   alpha = ALPHA, rows_per_sex = panels$A_trait_pathways$rows_per_sex, fibre_df = enr$fibre_df
 ))

@@ -26,6 +26,6 @@ plot <- ggplot(benchmark, aes(spread, method)) +
     subtitle = "Lower is tighter; chosen among SE-preserving methods"
   ) +
   theme_figure() +
-  theme(strip.text = element_text(size = 5.5), panel.spacing.x = unit(6, "mm"))
+  theme(strip.text = element_text(size = pt("dense")), panel.spacing.x = unit(6, "mm"))
 
 list(plot = plot, data = select(benchmark, -eligible, -chosen))

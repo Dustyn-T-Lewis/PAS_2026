@@ -32,8 +32,8 @@ codes <- bind_rows(
 ) |>
   mutate(line = row_number() + match(kind, unique(kind)) - 1, .by = side)
 headers <- summarise(codes, line = min(line) - 1, .by = c(side, kind))
-# Each side's columns (code, meaning, unit) start at these x, in a 0 to 2.1 frame.
-COLUMN_X <- list(code = c(0, 0.85), meaning = c(0.13, 1.01), unit = c(NA, 1.82))
+# Each side's columns (code, meaning, unit) start at these x, in a 0 to 2.45 frame.
+COLUMN_X <- list(code = c(0, 0.8), meaning = c(0.16, 1.03), unit = c(NA, 2.06))
 cells <- codes |>
   pivot_longer(c(code, meaning, unit), names_to = "column", values_to = "text") |>
   filter(text != "") |>
@@ -44,14 +44,20 @@ headers <- bind_rows(
 )
 
 plot <- ggplot(cells, aes(x, -line, label = text)) +
-  geom_text(aes(fontface = if_else(column == "code", "bold", "plain")), hjust = 0, size = TEXT_MM) +
-  geom_text(data = headers, hjust = 0, size = TEXT_MM, fontface = "bold", colour = "grey40") +
-  scale_x_continuous(limits = c(0, 2.1), expand = expansion(0)) +
+  geom_text(aes(fontface = if_else(column == "code", "bold", "plain")),
+    hjust = 0, size = text_mm("dense")
+  ) +
+  geom_text(
+    data = headers, hjust = 0, size = text_mm("dense"), fontface = "bold", colour = "grey40"
+  ) +
+  scale_x_continuous(limits = c(0, 2.45), expand = expansion(0)) +
   scale_y_continuous(expand = expansion(add = 0.6)) +
   labs(title = "Codes", subtitle = "As every figure prints them") +
   theme_figure() +
   theme(
-    axis.text = element_blank(), axis.title = element_blank(), panel.grid.major = element_blank()
+    axis.text = element_blank(), axis.title = element_blank(), panel.grid.major = element_blank(),
+    panel.border = element_blank(),
+    axis.ticks = element_blank()
   )
 
 list(plot = plot, data = select(codes, kind, code, meaning, unit, full_name))

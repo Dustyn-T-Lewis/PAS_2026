@@ -1,7 +1,7 @@
-# Figure style, after HRvLR's: colours sampled from the design panel so a contrast looks the same
-# in the schematic and every plot, a minimal theme, the plots more than one panel draws, and the
-# writers every figure script uses. Every figure and panel script sources this file, which sources
-# helpers.R; a composite that writes a table also sources tables.R.
+# Figure style, ported from HRvLR's 00_Setup/R/theme.R: one type scale, one theme, coloured block
+# strips, the dot grid with its count bars and leading-edge bars, panel letters written into the
+# titles, and supplementary pages captioned on A4. Every figure and panel script sources this file,
+# which sources helpers.R; a composite that writes a table also sources tables.R.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(ggplot2)
@@ -26,21 +26,22 @@ TRAIT_UNITS <- c(
   conductance_sol_oct = "JO2 per ΔG_ATP"
 )
 CONTRAST_SHORT <- c(PAS_vs_VEH_female = "F", PAS_vs_VEH_male = "M", treatment_by_sex = "T×S")
-# Each contrast in three tones, as the design panel draws it: line for marks and box borders, fill
-# for the box tint, ink for text on white.
-CONTRAST_PALETTE <- tibble::tribble(
-  ~contrast, ~line, ~fill, ~ink,
-  "PAS_vs_VEH_female", "#D55E00", "#FBDCC8", "#A34400",
-  "PAS_vs_VEH_male", "#0072B2", "#CCE3F0", "#005282",
-  "treatment_by_sex", "#7B3294", "#E8D5EE", "#5A2370",
-  "sex_in_VEH", "#737373", "#E5E5E5", "#525252",
-  "sex_in_PAS", "#A6A6A6", "#F0F0F0", "#737373"
+# Each contrast's colour, as the design panel draws it.
+CONTRAST_COLOURS <- c(
+  PAS_vs_VEH_female = "#D55E00", PAS_vs_VEH_male = "#0072B2", treatment_by_sex = "#7B3294",
+  sex_in_VEH = "#737373", sex_in_PAS = "#A6A6A6"
 )
-contrast_tone <- \(tone) set_names(CONTRAST_PALETTE[[tone]], CONTRAST_PALETTE$contrast)
-# Paul Tol's muted and medium-contrast tones, away from the up and down magenta and green and the
-# female orange and male blue, so a database never reads as a direction or a sex.
+# Each trait's colour, taken from HRvLR's phenotype colours: the histology traits in its teal size
+# tones (CSA as fCSA, capillaries as mCSA, satellite cells as the composite) and the three
+# respiratory conductances in its brown and grey strength tones (press, extension, volume).
+TRAIT_COLOURS <- c(
+  csa_mean = "#4D7C8A", capillary_density = "#35978F", satellite_cells_per_fiber = "#01665E",
+  conductance_sol_pyr = "#7F5A3A", conductance_pla_pyr = "#B08B4F",
+  conductance_sol_oct = "#666666"
+)
+# HRvLR's database colours, with MitoCarta in a brown away from the up and down green and magenta.
 DATABASE_COLOURS <- c(
-  "GO:BP" = "#44AA99", Reactome = "#332288", Hallmark = "#DDCC77", KEGG = "#88CCEE",
+  "GO:BP" = "#45A08F", Reactome = "#2E2A85", Hallmark = "#E6CF7E", KEGG = "#8FCBEA",
   MitoCarta = "#997700"
 )
 # 05_Sensitivity's one variant named by a sample ID, as the reader should see it.
@@ -52,150 +53,258 @@ MODEL_NAMES <- c(
 )
 # Greys, so no model reads as a sex.
 MODEL_COLOURS <- c(A = "grey20", B = "grey55", C = "grey82")
-# Dot area stops growing at this -log10 FDR or p; NES colours stop at NES_LIMIT, so every pathway
-# grid reads on one scale. A grid row is GRID_ROW_MM tall and a column GRID_COLUMN_MM wide unless
-# a panel needs otherwise, column blocks BLOCK_GAP_MM apart (room for the count bars' axes); a
-# set's name wraps at GRID_LABEL_CHARACTERS, and the count bars under a grid are BAR_MM tall.
-LOG_CAP <- 4
-NES_LIMIT <- 2.5
-GRID_ROW_MM <- 3.8
-GRID_COLUMN_MM <- 6
-BLOCK_GAP_MM <- 4.5
-GRID_LABEL_CHARACTERS <- 40
-BAR_MM <- 17
-# The smallest text any figure prints, 5.5 pt, in geom_text() mm.
-TEXT_MM <- 5.5 / .pt
+# The column blocks of the contrast and trait grids.
+COLUMN_BLOCKS <- c("Contrast", "Female traits", "Male traits")
+TRAIT_BLOCKS <- set_names(COLUMN_BLOCKS[2:3], SEX_NAMES)
 
-# Printed sizes: main figures 180 mm wide and at most 235 mm tall; supplements fill A4 portrait
-# pages inside PAGE_MARGIN_MM, the caption under the figure in CAPTION_PT type.
-FIGURE_WIDTH_MM <- 180
-FIGURE_MAX_MM <- 235
-A4_MM <- c(width = 210, height = 297)
-PAGE_MARGIN_MM <- 12
-CAPTION_PT <- 7
-
-# Two shaded columns beside each row of Figures 1 and 2, between its database square and the grid:
-# its fibre r (03_Enrichment's fibre_r, the within-group r of its leading-edge mean with the
-# contractile fibre score), shaded by |r| from white to dark grey, and the larger of its fgsea
-# FDRs under models B and C (05_Sensitivity), drawn as the grid's dots. Figure 3 keeps the Figure
-# 1 rows with absolute fibre r < FIBRE_R that stay at FDR <= ALPHA under both models.
-FIBRE_R <- 0.5
-FIBRE_RAMP <- c("grey97", "grey25")
-fibre_shade <- \(r) scales::colour_ramp(FIBRE_RAMP)(pmin(abs(r), 1))
-# r with its sign and two decimals, the leading zero dropped so it fits the column.
-fibre_label <- \(r) {
-  str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1.") |>
-    str_replace("^-", "−")
-}
-SIDE_COLUMN_MM <- 5.2
-# Centres, in mm left of the grid's first column block: the FDR column, the fibre column and the
-# database square.
-SIDE_MM <- c(models = 3.2, fibre = 8.8, square = 13.3)
-FIBRE_NOTE <- paste0(
-  "Fibre r: Pearson r between the set's leading-edge mean (proteins z-scored) and the GO:CC ",
-  "contractile muscle fibre score, group means removed from both; shade, absolute r."
+# Strip and band colours for blocks of rows or columns, by block name, HRvLR's panel_colours: the
+# contrast codes, the column blocks, the traits, MitoCarta and the other row blocks.
+panel_colours <- c(
+  set_names(CONTRAST_COLOURS[names(CONTRAST_SHORT)], CONTRAST_SHORT),
+  Contrast = "#5B6770", set_names(SEX_COLOURS, TRAIT_BLOCKS), SEX_COLOURS,
+  set_names(TRAIT_COLOURS[names(TRAIT_SHORT)], TRAIT_SHORT),
+  MitoCarta = DATABASE_COLOURS[["MitoCarta"]], CORUM = "#5B6770", `GO Slim` = "#7A9A3C",
+  `Fibre r` = "grey45", `FDR B/C` = "grey45"
 )
+strong <- \(block) coalesce(unname(panel_colours[as.character(block)]), "grey45")
+light <- \(colour, amount = 0.85) str_sub(scales::col_mix(colour, "white", amount), 1, 7)
+# Band shade behind a row block of a dot grid.
+row_shade <- \(block) light(strong(block), 0.88)
+# Pink-green fill for signed values, squished at limit either way.
+scale_fill_change <- function(limit, name, ...) {
+  scale_fill_distiller(
+    palette = "PiYG", direction = 1, limits = c(-1, 1) * limit, breaks = c(-1, 0, 1) * limit,
+    oob = scales::squish, name = name, ...
+  )
+}
 
-# HRvLR's figure theme: minimal, a light major grid, a bold title over a bold italic grey subtitle,
-# and the lowercase panel letter in a left margin column level with the title. Keys sit under the
-# plot, small, so panels in a row share their plot area once aligned.
+# Type scale: panel titles, subtitles, axis and key titles, tick and key text, and long gene or
+# pathway lists. pt() gives a level in points for theme elements, text_mm() in mm for geom_text().
+type_size <- c(title = 10.5, subtitle = 7.2, label = 7, body = 6.4, dense = 5.6)
+pt <- \(level) type_size[[level]]
+text_mm <- \(level) pt(level) / .pt
+
+# Subtitles and captions are markdown (ggtext), so lines break with <br>.
 theme_figure <- function() {
-  theme_minimal(base_size = 7, base_family = "Helvetica") +
+  theme_bw(base_size = pt("body"), base_family = "Helvetica") +
     theme(
-      plot.title = element_text(face = "bold", size = 8.5, margin = margin(b = 0.5)),
-      plot.subtitle = element_text(
-        face = "bold.italic", size = 6.5, colour = "grey40", lineheight = 1.1,
-        margin = margin(b = 3)
-      ),
-      plot.title.position = "plot",
       panel.grid.minor = element_blank(),
-      panel.grid.major = element_line(linewidth = 0.2),
-      strip.text = element_text(face = "bold"),
-      legend.position = "bottom",
-      legend.key.size = unit(2.5, "mm"),
-      legend.text = element_text(size = 6, margin = margin(l = 1, r = 4)),
-      # Room between a key's title and its labels (a colour bar's end label sits under its edge),
-      # and between keys stacked in one box.
-      legend.title = element_text(margin = margin(r = 8, b = 4)),
-      legend.margin = margin(0), legend.box.spacing = unit(1.5, "mm"),
-      legend.spacing.y = unit(2.5, "mm"),
-      plot.tag = element_text(face = "bold", size = 9, vjust = 1, margin = margin(r = 2)),
-      plot.tag.location = "margin", plot.tag.position = "left"
+      plot.title.position = "panel", plot.caption.position = "plot",
+      plot.title = element_text(face = "bold", size = pt("title"), margin = margin(b = 0.5)),
+      plot.subtitle = ggtext::element_markdown(
+        face = "bold.italic", size = pt("subtitle"), colour = "grey40", lineheight = 1.15,
+        margin = margin(b = 1)
+      ),
+      plot.caption = ggtext::element_markdown(
+        hjust = 0, size = pt("dense"), colour = "grey30", lineheight = 1.15
+      ),
+      axis.title = element_text(face = "bold", size = pt("label")),
+      axis.text = element_text(size = pt("body"), colour = "grey15"),
+      strip.background = element_blank(),
+      strip.text = element_text(face = "bold", size = pt("body")),
+      legend.title = element_text(face = "bold", size = pt("label"), colour = "grey20"),
+      legend.text = element_text(size = pt("body")),
+      legend.key.size = unit(3, "mm"),
+      legend.margin = margin(0, 0, 0, 0),
+      legend.box.spacing = unit(1, "mm"),
+      plot.margin = margin(1.5, 3, 1.5, 1.5)
     )
 }
-
-# The key every continuous fill or colour scale uses.
-colour_bar <- \(...) {
-  guide_colourbar(
-    barwidth = unit(14, "mm"), barheight = unit(2, "mm"),
-    theme = theme(legend.text = element_text(margin = margin(t = 1.5))), ...
+# Keys as one row under a figure: each key's title to its left, its items in a row.
+theme_key <- function() {
+  theme(
+    legend.position = "bottom", legend.direction = "horizontal",
+    legend.box = "horizontal", legend.title.position = "left",
+    legend.key.height = unit(2.6, "mm"), legend.key.width = unit(3.5, "mm"),
+    legend.spacing.x = unit(4, "mm"), legend.title = element_text(vjust = 1),
+    legend.key.spacing.x = unit(1.5, "mm")
   )
+}
+# Keys of a composite as full-width rows under it, for figures with more keys than one row holds:
+# each argument is one row, a plot or a list of plots whose keys sit side by side, titled to their
+# left or, with title = "top", above them. The panels themselves then drop their keys.
+key_rows <- function(..., title = "left") {
+  key_of <- function(plot) {
+    g <- ggplotGrob(plot + theme_key() + theme(legend.title.position = title))
+    g$grobs[[which(g$layout$name == "guide-box-bottom")]]
+  }
+  width_mm <- \(grob) mm_of(\() grid::convertWidth(sum(grob$widths), "mm", valueOnly = TRUE))
+  rows <- map(list(...), \(row) {
+    if (inherits(row, "ggplot")) row <- list(row)
+    keys <- map(row, key_of)
+    wrap_plots(map(keys, \(k) wrap_elements(full = k)),
+      nrow = 1, widths = map_dbl(keys, width_mm) + 6
+    )
+  })
+  wrap_plots(rows, ncol = 1)
+}
+# f() run on a null device, so grid can convert units to mm.
+mm_of <- function(f) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  f()
+}
+# Grey header strip over a single-panel facet.
+header_strip <- function() {
+  theme(
+    strip.placement = "outside",
+    strip.background = element_rect(fill = light("grey45"), colour = "grey45", linewidth = 0.3),
+    strip.text = element_text(
+      size = pt("body"), face = "bold", colour = "grey45", margin = margin(2.2, 0, 2.2, 0)
+    )
+  )
+}
+# Facet strips for blocks of columns (x) or rows (y), one colour per block in panel order: the
+# colour on a light band.
+block_strips <- function(x = NULL, y = NULL) {
+  band <- \(colours) {
+    if (length(colours)) {
+      ggh4x::elem_list_rect(fill = light(colours), colour = colours, linewidth = 0.3)
+    }
+  }
+  text <- \(colours, ...) {
+    if (length(colours)) ggh4x::elem_list_text(face = "bold", colour = colours, ...)
+  }
+  ggh4x::strip_themed(
+    background_x = band(x), text_x = text(x),
+    background_y = band(y), text_y = text(y, angle = 90)
+  )
+}
+
+# Panel letters written into the titles, so each letter sits on its title's baseline in the same
+# font, hung left of the panel edge so the title text lines up with the subtitle; a patchwork, or a
+# list of pages, takes the letter on its first plot. start gives the first letter's position in the
+# alphabet.
+letter_titles <- function(plots, start = 1) {
+  hang <- function(prefix) {
+    mm_of(\() {
+      grob <- grid::textGrob(prefix, gp = grid::gpar(
+        fontsize = pt("title"), fontface = "bold", fontfamily = "Helvetica"
+      ))
+      grid::convertWidth(grid::grobWidth(grob), "mm", valueOnly = TRUE)
+    })
+  }
+  add <- function(p, letter) {
+    if (!inherits(p, "gg") || inherits(p, "patchwork")) {
+      p[[1]] <- add(p[[1]], letter)
+      return(p)
+    }
+    prefix <- paste0(letter, "   ")
+    p + labs(title = paste0(prefix, get_labs(p)$title)) +
+      theme(plot.title = element_text(
+        margin = margin(b = 0.5, l = -hang(prefix), unit = "mm")
+      ))
+  }
+  map2(plots, LETTERS[seq_along(plots) + start - 1], add)
 }
 
 # p as the labels print it, without scientific notation.
 format_p <- \(p) if_else(p < 0.001, "p < 0.001", sprintf("p = %.2g", p))
 
-# Names the source writes in capitals or with punctuation that the upper-case MSigDB and CORUM
-# names lose, restored after sentence casing: LABEL_UPPER's words in capitals, then LABEL_FIXES
-# (regex = replacement).
-LABEL_UPPER <- paste0(
-  "\\b(Ci|Civ|Ciii|Ii|Iii|Srp|Er|Mhc|Copi|Copii|Mitrac|Pa700|Bbs|Tp53|Gtse1|Cdh1|Cdc20|Ddb2|",
-  "Zfand2b|Ampk|Gsk3b|Spop|Tnfr2|Fceri|stat|erad|nmda|ostc)\\b"
+# Readable gene-set names, HRvLR's way. pathway_name() drops the database prefix, puts the name in
+# sentence case and restores acronyms (set_abbreviations, HRvLR's table with the names PAS's sets
+# add); short_name() takes the hand short name from 00_Setup/Input/set_short_names.csv (keyed by
+# the set without its prefix) or else abbreviates the regulation prefixes. Figures show the short
+# name; set_label() adds the database as a coloured square, as markdown.
+set_abbreviations <- c(
+  "Nonsense mediated decay( nmd)?" = "NMD",
+  "^Oxidative phosphorylation$" = "OXPHOS",
+  "Generation of precursor metabolites and energy" = "Precursor metabolites & energy",
+  "Aerobic respiration and respiratory electron transport" = "Aerobic respiration & ETC",
+  "Respiratory electron transport" = "Respiratory ETC",
+  "Reactive oxygen species pathway" = "ROS pathway",
+  "Mtorc1" = "mTORC1",
+  "Interferon gamma" = "IFN-γ",
+  "Interferon alpha" = "IFN-α",
+  "Epithelial mesenchymal transition" = "EMT",
+  "Unfolded protein response" = "UPR",
+  "Tnfa signaling via nfkb" = "TNFα via NF-κB",
+  "Myc targets" = "MYC targets",
+  "E2f targets" = "E2F targets",
+  "G2m checkpoint" = "G2M checkpoint",
+  "Il2 stat5" = "IL2-STAT5",
+  "Il6 jak stat3" = "IL6-JAK-STAT3",
+  "\\bnf kb\\b" = "NF-κB", "\\bDectin 1\\b" = "Dectin-1",
+  "\\bdna\\b" = "DNA", "\\brna\\b" = "RNA", "\\bmrna\\b" = "mRNA",
+  "\\btrna\\b" = "tRNA", "\\brrna\\b" = "rRNA", "\\batp\\b" = "ATP",
+  "\\bnadh\\b" = "NADH", "\\bph\\b" = "pH", "\\btca\\b" = "TCA",
+  "\\bppar\\b" = "PPAR", "\\bgtpase\\b" = "GTPase", "\\bmapk\\b" = "MAPK",
+  "\\ber\\b" = "ER", "\\bsrp\\b" = "SRP", "\\bnmd\\b" = "NMD",
+  "\\bmhc\\b" = "MHC", "\\bclass ii\\b" = "class II",
+  "Complex i\\b" = "Complex I",
+  "Class i\\b" = "Class I", "\\bG1 s\\b" = "G1/S", "\\bG2 m\\b" = "G2/M",
+  "\\becm\\b" = "ECM",
+  "Electron transport chain oxphos system in mitochondria" = "ETC OXPHOS system",
+  "Mitochondrial respiratory chain complex" = "Respiratory chain complex",
+  "plasma membrane" = "PM",
+  "\\bgolgi\\b" = "Golgi", "\\bcopi\\b" = "COPI", "\\bcopii\\b" = "COPII",
+  "\\bslc\\b" = "SLC", "\\bcoa\\b" = "CoA", "\\bnf kappab\\b" = "NF-κB",
+  "\\bpi3k\\b" = "PI3K", "\\bakt\\b" = "AKT", "\\bmtor\\b" = "mTOR",
+  "\\bp53\\b" = "p53", "\\buv\\b" = "UV", "\\btorc1\\b" = "TORC1",
+  "\\btcr\\b" = "TCR", "\\bca2\\b" = "Ca²⁺",
+  "Protein dna complex" = "Protein-DNA complex",
+  "\\bpost translational" = "post-translational",
+  "Purine containing" = "Purine-containing",
+  # Names in PAS's sets, MitoCarta pathways and CORUM complexes.
+  "^C(i|ii|iii|iv|v)\\b" = "Complex \\U\\1", "\\b(ci|cii|ciii|civ|cv)\\b" = "\\U\\1",
+  "\\boxphos\\b" = "OXPHOS", "\\bros\\b" = "ROS", "\\brqc\\b" = "(RQC)",
+  "\\b(gtse1|tp53|cdh1|cdc20|ddb2|zfand2b|ampk|gsk3b|spop|tnfr2|fceri|nmda|ostc)\\b" = "\\U\\1",
+  "\\b(pa700|pa28|bbs|mitrac|cct|tcp1|sdh|dgc|cct6a|cct6b|ii|iii|iv)\\b" = "\\U\\1",
+  "\\bstat\\b" = "STAT", "\\bmtrna\\b" = "mtRNA", "\\bfe s\\b" = "Fe-S", "\\bapc c\\b" = "APC/C",
+  "\\bcoa3 hspa9 timm44 tim23\\b" = "COA3-HSPA9-TIMM44-TIM23",
+  "\\beif2ak4 gcn2\\b" = "EIF2AK4 (GCN2)", "\\bpd l1 cd274\\b" = "PD-L1 (CD274)",
+  "^Valine leucine" = "Valine, leucine", "\\bhuntingtons\\b" = "Huntington's",
+  " (dependent|mediated|based|localized)\\b" = "-\\1", "\\bhcm\\b" = "(HCM)",
+  "\\bec (\\d+) (\\d+) (\\d+) (\\d+)\\b" = "EC \\1.\\2.\\3.\\4",
+  "\\bg2\\b" = "G2", "\\big\\b" = "Ig", "\\bostc i\\b" = "OSTC-I"
 )
-LABEL_FIXES <- c(
-  "\\bCoa3 Hspa9 Timm44 Tim23\\b" = "COA3-HSPA9-TIMM44-TIM23", "\\b[Aa]pc C\\b" = "APC/C",
-  "\\bEif2ak4 Gcn2\\b" = "EIF2AK4 (GCN2)", "\\bFe S\\b" = "Fe-S", "\\bG2 M\\b" = "G2/M",
-  "\\bNf (kappab|Kb)\\b" = "NF-κB", "\\bMtrna\\b" = "mtRNA", "\\bgolgi\\b" = "Golgi",
-  "\\bnmd$" = "(NMD)", "\\bupr$" = "(UPR)", "\\bPD-L1 CD274\\b" = "PD-L1 (CD274)",
-  "cycle TCA cycle" = "cycle (TCA cycle)", "^Valine leucine" = "Valine, leucine",
-  " (dependent|mediated|based|localized)\\b" = "-\\1", "\\bhcm$" = "(HCM)",
-  "^C(I|II|III|IV|V) subunits$" = "Complex \\1 subunits", "\\bHuntingtons\\b" = "Huntington's",
-  "control rqc" = "control (RQC)"
-)
-
-# Display names for pathway sets: the collection prefix dropped, sentence case as HRvLR's (a
-# capitalised word after the first lowered; acronyms, symbols and two-letter words kept, bar a
-# few short joining words; LABEL_UPPER and LABEL_FIXES restored) and, when a width is given,
-# wrapped at width characters onto at most two lines, the second cut short if it must be.
-set_label <- function(term, width = NULL) {
-  label <- enrichVolcano::clean_label(term, width = 200) |>
-    str_replace_all("(?<=\\s)([A-Z][a-z]{2,}|Of|In|By|To|On|At|As|Or)\\b", tolower) |>
-    str_replace_all(LABEL_UPPER, toupper) |>
-    str_replace_all(LABEL_FIXES)
-  if (is.null(width)) {
-    return(label)
+SET_PREFIX <- "^(HALLMARK|GOBP|GOSLIM|REACTOME|KEGG|MITOCARTA|CORUM)_+"
+pathway_name <- function(set) {
+  s <- str_remove(set, SET_PREFIX) |>
+    str_replace_all("_+", " ") |>
+    str_squish() |>
+    str_to_sentence()
+  for (k in names(set_abbreviations)) {
+    s <- gsub(k, set_abbreviations[[k]], s, ignore.case = TRUE, perl = TRUE)
   }
-  map_chr(str_wrap(label, width), \(x) {
-    lines <- str_split_1(x, "\n")
-    second <- str_trunc(paste(lines[-1], collapse = " "), width, ellipsis = "…")
-    paste(c(lines[1], second[length(lines) > 1]), collapse = "\n")
-  })
+  s
 }
-
-# Facet strips as HRvLR's block_strips(): a light tint inside a thin border in the block's colour,
-# the name in bold in its darker tone. Each strip is keyed, in display order, by a contrast,
-# "MitoCarta" (its database colour) or "" (no box); any other key is grey.
-STRIP_TONES <- tibble::tribble(
-  ~key, ~line, ~fill, ~ink,
-  "MitoCarta", "#997700", "#EBE4CC", "#7A5F00",
-  "other", "#5B6770", "#E6E8EA", "#5B6770"
+set_short_names <- readr::read_csv(
+  input_path("set_short_names.csv"),
+  show_col_types = FALSE
 )
-strip_tone <- function(keys, tone) {
-  palette <- c(contrast_tone(tone), set_names(STRIP_TONES[[tone]], STRIP_TONES$key))
-  unname(coalesce(palette[keys], palette[["other"]]))
+short_name <- function(set) {
+  hand <- set_short_names$short_name[match(str_remove(set, SET_PREFIX), set_short_names$set)]
+  coalesce(
+    hand,
+    str_replace(pathway_name(set), "^Negative regulation of", "Neg. reg. of") |>
+      str_replace("^Positive regulation of", "Pos. reg. of")
+  )
 }
-contrast_strips <- function(x = NULL, y = NULL) {
-  boxes <- \(keys) {
-    blank <- keys %in% ""
-    ggh4x::elem_list_rect(
-      fill = if_else(blank, "transparent", strip_tone(keys, "fill")),
-      colour = if_else(blank, "transparent", strip_tone(keys, "line")), linewidth = 0.3
+# A set's database from its prefix; GO Slim and CORUM have no square.
+SET_DATABASES <- c(
+  GOBP = "GO:BP", REACTOME = "Reactome", HALLMARK = "Hallmark", KEGG = "KEGG",
+  MITOCARTA = "MitoCarta"
+)
+set_database <- \(set) unname(SET_DATABASES[str_extract(set, "^[A-Z]+")])
+# Markdown label with the database as a coloured square, for axes drawn with
+# ggtext::element_markdown(), and the matching key for a subtitle. Names that repeat within set
+# carry the database.
+set_label <- function(set, name = short_name(set)) {
+  repeated <- name %in% name[duplicated(name)]
+  database <- set_database(set)
+  paste0(
+    if_else(repeated & !is.na(database), paste0(name, " (", database, ")"), name),
+    if_else(
+      is.na(database), "",
+      paste0(" <span style='color:", DATABASE_COLOURS[database], ";font-size:9pt'>■</span>")
     )
-  }
-  text <- \(keys) ggh4x::elem_list_text(colour = strip_tone(keys, "ink"), face = "bold")
-  ggh4x::strip_themed(
-    background_x = if (length(x)) boxes(x), text_x = if (length(x)) text(x),
-    background_y = if (length(y)) boxes(y), text_y = if (length(y)) text(y)
+  )
+}
+database_key <- \(databases = names(DATABASE_COLOURS)) {
+  paste0(
+    "<span style='color:", DATABASE_COLOURS[databases], ";font-size:9pt'>■</span> ", databases,
+    collapse = "  "
   )
 }
 
@@ -256,14 +365,14 @@ pca_panel <- function(scores, variance, title, subtitle, permanova, arrows) {
         cross_join(select(arrows, x, y), tibble(k = 1:9 / 10)) |>
           transmute(x = x * k, y = y * k, label = "")
       ),
-      size = TEXT_MM, fontface = "bold", colour = "grey25", lineheight = 0.9,
+      size = text_mm("dense"), fontface = "bold", colour = "grey25", lineheight = 0.9,
       box.padding = unit(1, "mm"), point.size = 2, point.padding = unit(0.5, "mm"),
       min.segment.length = unit(2, "mm"), segment.size = 0.2, segment.colour = "grey50",
       max.overlaps = Inf, seed = SEED
     ) +
     geom_text(
       aes(Inf, Inf, label = text, fontface = face, vjust = vjust), permanova,
-      hjust = 1.04, size = TEXT_MM, colour = "grey15", inherit.aes = FALSE
+      hjust = 1.04, size = text_mm("dense"), colour = "grey15", inherit.aes = FALSE
     ) +
     scale_x_continuous(expand = expansion(mult = 0.15)) +
     scale_y_continuous(expand = expansion(mult = c(0.05, 0.3))) +
@@ -271,243 +380,249 @@ pca_panel <- function(scores, variance, title, subtitle, permanova, arrows) {
     theme_figure()
 }
 
-# HRvLR's keys: one row along the bottom, each key's title to its left.
-KEY_THEME <- theme(
-  legend.position = "bottom", legend.direction = "horizontal", legend.box = "horizontal",
-  legend.title.position = "left", legend.box.just = "center", legend.location = "plot",
-  legend.title = element_text(size = 6.5, face = "bold", colour = "grey20", margin = margin(r = 2)),
-  legend.text = element_text(size = 6, margin = margin(l = 0.5, r = 1)),
-  legend.key.spacing.x = unit(1, "mm"), legend.spacing.x = unit(4, "mm"),
-  legend.box.spacing = unit(2, "mm")
-)
+# Dot-size key of a dot grid, as one column.
+size_key <- function() guide_legend(ncol = 1, override.aes = list(fill = "grey65"))
+# Dot area: -log10 of an FDR or p, capped at 4.
+size_scale <- function(name, range = c(0.6, 3.6)) {
+  scale_size(
+    range = range, limits = c(0, 4), breaks = c(1, 1.3, 2, 4),
+    labels = c("0.1", "0.05", "0.01", "≤ 1e-4"), name = name
+  )
+}
+SIG_LABEL <- sprintf("FDR ≤ %s", ALPHA)
 
-# The database key of a pathway grid or its count bars: squares in two rows, after the size key.
-DATABASE_GUIDE <- guide_legend(order = 2, nrow = 2, override.aes = list(size = 2.6))
+# Columns of a dot grid: keys named by their labels, in column blocks block (one, or one per key).
+grid_columns <- function(keys, block) {
+  tibble(
+    key = unname(keys), label = names(keys), column_block = factor(block, unique(block))
+  ) |>
+    mutate(column = factor(key, key))
+}
 
-# Pathway sets as a dot grid, after HRvLR's dot_grid(): one row per set within its block, one
-# column per contrast or trait, each block a thin-framed panel under a tinted strip, a band behind
-# each row, a dot per cell (fill value, keyed as fill_name on a PiYG scale to +-fill_limit; area
-# -log10 p, keyed as size_name, faint grey edge) and a black ring where sig. rows holds block (a
-# factor in display order), term and label, top to bottom, and optionally shade (the band's
-# colour, NA for none) and collection (its database, drawn as a coloured square after the label);
-# cells holds term, column, value, p (an FDR or a p) and sig; columns holds column, column_block
-# and label, in display order. chosen (block, column, term) boxes each row in the column that chose
-# it, one box per run of neighbouring rows. side_columns draws rows' fibre_r and, where rows has an
-# fdr_bc column, fdr_bc (NA leaves a cell empty) as SIDE_MM columns. tones maps a strip's name to
-# its contrast_strips() key. Panels have a fixed size, column_mm a column and row_mm a row, a block
-# at least min_block_mm tall so a short block's strip label fits. column_labels = FALSE leaves the
-# column names to count_bars() underneath. Dot area stops growing at LOG_CAP.
-pathway_grid <- function(cells, rows, columns, title = NULL, subtitle = NULL, tones = NULL,
-                         chosen = NULL, fill_name = "NES", fill_limit = NES_LIMIT,
-                         fill_breaks = c(-2, 0, 2), size_name = "FDR", column_labels = TRUE,
-                         min_block_mm = 0, column_mm = GRID_COLUMN_MM, row_mm = GRID_ROW_MM,
-                         side_columns = FALSE) {
-  column_blocks <- unique(columns$column_block)
-  # A position in the margin left of the first column block, mm from its edge, as a share of the
-  # block's width (I(), which no scale trains, so the margin never widens the block).
-  first_block_mm <- column_mm * sum(columns$column_block == column_blocks[1])
-  margin_x <- \(mm) I(-mm / first_block_mm)
-  row_blocks <- levels(droplevels(rows$block))
-  place <- \(d) {
-    mutate(d,
-      across(any_of("term"), \(x) factor(x, rev(rows$term))),
-      across(any_of("column"), \(x) factor(x, columns$column)),
-      block = factor(block, row_blocks), column_block = factor(column_block, column_blocks)
-    )
-  }
-  dots <- cells |>
-    inner_join(select(rows, term, block), by = "term") |>
-    inner_join(select(columns, column, column_block), by = "column") |>
-    mutate(log_p = pmin(-log10(p), LOG_CAP)) |>
-    place()
-  # One band tile per row and column, a cell wide, so a row's band runs unbroken across a block.
-  shaded <- if (has_name(rows, "shade")) {
-    select(rows, term, block, shade) |>
-      filter(!is.na(shade)) |>
-      cross_join(select(columns, column, column_block)) |>
-      place()
-  }
-  band <- if (NROW(shaded)) geom_tile(data = shaded, fill = shaded$shade, height = 0.88)
-  # The chosen boxes: one per column and run of neighbouring rows it chose. A block's y runs from 1
-  # at its bottom row, so the row k from the top of n sits at n - k + 1.
-  boxes <- if (NROW(chosen)) {
-    rows |>
-      mutate(k = row_number(), n = n(), .by = block) |>
-      select(block, term, k, n) |>
-      inner_join(chosen, by = c("block", "term")) |>
-      inner_join(
-        mutate(columns, x = row_number(), .by = column_block) |> select(column, column_block, x),
-        by = "column"
-      ) |>
-      arrange(block, column, k) |>
-      mutate(run = cumsum(c(1, diff(k) != 1)), .by = c(block, column)) |>
+# Dot grid, HRvLR's dot_grid(): cells (column, column_block, row, block, shade, value, p, sig)
+# under columns (from grid_columns()). Dot size is -log10 p (P or FDR, named by size_name), capped
+# at 4. A black ring marks sig cells; the other dots keep a faint grey outline. chosen (block, key)
+# boxes the column or columns that chose each row block; with a row column it boxes each run of
+# neighbouring rows in the column that chose them. strip replaces the default strips, one colour
+# per block. Row labels are markdown; row_labels = FALSE leaves them and the row strips to a
+# side_grid() on the left.
+dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, size_name,
+                     chosen = NULL, sig_label = SIG_LABEL, strip = NULL, row_labels = TRUE) {
+  cells <- mutate(cells, size = pmin(-log10(p), 4))
+  col_blocks <- levels(droplevels(factor(cells$column_block)))
+  row_blocks <- levels(droplevels(factor(cells$block)))
+  columns <- mutate(columns, x = row_number(), .by = column_block)
+  boxes <- if (!is.null(chosen) && has_name(chosen, "row")) {
+    # A block's y runs from 1 at its bottom row.
+    rows <- distinct(cells, block, row) |>
+      mutate(y = rank(as.integer(row)), .by = block)
+    chosen |>
+      inner_join(rows, by = c("block", "row")) |>
+      inner_join(select(columns, key, column_block, x), by = "key") |>
+      arrange(block, x, y) |>
+      mutate(run = cumsum(c(1, diff(y) != 1)), .by = c(block, x)) |>
       summarise(
-        xmin = x[1] - 0.44, xmax = x[1] + 0.44, ymin = n[1] - max(k) + 0.5,
-        ymax = n[1] - min(k) + 1.5,
-        .by = c(block, column_block, column, run)
-      ) |>
-      place()
-  }
-  box <- if (NROW(boxes)) {
-    geom_rect(aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax), boxes,
-      inherit.aes = FALSE, fill = NA, colour = "black", linewidth = 0.45
-    )
-  }
-  # The side columns' centres; without an FDR B/C column the fibre column takes its place.
-  models_column <- side_columns && has_name(rows, "fdr_bc")
-  side_mm <- if (models_column) SIDE_MM else SIDE_MM - (SIDE_MM[["fibre"]] - SIDE_MM[["models"]])
-  # Each set's database as a square in the label's margin, just left of the first column block or
-  # of the side columns.
-  square_mm <- if (side_columns) side_mm[["square"]] else 1.7
-  squares <- if (has_name(rows, "collection")) {
-    rows |>
-      filter(!is.na(collection)) |>
-      transmute(
-        term, block, collection,
-        column_block = column_blocks[1], x = margin_x(square_mm)
-      ) |>
-      place()
-  }
-  square <- if (NROW(squares)) {
-    list(
-      geom_point(aes(x, term, colour = collection), squares,
-        inherit.aes = FALSE, shape = 15, size = 1.5,
-        # Keys every database in the scale's limits, so grid_with_bars() can add those only the
-        # bars use.
-        show.legend = c(colour = TRUE, size = FALSE)
-      ),
-      scale_colour_manual(values = DATABASE_COLOURS, name = "Database", guide = DATABASE_GUIDE)
-    )
-  }
-  side <- if (side_columns) {
-    sides <- rows |>
-      transmute(term, block, column_block = column_blocks[1], fibre_r) |>
-      place()
-    headers <- tibble(
-      x = margin_x(side_mm[c("fibre", if (models_column) "models")]),
-      label = c("Fibre\nr", if (models_column) "FDR\nB/C"),
-      block = row_blocks[1], column_block = column_blocks[1]
-    ) |>
-      place()
-    models <- if (models_column) {
-      m <- rows |>
-        filter(!is.na(fdr_bc)) |>
-        transmute(term, block,
-          column_block = column_blocks[1], log_p = pmin(-log10(fdr_bc), LOG_CAP),
-          sig = fdr_bc <= ALPHA
-        ) |>
-        place()
-      list(
-        geom_point(aes(margin_x(side_mm[["models"]]), term, size = log_p), m,
-          inherit.aes = FALSE, shape = 21, fill = "grey70", colour = "grey55", stroke = 0.2
-        ),
-        geom_point(aes(margin_x(side_mm[["models"]]), term, size = log_p), filter(m, sig),
-          inherit.aes = FALSE, shape = 21, fill = NA, colour = "black", stroke = 0.55
-        )
+        xmin = x[1] - 0.44, xmax = x[1] + 0.44, ymin = min(y) - 0.5, ymax = max(y) + 0.5,
+        .by = c(block, column_block, x, run)
       )
-    }
-    list(
-      geom_tile(aes(margin_x(side_mm[["fibre"]]), term), sides,
-        inherit.aes = FALSE, fill = fibre_shade(sides$fibre_r),
-        width = I(SIDE_COLUMN_MM / first_block_mm), height = 0.88
-      ),
-      geom_text(aes(margin_x(side_mm[["fibre"]]), term, label = fibre_label(fibre_r)), sides,
-        inherit.aes = FALSE, size = TEXT_MM,
-        colour = if_else(abs(sides$fibre_r) > 0.6, "white", "grey10")
-      ),
-      models,
-      geom_text(aes(x, Inf, label = label), headers,
-        inherit.aes = FALSE, size = TEXT_MM, fontface = "bold", lineheight = 0.85, vjust = -0.3
-      )
+  } else if (!is.null(chosen)) {
+    columns |>
+      inner_join(chosen, by = "key") |>
+      arrange(block, column_block, x) |>
+      mutate(run = cumsum(c(1, diff(x) != 1)), .by = c(block, column_block)) |>
+      summarise(xmin = min(x) - 0.44, xmax = max(x) + 0.44, .by = c(block, column_block, run)) |>
+      left_join(count(distinct(cells, block, row), block), by = "block") |>
+      mutate(ymin = 0.5, ymax = n + 0.5)
+  }
+  boxes <- if (NROW(boxes)) {
+    mutate(boxes,
+      block = factor(block, row_blocks), column_block = factor(column_block, col_blocks)
     )
   }
-  ggplot(dots, aes(column, term)) +
-    band +
-    geom_point(aes(size = log_p, fill = value), shape = 21, colour = "grey55", stroke = 0.2) +
-    geom_point(aes(size = log_p), filter(dots, sig),
-      shape = 21, fill = NA, colour = "black", stroke = 0.55
+  ggplot(cells, aes(column, row)) +
+    geom_tile(aes(fill = I(shade)), width = 1, height = 0.88) +
+    geom_point(aes(fill = value, size = size), shape = 21, colour = "grey55", stroke = 0.2) +
+    geom_point(
+      data = filter(cells, sig), aes(size = size, shape = sig_label),
+      fill = NA, colour = "black", stroke = 0.55, show.legend = c(size = FALSE, shape = TRUE)
     ) +
-    box +
-    square +
-    side +
-    ggh4x::facet_grid2(block ~ column_block,
+    (if (NROW(boxes)) {
+      geom_rect(
+        data = boxes, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
+        inherit.aes = FALSE, fill = NA, colour = "black", linewidth = 0.4
+      )
+    }) +
+    ggh4x::facet_grid2(
+      block ~ column_block,
       scales = "free", space = "free", switch = "y",
-      strip = contrast_strips(tones[column_blocks], tones[row_blocks])
-    ) +
-    ggh4x::force_panelsizes(
-      cols = unit(column_mm * table(columns$column_block)[column_blocks], "mm"),
-      rows = unit(block_mm(rows, min_block_mm, row_mm), "mm")
-    ) +
-    # Order pinned from rows and columns, so a layer that lacks some rows cannot reorder a facet.
-    scale_y_discrete(
-      limits = \(x) intersect(rev(rows$term), x), labels = deframe(select(rows, term, label)),
-      expand = expansion(add = 0.6)
-    ) +
-    scale_x_discrete(
-      limits = \(x) intersect(columns$column, x), labels = deframe(select(columns, column, label))
-    ) +
-    scale_fill_distiller(
-      palette = "PiYG", direction = 1, limits = c(-fill_limit, fill_limit), oob = scales::squish,
-      breaks = fill_breaks, name = fill_name,
-      guide = guide_colourbar(
-        order = 3, barwidth = unit(16, "mm"), barheight = unit(2.4, "mm"), position = "bottom",
-        theme = theme(legend.title.position = "top")
+      strip = strip %||% block_strips(
+        strong(col_blocks), if (row_labels) strong(row_blocks)
       )
     ) +
-    scale_size(
-      range = c(0.5, 3.2), limits = c(0, LOG_CAP),
-      breaks = -log10(c(0.1, 0.05, 0.01, 10^-LOG_CAP)),
-      labels = c("0.1", "0.05", "0.01", paste0("≤ 1e-", LOG_CAP)), name = paste("Area:", size_name),
-      guide = guide_legend(
-        order = 1, nrow = 1, override.aes = list(fill = "grey65", colour = "grey55")
-      )
+    scale_x_discrete(labels = set_names(as.character(columns$label), columns$key)) +
+    scale_fill_change(fill_limit, fill_name) +
+    size_scale(size_name) +
+    scale_shape_manual(values = 21, name = NULL) +
+    guides(
+      size = guide_legend(override.aes = list(fill = "grey65")),
+      shape = guide_legend(override.aes = list(size = 2.4))
     ) +
-    coord_cartesian(clip = "off") +
     labs(x = NULL, y = NULL, title = title, subtitle = subtitle) +
     theme_figure() +
-    KEY_THEME +
     theme(
-      panel.grid.major = element_blank(),
-      panel.border = element_rect(fill = NA, colour = "grey20", linewidth = 0.3),
-      axis.ticks = element_blank(),
-      # .left, since the theme's own left-axis margin would override a plain axis.text.y one.
-      axis.text.y.left = element_text(
-        size = 6, colour = "grey10", lineheight = 0.85,
-        margin = margin(r = if (NROW(squares)) square_mm + 1.3 else 1, unit = "mm")
+      panel.grid = element_blank(), strip.placement = "outside",
+      axis.text.x = element_text(
+        angle = 90, hjust = 1, vjust = 0.5, face = "bold", colour = "black"
       ),
-      axis.text.x = if (column_labels) {
-        element_text(size = 6, face = "bold", colour = "black", angle = 90, hjust = 1, vjust = 0.5)
+      axis.text.y = if (row_labels) {
+        ggtext::element_markdown(size = pt("dense"), colour = "grey10")
       } else {
         element_blank()
       },
-      strip.placement = "outside",
-      strip.text = element_text(size = 6.4, face = "bold", margin = margin(2, 2, 2, 2)),
-      strip.text.y.left = element_text(angle = 90), panel.spacing.y = unit(0.8, "mm"),
-      panel.spacing.x = unit(BLOCK_GAP_MM, "mm")
+      strip.text.y.left = if (!row_labels) element_blank(),
+      axis.ticks = element_blank(),
+      panel.spacing = unit(0.8, "mm"), legend.position = "right"
     )
 }
 
-# A pathway_grid()'s blocks in mm, top to bottom; their sum and the 0.8 mm between blocks are the
-# grid's body, to which a figure adds its title, column labels and keys.
-block_mm <- function(rows, min_block_mm = 0, row_mm = GRID_ROW_MM) {
-  blocks <- levels(droplevels(rows$block))
-  pmax(row_mm * table(rows$block)[blocks], min_block_mm)
+# The two PAS columns left of a dot grid, in its row blocks, carrying its row labels and row
+# strips: each row's fibre r (03_Enrichment's fibre_r, the within-group r of its leading-edge mean
+# with the contractile fibre score) as a tile shaded by |r|, and, where rows has fdr_bc, the larger
+# of its fgsea FDRs under models B and C (05_Sensitivity) as a dot sized and ringed as the grid's.
+# rows holds row, block, shade, fibre_r and optionally fdr_bc. Figure 3 keeps the Figure 1 rows
+# with absolute fibre r < FIBRE_R that stay at FDR <= ALPHA under both models.
+FIBRE_R <- 0.5
+fibre_label <- \(r) {
+  str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1.") |>
+    str_replace("^-", "−")
 }
-grid_body_mm <- \(rows, row_mm = GRID_ROW_MM) {
-  sum(block_mm(rows, row_mm = row_mm)) + 0.8 * (nlevels(droplevels(rows$block)) - 1)
+side_grid <- function(rows, size_name = "FDR") {
+  has_models <- has_name(rows, "fdr_bc")
+  blocks <- c("Fibre r", if (has_models) "FDR B/C")
+  row_blocks <- levels(droplevels(factor(rows$block)))
+  cells <- cross_join(rows, tibble(column_block = factor(blocks, blocks))) |>
+    mutate(column = column_block)
+  fibre <- filter(cells, column_block == "Fibre r")
+  models <- if (has_models) {
+    filter(cells, column_block == "FDR B/C") |>
+      mutate(size = pmin(-log10(fdr_bc), 4))
+  }
+  model_layers <- if (has_models) {
+    list(
+      geom_tile(aes(fill = I(shade)), data = models, width = 1, height = 0.88),
+      geom_point(aes(size = size),
+        data = models, shape = 21, fill = "grey70", colour = "grey55", stroke = 0.2
+      ),
+      geom_point(aes(size = size),
+        data = filter(models, fdr_bc <= ALPHA), shape = 21, fill = NA, colour = "black",
+        stroke = 0.55
+      )
+    )
+  }
+  ggplot(cells, aes(column, row)) +
+    model_layers +
+    geom_tile(aes(fill = abs(fibre_r)), data = fibre, width = 1, height = 0.88) +
+    geom_text(
+      aes(label = fibre_label(fibre_r), colour = I(if_else(abs(fibre_r) > 0.6, "white", "grey10"))),
+      data = fibre, size = text_mm("dense")
+    ) +
+    ggh4x::facet_grid2(block ~ column_block,
+      scales = "free", space = "free", switch = "y",
+      strip = block_strips(strong(blocks), strong(row_blocks))
+    ) +
+    scale_fill_gradient(
+      low = "grey97", high = "grey25", limits = c(0, 1), breaks = c(0, 0.5, 1),
+      name = "Absolute fibre r"
+    ) +
+    size_scale(size_name) +
+    guides(size = "none") +
+    labs(x = NULL, y = NULL) +
+    theme_figure() +
+    theme(
+      panel.grid = element_blank(), strip.placement = "outside",
+      axis.text.x = element_blank(), axis.ticks = element_blank(),
+      axis.text.y = ggtext::element_markdown(size = pt("dense"), colour = "grey10"),
+      panel.spacing = unit(0.8, "mm"), legend.position = "right",
+      plot.margin = margin(1.5, 0, 0, 1.5)
+    )
 }
 
-# Column strips of the contrast and trait grids, keyed to contrast_strips(); Contrast falls back
-# to grey. BLOCK_KEYS does the same for Figure 1's row blocks and the trait column blocks.
-SEX_TRAIT_TONES <- c(`Female traits` = "PAS_vs_VEH_female", `Male traits` = "PAS_vs_VEH_male")
-BLOCK_KEYS <- c(
-  set_names(names(CONTRAST_SHORT), CONTRAST_SHORT),
-  MitoCarta = "MitoCarta", SEX_TRAIT_TONES
-)
+# Sets per column under a dot grid, HRvLR's set_count_bars(), rising above zero and falling below,
+# stacked by database: counts has column, column_block, up, database and value (signed). Every
+# column gets a total, zero included, so empty columns keep their place; all column blocks share
+# one y scale. ... goes to the database fill scale, nrow and ncol to its key; angled turns the
+# column labels upright.
+set_count_bars <- function(counts, columns, y_lab, ..., nrow = NULL, ncol = NULL, angled = FALSE,
+                           expand = 0.24) {
+  totals <- columns |>
+    select(column, column_block) |>
+    expand_grid(up = c(TRUE, FALSE)) |>
+    left_join(summarise(counts, value = sum(value), .by = c(column, up)), by = c("column", "up")) |>
+    mutate(value = coalesce(value, 0L))
+  x_text <- if (angled) {
+    element_text(face = "bold", colour = "black", angle = 90, hjust = 1, vjust = 0.5)
+  } else {
+    element_text(face = "bold", colour = "black", size = pt("body"))
+  }
+  ggplot(counts, aes(column, value)) +
+    geom_blank(data = totals) +
+    geom_col(aes(fill = database), width = 0.5) +
+    geom_hline(yintercept = 0, linewidth = 0.3) +
+    geom_text(
+      data = totals, aes(label = abs(value), vjust = if_else(up, -0.35, 1.35)),
+      size = text_mm("dense"), fontface = "bold"
+    ) +
+    ggh4x::facet_grid2(. ~ column_block, scales = "free_x", space = "free_x") +
+    scale_x_discrete(labels = set_names(as.character(columns$label), columns$key)) +
+    scale_y_continuous(
+      labels = abs, breaks = scales::breaks_pretty(4), expand = expansion(mult = expand)
+    ) +
+    scale_fill_manual(values = DATABASE_COLOURS, name = "Database", drop = TRUE, ...) +
+    guides(fill = guide_legend(nrow = nrow, ncol = ncol)) +
+    labs(x = NULL, y = y_lab) +
+    theme_figure() +
+    theme_key() +
+    theme(
+      strip.text = element_blank(), panel.grid.major.x = element_blank(),
+      panel.spacing = unit(0.8, "mm"), axis.ticks.x = element_blank(), axis.text.x = x_text,
+      axis.title.y = ggtext::element_markdown(size = pt("dense"), lineheight = 1.1)
+    )
+}
+
+# Bars beside a dot grid, in its row blocks, HRvLR's share_bars(): each row's share (0 to 1)
+# filled in colour inside a grey outline to 100%, with label beyond the outline.
+share_bars <- function(d, x_lab) {
+  ggplot(d, aes(share, row)) +
+    geom_col(aes(x = 1), fill = NA, colour = "grey60", linewidth = 0.25, width = 0.62) +
+    geom_col(aes(fill = I(colour)), width = 0.62) +
+    geom_text(aes(x = 1.04, label = label), hjust = 0, size = text_mm("dense"), colour = "grey15") +
+    facet_grid(block ~ ., scales = "free_y", space = "free_y") +
+    scale_x_continuous(
+      limits = c(0, 1.75), breaks = c(0, 0.5, 1), labels = c("0", "50", "100"), expand = c(0, 0)
+    ) +
+    labs(x = x_lab, y = NULL) +
+    theme_figure() +
+    theme(
+      axis.text.y = element_blank(), axis.ticks.y = element_blank(),
+      strip.text = element_blank(), panel.grid = element_blank(),
+      panel.spacing = unit(0.8, "mm"),
+      axis.title.x = element_text(size = pt("dense"), face = "plain"),
+      plot.margin = margin(1.5, 2, 0, -2.6)
+    )
+}
+# The leading-edge share of the test that chose each row, labelled count over set size. rows needs
+# row, block, leading_edge (genes joined by ";") and size.
+edge_bars <- function(rows) {
+  mutate(rows,
+    n = lengths(str_split(leading_edge, ";")), share = n / size,
+    colour = light(strong(block), 0.35), label = sprintf("%d/%d", n, size)
+  ) |>
+    share_bars("Leading\nedge, %")
+}
 
 # The columns the contrast and trait grids share, for the sets in terms: the fgsea result in each
 # contrast, then the association fgsea at each trait in females and in males, one row per cell in
-# column order. column, column_block and label are pathway_grid()'s columns; fdr is BH.
+# column order. column, column_block and label are the grid's columns; fdr is BH.
 contrast_trait_cells <- function(enr, terms) {
   contrasts <- enr$results |>
     filter(term %in% terms) |>
@@ -518,16 +633,21 @@ contrast_trait_cells <- function(enr, terms) {
   traits <- enr$association_fgsea |>
     filter(term %in% terms) |>
     transmute(
-      column_block = names(SEX_TRAIT_TONES)[match(sex, SEX_NAMES)],
+      column_block = TRAIT_BLOCKS[sex],
       column = paste(sex, phenotype), label = TRAIT_SHORT[phenotype], sex, phenotype, term,
       collection, universe, NES, p = fgsea_p, fdr = fgsea_fdr, shown
     )
   bind_rows(contrasts, traits) |>
     arrange(
-      factor(column_block, c("Contrast", names(SEX_TRAIT_TONES))),
-      match(contrast, COMPARISON_CONTRASTS), match(phenotype, names(TRAIT_SHORT))
+      factor(column_block, COLUMN_BLOCKS), match(contrast, COMPARISON_CONTRASTS),
+      match(phenotype, names(TRAIT_SHORT))
     ) |>
     relocate(sex, phenotype, .after = contrast)
+}
+# Those cells' columns, for dot_grid() and set_count_bars().
+contrast_trait_columns <- function(cells) {
+  columns <- distinct(cells, column, column_block, label)
+  grid_columns(set_names(columns$column, columns$label), columns$column_block)
 }
 
 # Each set once per figure: block by block in factor order, the first n candidates (already in
@@ -545,11 +665,9 @@ list_once <- function(candidates, n) {
 # sets sharing their leading edges), full-proteome sets under the contrast that shows them by FDR
 # then p, and in the last block the six MitoCarta sets with the smallest p in a contrast that shows
 # them, grouped by that contrast; a set listed once, at most six a block. Each row carries the test
-# that chose it, its fibre r there and its FDR under models B and C.
+# that chose it (with its leading edge and set size), its fibre r there and its FDR under models B
+# and C.
 contrast_rows <- function(enr, sens) {
-  keys <- BLOCK_KEYS[c(CONTRAST_SHORT, "MitoCarta")]
-  shades <- scales::alpha(c(contrast_tone("fill"), MitoCarta = "grey85"), 0.5)
-  tones <- c(contrast_tone("line"), DATABASE_COLOURS["MitoCarta"])
   by_contrast <- enr$results |>
     filter(universe == "full", shown) |>
     arrange(factor(contrast, COMPARISON_CONTRASTS), padj, p) |>
@@ -560,14 +678,14 @@ contrast_rows <- function(enr, sens) {
     arrange(p) |>
     transmute(block = "MitoCarta", term, collection)
   rows <- bind_rows(by_contrast, mitocarta) |>
-    mutate(block = factor(block, names(keys))) |>
+    mutate(block = factor(block, c(CONTRAST_SHORT, "MitoCarta"))) |>
     list_once(6)
   chosen <- enr$results |>
     filter(shown) |>
     mutate(block = if_else(universe == "mito", "MitoCarta", CONTRAST_SHORT[contrast])) |>
     semi_join(mutate(rows, block = as.character(block)), by = c("block", "term")) |>
     slice_min(p, n = 1, by = term, with_ties = FALSE) |>
-    select(term, contrast, universe, NES, padj, leading_edge)
+    select(term, contrast, universe, NES, padj, size, leading_edge)
   fibre <- enr$fibre_r |>
     filter(test == "contrast") |>
     select(term, contrast, universe, r, p_fibre = p)
@@ -582,12 +700,11 @@ contrast_rows <- function(enr, sens) {
     arrange(block, if_else(block == "MitoCarta", match(contrast, COMPARISON_CONTRASTS), 0L)) |>
     mutate(
       key = contrast, code = unname(CONTRAST_SHORT[contrast]), fibre_r = r,
-      fdr_bc = pmax(fdr_B, fdr_C), label = set_label(term, GRID_LABEL_CHARACTERS),
-      shade = unname(shades[keys[as.character(block)]]),
-      tone = unname(tones[keys[as.character(block)]])
+      fdr_bc = pmax(fdr_B, fdr_C), label = short_name(term), row = set_label(term),
+      shade = row_shade(block), tone = strong(block)
     )
-  stopifnot(!anyNA(select(rows, contrast, r, fdr_B, fdr_C)))
-  rows
+  stopifnot(!anyNA(select(rows, contrast, r, fdr_B, fdr_C)), !anyDuplicated(rows$row))
+  mutate(rows, row = factor(row, rev(row)))
 }
 
 # Figure 3's rows: Figure 1's rows whose leading edge does not follow the fibre score and that hold
@@ -597,10 +714,9 @@ figure_3_rows <- \(rows) filter(rows, abs(fibre_r) < FIBRE_R, fdr_bc <= ALPHA)
 # Figure 2's rows (and, with skip empty, Supplementary Figure 3's): the sets each trait shows
 # within each sex (fgsea on the association t, FDR <= 0.05, one per group of overlapping sets),
 # per trait the first per_sex a sex shows, female then male, by FDR then p; sets in skip and sets
-# listed earlier are passed over. Each row carries the test that chose it and its fibre r there;
-# models B and C were not fitted for traits. label_width is where its name wraps.
-trait_rows <- function(enr, per_sex, skip = character(), label_width = GRID_LABEL_CHARACTERS) {
-  shades <- set_names(scales::alpha(SEX_COLOURS, 0.14), SEX_NAMES)
+# listed earlier are passed over. Each row carries the test that chose it (with its leading edge
+# and set size) and its fibre r there; models B and C were not fitted for traits.
+trait_rows <- function(enr, per_sex, skip = character()) {
   assoc <- enr$association_fgsea |>
     mutate(trait = factor(TRAIT_SHORT[phenotype], TRAIT_SHORT))
   rows <- assoc |>
@@ -609,10 +725,9 @@ trait_rows <- function(enr, per_sex, skip = character(), label_width = GRID_LABE
     mutate(block = factor(paste(trait, sex), unique(paste(trait, sex)))) |>
     list_once(per_sex) |>
     transmute(
-      block = trait, term, collection, sex, phenotype, universe, NES, padj = fgsea_fdr,
+      block = trait, term, collection, sex, phenotype, universe, NES, padj = fgsea_fdr, size,
       leading_edge, key = paste(sex, phenotype),
-      code = paste(TRAIT_SHORT[phenotype], names(SEX_NAMES)[match(sex, SEX_NAMES)]),
-      tone = unname(SEX_COLOURS[str_to_title(sex)]), shade = unname(shades[sex])
+      code = paste(TRAIT_SHORT[phenotype], names(SEX_NAMES)[match(sex, SEX_NAMES)])
     ) |>
     left_join(
       enr$fibre_r |>
@@ -620,14 +735,35 @@ trait_rows <- function(enr, per_sex, skip = character(), label_width = GRID_LABE
         select(term, sex, phenotype, universe, r, p_fibre = p),
       by = c("term", "sex", "phenotype", "universe")
     ) |>
-    mutate(fibre_r = r, label = set_label(term, label_width))
-  stopifnot(!anyNA(rows$r))
-  rows
+    mutate(
+      fibre_r = r, label = short_name(term), row = set_label(term), shade = row_shade(block),
+      tone = strong(block)
+    )
+  stopifnot(!anyNA(rows$r), !anyDuplicated(rows$row))
+  mutate(rows, row = factor(row, rev(row)))
+}
+
+# The contrast and trait grid of Figures 1 and 2 and Supplementary Figure 3 for rows: every row
+# in every column, its NES and FDR, ringed at FDR <= 0.05 and boxed in the column that chose it.
+contrast_trait_grid <- function(enr, rows, title, subtitle, ...) {
+  cells <- contrast_trait_cells(enr, rows$term) |>
+    inner_join(select(rows, term, row, block, shade), by = "term") |>
+    arrange(block, match(term, rows$term))
+  columns <- contrast_trait_columns(cells)
+  grid <- dot_grid(
+    transmute(cells,
+      column = factor(column, columns$key), column_block = factor(column_block, COLUMN_BLOCKS),
+      row, block, shade, value = NES, p = fdr, sig = fdr <= ALPHA
+    ),
+    columns, title, subtitle, "NES", 3, "FDR",
+    chosen = distinct(rows, block, key, row), ...
+  )
+  list(grid = grid, cells = cells, columns = columns)
 }
 
 # Significant sets in each column of the contrast and trait grids (contrast_trait_cells()), by
 # direction and database: all at FDR <= ALPHA, and the distinct ones (one per group of sets sharing
-# a leading edge) that count_bars() draws.
+# a leading edge) that the count bars draw.
 column_counts <- function(enr) {
   contrast_trait_cells(enr, union(enr$results$term, enr$association_fgsea$term)) |>
     filter(fdr <= ALPHA) |>
@@ -636,107 +772,6 @@ column_counts <- function(enr) {
       distinct_fdr_le_0.05 = sum(shown), all_fdr_le_0.05 = n(),
       .by = c(column_block, column, label, contrast, sex, phenotype, direction, collection)
     )
-}
-
-# Set counts under a pathway_grid(), after HRvLR's Figures 3D and 6B: one bar per column, its up
-# sets above zero and its down sets below, each stacked by database, the count at each end; the
-# column names sit under the bars. Each column block has its own y scale, its ticks printed in the
-# gap to its left. counts holds column, direction ("up" or "down"), collection and n; columns is
-# the grid's columns and column_mm its column width.
-count_bars <- function(counts, columns, column_mm = GRID_COLUMN_MM) {
-  column_blocks <- unique(columns$column_block)
-  place <- \(d) {
-    mutate(d,
-      column = factor(column, columns$column), column_block = factor(column_block, column_blocks)
-    )
-  }
-  bars <- counts |>
-    filter(n > 0) |>
-    inner_join(select(columns, column, column_block), by = "column") |>
-    mutate(
-      value = if_else(direction == "up", n, -n),
-      collection = factor(collection, names(DATABASE_COLOURS))
-    ) |>
-    place()
-  # Both ends of every bar get a count, 0 where the direction has no sets.
-  totals <- select(columns, column, column_block) |>
-    cross_join(tibble(direction = c("up", "down"))) |>
-    left_join(
-      bars |>
-        mutate(column = as.character(column)) |>
-        summarise(n = sum(n), .by = c(column, direction)),
-      by = c("column", "direction")
-    ) |>
-    mutate(n = coalesce(n, 0L), value = if_else(direction == "up", n, -n)) |>
-    place()
-  # Per block: room above and below the bars for their counts, and ticks within the bars' range.
-  axes <- totals |>
-    summarise(low = min(value), high = max(value), .by = column_block) |>
-    arrange(column_block) |>
-    mutate(
-      limits = map2(low, high, \(lo, hi) c(lo, hi) + c(-0.3, 0.3) * (hi - lo)),
-      breaks = map2(low, high, \(lo, hi) keep(pretty(c(lo, hi), 3), \(b) b >= lo & b <= hi))
-    )
-  ticks <- unnest(select(axes, column_block, breaks), breaks)
-  ggplot(bars, aes(column, value)) +
-    geom_col(aes(fill = collection), width = 0.5) +
-    geom_hline(yintercept = 0, linewidth = 0.3) +
-    geom_text(
-      aes(label = n, vjust = if_else(direction == "up", -0.35, 1.35)), totals,
-      size = TEXT_MM, fontface = "bold"
-    ) +
-    geom_text(aes(-Inf, breaks, label = abs(breaks)), ticks,
-      hjust = 1.25, size = TEXT_MM, colour = "grey15", inherit.aes = FALSE
-    ) +
-    ggh4x::facet_grid2(. ~ column_block, scales = "free", space = "free_x", independent = "y") +
-    ggh4x::facetted_pos_scales(y = pmap(select(axes, limits, breaks), \(limits, breaks) {
-      scale_y_continuous(limits = limits, breaks = breaks, expand = expansion(0))
-    })) +
-    ggh4x::force_panelsizes(
-      cols = unit(column_mm * table(columns$column_block)[column_blocks], "mm"),
-      rows = unit(BAR_MM, "mm")
-    ) +
-    scale_x_discrete(
-      limits = \(x) intersect(columns$column, x), labels = deframe(select(columns, column, label))
-    ) +
-    scale_fill_manual(values = DATABASE_COLOURS, name = "Database", guide = DATABASE_GUIDE) +
-    coord_cartesian(clip = "off") +
-    labs(x = NULL, y = sprintf("Sets, FDR ≤ %s\ndown · up", ALPHA)) +
-    theme_figure() +
-    KEY_THEME +
-    theme(
-      strip.text = element_blank(), panel.spacing = unit(BLOCK_GAP_MM, "mm"),
-      panel.grid.major.x = element_blank(),
-      panel.grid.major.y = element_line(linewidth = 0.2, colour = "grey90"),
-      panel.border = element_rect(fill = NA, colour = "grey20", linewidth = 0.3),
-      axis.text.x = element_text(
-        size = 6, face = "bold", colour = "black", angle = 90, hjust = 1, vjust = 0.5
-      ),
-      axis.text.y = element_blank(), axis.ticks.length.y = unit(0, "mm"),
-      axis.title.y = element_text(
-        size = 6, face = "bold", lineheight = 1, margin = margin(r = 4, unit = "mm")
-      ),
-      plot.margin = margin(t = 1)
-    )
-}
-
-# Figure 1: the grid over its count bars, the grid's keys (every database, as the bars use
-# them all) stacked in the empty corner under its row labels, left of the bars.
-grid_with_bars <- function(grid, bars) {
-  keys <- grid +
-    expand_limits(colour = names(DATABASE_COLOURS)) +
-    guides(colour = guide_legend(order = 2, nrow = 3, override.aes = list(size = 2.6))) +
-    theme(legend.box = "vertical", legend.box.just = "right", legend.spacing.y = unit(1.5, "mm"))
-  keys <- ggplotGrob(keys)
-  keys <- keys$grobs[[which(keys$layout$name == "guide-box-bottom")]]
-  bars <- bars + theme(legend.position = "none") +
-    inset_element(keys,
-      left = unit(0, "npc") - unit(52, "mm"), right = unit(0, "npc") - unit(16, "mm"),
-      bottom = unit(0, "npc") - unit(12, "mm"), top = unit(1, "npc"), align_to = "panel",
-      clip = FALSE
-    )
-  grid + theme(legend.position = "none") + free(bars, type = "label", side = "l") +
-    plot_layout(ncol = 1)
 }
 
 # The leading-edge heatmaps' inputs. Mice in heatmap order (group, then mouse number) with the
@@ -770,14 +805,16 @@ heatmap_data <- function(fit, pellet, observed, protein_fibre_r) {
   list(fit = fit, mice = mice, stats = stats, observed = observed)
 }
 
+# The leading-edge heatmaps' colours, sizes and type: HRvLR's leading-edge pages at 5.6 pt, gene
+# names in italics, cells parted by white 0.3 lines on the PiYG scale.
 LE_VALUE_COLOURS <- \(clip) {
   circlize::colorRamp2(
-    c(-clip, -clip / 2, 0, clip / 2, clip),
-    c("#C51B7D", "#F1B6DA", "#F7F7F7", "#B8E186", "#4D9221")
+    seq(-clip, clip, length.out = 7),
+    c("#C51B7D", "#E9A3C9", "#FDE0EF", "#F7F7F7", "#E6F5D0", "#A1D76A", "#4D9221")
   )
 }
 LE_FIBRE_COLOURS <- circlize::colorRamp2(c(-1.8, 0, 1.8), c("white", "grey60", "grey10"))
-LE_FIBRE_R_COLOURS <- circlize::colorRamp2(c(0, 1), FIBRE_RAMP)
+LE_FIBRE_R_COLOURS <- circlize::colorRamp2(c(0, 1), c("grey97", "grey25"))
 LE_MITO_COLOURS <- \(mice) circlize::colorRamp2(range(mice$mito_share), c("#F3EADF", "#7F5A2A"))
 LE_TRAIT_COLOURS <- circlize::colorRamp2(c(-1.8, 0, 1.8), c("white", "#80CDC1", "#01665E"))
 LE_CLIP <- 1.5
@@ -787,8 +824,9 @@ LE_SLICE_GAP_MM <- 0.9
 LE_ANNOTATION_MM <- c(1.6, 3.2, 3.2)
 LE_TRAIT_MM <- 3.2
 # Column titles, the annotation bars and the mouse numbers, without trait bars.
-LE_HEADER_MM <- 17
+LE_HEADER_MM <- 15
 le_header_mm <- \(traits) LE_HEADER_MM + length(traits) * (LE_TRAIT_MM + 0.4)
+le_gp <- \(level, ...) grid::gpar(fontsize = pt(level), fontfamily = "Helvetica", ...)
 # A protein not detected in a mouse: a white dot with a dark edge, seen on any cell colour.
 le_undetected <- \(x, y, size = 0.7) {
   grid::grid.points(x, y,
@@ -805,12 +843,12 @@ leading_edge_proteins <- function(sets, stats, n = LE_MAX_PROTEINS) {
     slice_max(abs(effect), n = n, by = term, with_ties = FALSE)
 }
 
-# Leading-edge heatmap after HRvLR: one slice per set (sets holds term, key, universe,
-# leading_edge, code, NES, padj, block and tone, in display order), its proteins' log2 abundance
-# minus their mean over the own sex's vehicle mice (clipped at LE_CLIP), columns split by group
-# and ordered by mouse number, a dot where the protein was not detected in that mouse, and a strip
-# beside each protein shaded by its absolute fibre r. data is heatmap_data(); traits (phenotypes)
-# add one top bar each, the trait's z within sex.
+# Leading-edge heatmap: one slice per set (sets holds term, key, universe, leading_edge, code,
+# NES, padj, block and tone, in display order), its proteins' log2 abundance minus their mean over
+# the own sex's vehicle mice (clipped at LE_CLIP), columns split by group and ordered by mouse
+# number, a dot where the protein was not detected in that mouse, and a strip beside each protein
+# shaded by its absolute fibre r. data is heatmap_data(); traits (phenotypes) add one top bar
+# each, the trait's z within sex.
 leading_edge_heatmap <- function(sets, data, column_mm = 2.45, row_mm = 1.95,
                                  traits = character()) {
   proteins <- leading_edge_proteins(sets, data$stats)
@@ -826,22 +864,22 @@ leading_edge_heatmap <- function(sets, data, column_mm = 2.45, row_mm = 1.95,
   undetected <- data$observed[proteins$feature, mice$sample_id] == 0
   titles <- sets |>
     transmute(term, title = sprintf(
-      "%s\n%s  NES %.2f  FDR %s", str_wrap(set_label(term), 24), code, NES,
+      "%s\n%s  NES %.2f  FDR %s", str_wrap(short_name(term), 30), code, NES,
       map_chr(signif(padj, 1), \(x) format(x, scientific = x < 1e-4))
     )) |>
     deframe()
-  pt <- \(size, ...) grid::gpar(fontsize = size, fontfamily = "Helvetica", ...)
   ComplexHeatmap::Heatmap(pmin(pmax(values, -LE_CLIP), LE_CLIP),
     col = LE_VALUE_COLOURS(LE_CLIP), show_heatmap_legend = FALSE,
     cluster_rows = TRUE, cluster_row_slices = FALSE, show_row_dend = FALSE,
     cluster_columns = FALSE,
     row_split = factor(titles[proteins$term], titles),
-    row_title_rot = 0, row_title_gp = pt(5.5), row_gap = unit(LE_SLICE_GAP_MM, "mm"),
-    row_labels = proteins$gene, row_names_gp = pt(5.5, fontface = "italic"),
+    row_title_rot = 0, row_title_gp = le_gp("dense", fontface = "bold"),
+    row_gap = unit(LE_SLICE_GAP_MM, "mm"),
+    row_labels = proteins$gene, row_names_gp = le_gp("dense", fontface = "italic", col = "grey10"),
     column_split = factor(mice$group, FIGURE_GROUPS),
-    column_title = c("F VEH", "F PAS", "M VEH", "M PAS"),
-    column_title_gp = pt(6, fontface = "bold"), column_gap = unit(0.7, "mm"),
-    column_labels = str_sub(mice$sample_id, -1), column_names_gp = pt(5.5),
+    column_title = GROUP_LABELS[FIGURE_GROUPS],
+    column_title_gp = le_gp("dense", fontface = "bold"), column_gap = unit(0.7, "mm"),
+    column_labels = str_sub(mice$sample_id, -1), column_names_gp = le_gp("dense"),
     column_names_rot = 0, column_names_centered = TRUE,
     top_annotation = ComplexHeatmap::HeatmapAnnotation(
       df = data.frame(
@@ -853,7 +891,7 @@ leading_edge_heatmap <- function(sets, data, column_mm = 2.45, row_mm = 1.95,
         set_names(rep(list(LE_TRAIT_COLOURS), length(traits)), traits)
       ),
       show_legend = FALSE, annotation_label = c("", "Fibre", "Mito %", TRAIT_SHORT[traits]),
-      annotation_name_gp = pt(6), annotation_name_side = "left",
+      annotation_name_gp = le_gp("dense"), annotation_name_side = "left",
       annotation_height = unit(c(LE_ANNOTATION_MM, rep(LE_TRAIT_MM, length(traits))), "mm"),
       simple_anno_size_adjust = TRUE, gap = unit(0.4, "mm")
     ),
@@ -867,48 +905,60 @@ leading_edge_heatmap <- function(sets, data, column_mm = 2.45, row_mm = 1.95,
     cell_fun = \(j, i, x, y, width, height, fill) {
       if (undetected[i, j]) le_undetected(x, y)
     },
-    rect_gp = grid::gpar(col = "white", lwd = 0.3),
+    rect_gp = grid::gpar(col = "white", lwd = 0.3 * .pt),
     width = unit(nrow(mice) * column_mm, "mm"), height = unit(nrow(values) * row_mm, "mm")
   )
 }
 
-# The leading-edge heatmap's keys in one horizontal row; strips (block, tone) keys the left strip,
-# and the trait key is drawn when the heatmap has trait bars.
-leading_edge_legends <- function(mice, strips, traits = character()) {
+# The leading-edge heatmap's keys in one horizontal row, in the figure theme's key type; strips
+# (block, tone) keys the left strip, and the trait key is drawn when the heatmap has trait bars.
+leading_edge_legends <- function(mice, strips, traits = character(), width_mm = 178) {
+  title_gp <- le_gp("label", fontface = "bold", col = "grey20")
   key <- \(col, title, at) {
     ComplexHeatmap::Legend(
       col_fun = col, title = title, at = at, direction = "horizontal",
-      title_gp = grid::gpar(fontsize = 5.5), labels_gp = grid::gpar(fontsize = 5.5),
-      legend_width = unit(16, "mm"), grid_height = unit(1.6, "mm"), title_position = "topleft"
+      title_gp = title_gp, labels_gp = le_gp("body"),
+      legend_width = unit(16, "mm"), grid_height = unit(2.6, "mm"), title_position = "topleft"
     )
   }
   keys <- compact(list(
-    key(LE_VALUE_COLOURS(LE_CLIP), "log2 vs own-sex VEH (clipped)", c(-LE_CLIP, 0, LE_CLIP)),
-    key(LE_FIBRE_COLOURS, "Fibre score (z within sex)", c(-1.8, 0, 1.8)),
+    key(LE_VALUE_COLOURS(LE_CLIP), "log2 vs own-sex VEH", c(-LE_CLIP, 0, LE_CLIP)),
+    key(LE_FIBRE_COLOURS, "Fibre score (z)", c(-1.8, 0, 1.8)),
     key(LE_MITO_COLOURS(mice), "MitoCarta share (%)", round(range(mice$mito_share))),
-    if (length(traits)) key(LE_TRAIT_COLOURS, "Trait (z within sex)", c(-1.8, 0, 1.8)),
+    if (length(traits)) key(LE_TRAIT_COLOURS, "Trait (z)", c(-1.8, 0, 1.8)),
     key(LE_FIBRE_R_COLOURS, "Protein absolute fibre r", c(0, 0.5, 1)),
     ComplexHeatmap::Legend(
       labels = as.character(strips$block), title = "Left strip",
-      legend_gp = grid::gpar(fill = strips$tone),
-      title_gp = grid::gpar(fontsize = 5.5), labels_gp = grid::gpar(fontsize = 5.5),
-      nrow = 1, grid_height = unit(1.6, "mm"), grid_width = unit(2, "mm"),
+      legend_gp = grid::gpar(fill = strips$tone), title_gp = title_gp, labels_gp = le_gp("body"),
+      nrow = 1, grid_height = unit(2.6, "mm"), grid_width = unit(3.5, "mm"),
       title_position = "topleft"
     ),
     ComplexHeatmap::Legend(
       labels = "not detected", graphics = list(\(x, y, w, h) le_undetected(x, y, 1)),
-      labels_gp = grid::gpar(fontsize = 5.5)
+      labels_gp = le_gp("body")
     )
   ))
-  ComplexHeatmap::packLegend(list = keys, direction = "horizontal", column_gap = unit(5, "mm"))
+  ComplexHeatmap::packLegend(
+    list = keys, direction = "horizontal", column_gap = unit(4, "mm"), row_gap = unit(1.5, "mm"),
+    max_width = unit(width_mm, "mm")
+  )
 }
 
+# A title row in the panel style, for a panel drawn outside ggplot, so letter_titles() can letter
+# it; its panel is a sliver, so the title and subtitle take TITLE_ROW_MM above it.
+title_row <- function(title, subtitle = NULL) {
+  ggplot() +
+    labs(title = title, subtitle = subtitle) +
+    theme_figure() +
+    theme(panel.border = element_blank(), plot.margin = margin(1.5, 3, 0, 1.5))
+}
+TITLE_ROW_MM <- 13
+
 # Sets as leading-edge heatmaps in `columns` side-by-side columns of slices (split where the
-# columns' heights balance), the keys below, width_mm wide, with trait bars for traits and, when
-# given, a title and subtitle in the panel style. Returns the plot and its height.
-leading_edge_panel <- function(sets, data, width_mm, columns = 1, row_mm = 1.95,
-                               column_mm = 2.45, traits = character(), title = NULL,
-                               subtitle = NULL) {
+# columns' heights balance), the keys below, width_mm wide, with trait bars for traits, under a
+# title row (title_row()). Returns the plot and its height.
+leading_edge_panel <- function(sets, data, width_mm, title, subtitle = NULL, columns = 1,
+                               row_mm = 1.95, column_mm = 2.45, traits = character()) {
   header_mm <- le_header_mm(traits)
   drawn <- count(leading_edge_proteins(sets, data$stats), term, name = "proteins")
   sets <- left_join(select(sets, -any_of("proteins")), drawn, by = "term")
@@ -931,17 +981,22 @@ leading_edge_panel <- function(sets, data, width_mm, columns = 1, row_mm = 1.95,
       width = unit(width_mm / length(parts), "mm"), height = unit(body_mm, "mm")
     )
   }
+  # The keys wrap onto a second row when they outgrow the width.
+  keys <- leading_edge_legends(data$mice, distinct(sets, block, tone), traits, width_mm)
+  key_mm <- mm_of(\() grid::convertHeight(grid::grobHeight(keys@grob), "mm", TRUE)) + 3
   legend_grob <- grid::grid.grabExpr(
-    ComplexHeatmap::draw(leading_edge_legends(data$mice, distinct(sets, block, tone), traits)),
-    width = unit(width_mm, "mm"), height = unit(8, "mm")
+    ComplexHeatmap::draw(keys),
+    width = unit(width_mm, "mm"), height = unit(key_mm, "mm")
   )
-  columns <- wrap_plots(map(parts, \(i) wrap_elements(full = column_grob(i))), nrow = 1)
+  body <- wrap_plots(map(parts, \(i) wrap_elements(full = column_grob(i))), nrow = 1)
   list(
-    plot = wrap_plots(columns, wrap_elements(full = legend_grob),
-      ncol = 1, heights = c(body_mm, 8)
-    ) +
-      plot_annotation(title = title, subtitle = subtitle, theme = theme_figure()),
-    height_mm = body_mm + 8 + if (is.null(title)) 0 else 9
+    # A spacer takes whatever the page has below, so the heatmaps keep their size from the top.
+    plot = wrap_plots(
+      title_row(title, subtitle), body, wrap_elements(full = legend_grob), plot_spacer(),
+      ncol = 1, heights = unit(c(0.1, body_mm, key_mm, 1), c("mm", "mm", "mm", "null"))
+    ),
+    # Each wrapped grob keeps patchwork's 5.5 pt margins above and below it.
+    height_mm = TITLE_ROW_MM + body_mm + key_mm + 3 * 11 / .pt + 2
   )
 }
 
@@ -994,10 +1049,9 @@ to_manuscript <- function(files, folder = ".") {
 }
 
 # A figure's panel scripts, each run in its own environment, as YvO's stitchers do, named by the
-# file without its S<m>_ prefix (A_pathways, B_phenotype_pca). With more than one panel each plot
-# is tagged by the letter its file name starts with. A panel script returns list(plot, data) and
-# may add more; run_panels() adds holds, the script's comment header as one line, for the figure's
-# table.
+# file without its S<m>_ prefix (A_pathways, B_phenotype_pca). A panel script returns list(plot,
+# data) and may add more; run_panels() adds holds, the script's comment header as one line, for
+# the figure's table. The composite letters the panels with letter_titles().
 run_panels <- function(name) {
   at <- figure_paths(name)
   files <- list.files(at$panels, paste0("^", at$prefix, "[A-Z]_.+[.]R$"), full.names = TRUE)
@@ -1005,7 +1059,6 @@ run_panels <- function(name) {
   names(files) <- str_remove(basename(files), paste0("^", at$prefix)) |> str_remove("[.]R$")
   imap(files, \(file, p) {
     panel <- source(file, local = new.env())$value
-    if (length(files) > 1) panel$plot <- panel$plot + labs(tag = str_sub(p, 1, 1))
     lines <- readLines(file)
     header <- lines[seq_len(which.min(str_starts(lines, "#")) - 1)]
     panel$holds <- str_squish(paste(str_remove(header, "^# ?"), collapse = " ")) |>
@@ -1019,40 +1072,6 @@ run_panels <- function(name) {
 run_supplements <- function(name) {
   supplements <- names(FIGURE_OF)[FIGURE_OF == name]
   map(set_names(supplements), \(s) source(figure_paths(s)$script, local = new.env())$value)
-}
-
-# A main figure's title and subtitle, larger than a panel's, and notes printed under it, each note
-# wrapped to the figure width; notes_mm is the height the notes take.
-NOTE_CHARACTERS <- 175
-figure_annotation <- function(title, subtitle = NULL, notes = NULL) {
-  plot_annotation(
-    title = title, subtitle = subtitle,
-    caption = if (length(notes)) paste(str_wrap(notes, NOTE_CHARACTERS), collapse = "\n"),
-    theme = theme_figure() + KEY_THEME + theme(
-      plot.title = element_text(size = 10.5), plot.subtitle = element_text(size = 7.2),
-      plot.caption = element_text(size = 5.5, hjust = 0, colour = "grey20"),
-      plot.caption.position = "plot"
-    )
-  )
-}
-notes_mm <- \(notes) 2.4 * sum(str_count(str_wrap(notes, NOTE_CHARACTERS), "\n") + 1)
-
-# A main figure at its printed size, as PDF (cairo, which carries Π, ≤ and the markers) and as a
-# 300 dpi PNG, in b_reports/ and Manuscript/Main_Figures.
-save_figure <- function(plot, name, height_mm) {
-  stopifnot(height_mm <= FIGURE_MAX_MM)
-  at <- figure_paths(name)
-  dir.create(at$reports, recursive = TRUE, showWarnings = FALSE)
-  files <- file.path(at$reports, paste0(name, c(".pdf", ".png")))
-  ggsave(files[1], plot,
-    width = FIGURE_WIDTH_MM, height = height_mm, units = "mm", bg = "white",
-    device = grDevices::cairo_pdf
-  )
-  ggsave(files[2], plot,
-    width = FIGURE_WIDTH_MM, height = height_mm, units = "mm", bg = "white", device = ragg::agg_png,
-    dpi = 300
-  )
-  to_manuscript(files, "Main_Figures")
 }
 
 # Figure legends: written once, one paragraph per figure opening "<Name>. Title.", panels (A), (B)
@@ -1078,103 +1097,95 @@ figure_legend <- function(name, values = list()) {
   invisible(legend)
 }
 
-# A filled legend as one caption per page, HRvLR's way: split before each panel letter in at, the
-# first page under the figure's name and title and every later page headed "<Name>, page k.";
-# pages gives each part's page count, and a part's later pages say it continues. Each caption is
-# list(heading, body).
-page_legends <- function(legend, at = character(), pages = rep(1, length(at) + 1)) {
-  title_end <- str_locate(legend, "^[^.]+\\. [^.]*\\.")[, "end"]
-  label <- str_extract(legend, "^[^.]+")
-  body <- str_sub(legend, title_end + 2)
-  starts <- c(1, map_int(at, \(letter) {
-    str_locate(body, fixed(paste0("(", letter, ")")))[, "start"]
-  }))
-  stopifnot(!anyNA(starts), length(pages) == length(starts))
-  parts <- str_trim(str_sub(body, starts, c(starts[-1] - 1, -1)))
+# Supplementary and exploratory figure pages, HRvLR's caption_page(): A4, 16 mm margins, the
+# figure at its saved size from the top margin and its 8 pt legend fixed to the bottom margin, in
+# the 178 mm column. page_height() is the height that fills the page above the legend. A figure
+# too large for the column gets a proportionally larger A4-shaped page, so the figure is never
+# drawn smaller. Further pages of a multi-page figure share the page size, without the legend
+# unless legend holds one caption per page.
+# legend_of() is the filled legend (figure_legend()) as markdown, its label in bold.
+legend_of <- function(name, values = list()) {
+  str_replace(figure_legend(name, values), "^([^.]+\\.)", "**\\1**")
+}
+# The legend as one caption per page, split before each regular expression in at; pages gives
+# each part's page count, and a part's later pages are captioned as continued.
+page_legends <- function(name, at = character(), pages = rep(1, length(at) + 1),
+                         values = list()) {
+  legend <- legend_of(name, values)
+  starts <- c(1, if (length(at)) gregexpr(paste(at, collapse = "|"), legend, perl = TRUE)[[1]])
+  stopifnot(length(starts) == length(pages))
+  parts <- str_trim(str_sub(legend, starts, c(starts[-1] - 1, -1)))
+  label <- str_replace_all(name, "_", " ")
   part <- rep(seq_along(parts), pages)
-  map(seq_along(part), \(k) {
-    first <- k == match(part[k], part)
-    list(
-      heading = if (k == 1) str_sub(legend, 1, title_end) else sprintf("%s, page %d.", label, k),
-      body = if (first) parts[part[k]] else "Continued."
-    )
-  })
-}
-
-# Text wrapped by its printed width, word by word, in Helvetica at fontsize, measured on the cairo
-# PDF device the pages are written with, whose Helvetica sets wider than the PNG device's.
-wrap_mm <- function(text, width_mm, fontsize, face = "plain") {
-  grDevices::cairo_pdf(tempfile(fileext = ".pdf"))
-  on.exit(grDevices::dev.off())
-  gp <- grid::gpar(fontsize = fontsize, fontfamily = "Helvetica", fontface = face)
-  printed <- \(x) grid::convertWidth(grid::grobWidth(grid::textGrob(x, gp = gp)), "mm", TRUE)
-  reduce(str_split_1(text, " "), \(lines, word) {
-    last <- lines[length(lines)]
-    trial <- str_trim(paste(last, word))
-    if (last == "" || printed(trial) <= width_mm) {
-      lines[length(lines)] <- trial
-      lines
-    } else {
-      c(lines, word)
-    }
-  }, .init = "")
-}
-
-
-# A supplementary figure as A4 portrait pages, HRvLR's way: each page's figure from the top margin
-# and its caption (page_legends()) under it, its heading in bold. pages is one plot or a list, one
-# per page. A page of fixed-size panels shorter than the page is given its height in figure_mm (NA
-# fills the page), so its caption follows it rather than the page foot. One PDF (cairo_pdf,
-# onefile) and a 300 dpi PNG per page (<name>_page<k>.png) in b_reports/; a supplementary
-# figure's PDF is also copied to Manuscript/.
-save_supplement <- function(pages, legends, name, figure_mm = NA) {
-  if (is_ggplot(pages) || inherits(pages, "patchwork")) pages <- list(pages)
-  stopifnot(length(legends) == length(pages))
-  figure_mm <- rep_len(figure_mm, length(pages))
-  # The text column, less the caption's indent.
-  text_mm <- A4_MM[["width"]] - 2 * PAGE_MARGIN_MM - 3
-  line_mm <- CAPTION_PT * 1.25 * 25.4 / 72
-  composed <- map(seq_along(pages), \(k) {
-    heading <- wrap_mm(legends[[k]]$heading, text_mm, CAPTION_PT, "bold")
-    body <- wrap_mm(legends[[k]]$body, text_mm, CAPTION_PT)
-    text <- \(lines, face, top) {
-      grid::textGrob(paste(lines, collapse = "\n"),
-        # Indented by a plot's margin, so the caption's left edge meets the panels'.
-        x = unit(5.5, "pt"), y = unit(1, "npc") - unit(top, "mm"), hjust = 0, vjust = 1,
-        gp = grid::gpar(
-          fontsize = CAPTION_PT, fontfamily = "Helvetica", fontface = face, lineheight = 1.25
-        )
-      )
-    }
-    caption <- grid::grobTree(
-      text(heading, "bold", 2), text(body, "plain", 2 + length(heading) * line_mm)
-    )
-    caption_mm <- (length(heading) + length(body)) * line_mm + 4
-    heights <- if (is.na(figure_mm[k])) {
-      unit(c(1, caption_mm, 0), c("null", "mm", "mm"))
-    } else {
-      unit(c(figure_mm[k], caption_mm, 1), c("mm", "mm", "null"))
-    }
-    wrap_elements(full = pages[[k]]) / wrap_elements(full = caption) / plot_spacer() +
-      plot_layout(heights = heights) +
-      plot_annotation(theme = theme(plot.margin = margin_auto(PAGE_MARGIN_MM, unit = "mm")))
-  })
-  at <- figure_paths(name)
-  dir.create(at$reports, recursive = TRUE, showWarnings = FALSE)
-  pdf <- file.path(at$reports, paste0(name, ".pdf"))
-  grDevices::cairo_pdf(pdf,
-    width = A4_MM[["width"]] / 25.4, height = A4_MM[["height"]] / 25.4, onefile = TRUE
+  page <- seq_along(part)
+  first <- !duplicated(part)
+  continued <- if_else(
+    str_detect(parts, "^\\(\\w\\)"), sprintf("(%s) continued.", str_sub(parts, 2, 2)), "Continued."
   )
-  walk(composed, print)
-  grDevices::dev.off()
+  if_else(
+    page == 1, parts[1],
+    sprintf("**%s, page %d.** %s", label, page, if_else(first, parts[part], continued[part]))
+  )
+}
+legend_box <- function(legend, k = 1) {
+  gridtext::textbox_grob(legend,
+    x = unit(16 * k, "mm"), y = unit(16 * k, "mm"), hjust = 0, vjust = 0,
+    width = unit(178 * k, "mm"),
+    gp = grid::gpar(fontsize = 8 * k, fontfamily = "Helvetica", lineheight = 1.25)
+  )
+}
+page_height <- function(legend) {
+  tallest <- mm_of(\() {
+    max(map_dbl(legend, \(l) {
+      grid::convertHeight(grid::grobHeight(legend_box(l)), "mm", valueOnly = TRUE)
+    }))
+  })
+  297 - 32 - tallest - 6
+}
+caption_page <- function(pages, path, legend, width, height) {
+  k <- max(1, width / 178, height / page_height(legend))
+  grDevices::cairo_pdf(path, width = 210 * k / 25.4, height = 297 * k / 25.4, onefile = TRUE)
+  on.exit(grDevices::dev.off())
+  for (i in seq_along(pages)) {
+    if (i > 1) grid::grid.newpage()
+    grid::pushViewport(grid::viewport(
+      y = unit(1, "npc") - unit(16 * k, "mm"), width = unit(width, "mm"),
+      height = unit(height, "mm"), just = "top"
+    ))
+    print(pages[[i]], newpage = FALSE)
+    grid::popViewport()
+    if (i <= length(legend)) grid::grid.draw(legend_box(legend[[i]], k))
+  }
+}
+
+# A figure at its printed size, HRvLR's save_figure(): a 300 dpi PNG per page in b_reports/,
+# numbered _page1, _page2 and on when there are several, and a cairo PDF, which carries Π, ≤ and
+# the markers. A main figure, 180 to 240 mm wide, goes to Manuscript/Main_Figures as PDF and PNG.
+# Supplementary and exploratory figures are written as captioned A4 pages by caption_page, with
+# legend as one caption per page or the whole filled legend; supplementary ones also go to
+# Manuscript/Supplementary_Figures as PDF.
+save_figure <- function(plot, name, width, height, legend = NULL) {
+  at <- figure_paths(name)
+  if (at$kind == "main") stopifnot(width >= 180, width <= 240)
+  dir.create(at$reports, recursive = TRUE, showWarnings = FALSE)
+  pages <- if (inherits(plot, "ggplot")) list(plot) else plot
+  png <- paste0(name, if (length(pages) > 1) sprintf("_page%d", seq_along(pages)), ".png")
   # Pages from an earlier, longer render would otherwise linger.
   unlink(list.files(at$reports, paste0("^", name, "(_page\\d+)?[.]png$"), full.names = TRUE))
-  png_names <- paste0(name, "_page", seq_along(composed), ".png")
-  walk2(composed, png_names, \(p, file) {
-    ggsave(file.path(at$reports, file), p,
-      width = A4_MM[["width"]], height = A4_MM[["height"]], units = "mm",
-      device = ragg::agg_png, dpi = 300, bg = "white"
+  walk2(pages, png, \(p, f) {
+    ggsave(file.path(at$reports, f), p,
+      width = width, height = height, units = "mm", dpi = 300, device = ragg::agg_png,
+      bg = "white"
     )
   })
-  if (at$kind == "supp") to_manuscript(pdf, "Supplementary_Figures")
+  pdf <- file.path(at$reports, paste0(name, ".pdf"))
+  if (at$kind == "main") {
+    ggsave(pdf, pages[[1]],
+      width = width, height = height, units = "mm", device = grDevices::cairo_pdf, bg = "white"
+    )
+    to_manuscript(c(pdf, file.path(at$reports, png)), "Main_Figures")
+  } else {
+    caption_page(pages, pdf, legend %||% legend_of(name), width, height)
+    if (at$kind == "supp") to_manuscript(pdf, "Supplementary_Figures")
+  }
 }

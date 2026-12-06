@@ -17,11 +17,23 @@ data <- heatmap_data(
   readRDS(inputs[["fit"]]), readRDS(inputs[["composition"]])$pellet,
   readRDS(inputs[["proteins"]])$proteins$other$n.observations, enr$protein_fibre_r
 )
-panel <- leading_edge_panel(sets, data, FIGURE_WIDTH_MM, columns = 2, row_mm = 1.9)
+WIDTH_MM <- 200
+panel <- leading_edge_panel(sets, data, WIDTH_MM,
+  title = "Proteins Behind the Main Pathway Calls",
+  subtitle = sprintf(
+    paste(
+      "Figure 1 rows with absolute fibre r < %s that hold at FDR ≤ %s under models B and C;",
+      "up to %d proteins each; cells: log2 vs own-sex VEH"
+    ),
+    FIBRE_R, ALPHA, LE_MAX_PROTEINS
+  ),
+  columns = 2, row_mm = 1.9
+)
 
 list(
   plot = panel$plot,
   rows = nrow(sets),
   drawn = transmute(leading_edge_proteins(sets, data$stats), figure = "Figure 1", term, feature),
+  width_mm = WIDTH_MM,
   height_mm = panel$height_mm
 )

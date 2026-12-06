@@ -11,9 +11,6 @@ proteins <- readRDS(inputs[["fit"]])$protein_contrasts |>
   filter(universe == "full", contrast %in% COMPARISON_CONTRASTS)
 ROWS_PER_BLOCK <- 10
 MIN_DETECTED <- 3
-# Sized to fill the page height beside panel b.
-ROW_MM <- 5.9
-SHADES <- scales::alpha(contrast_tone("fill"), 0.5)
 # The groups each contrast compares.
 COMPARED <- list(
   PAS_vs_VEH_female = c("VEH_F", "PAS_F"), PAS_vs_VEH_male = c("VEH_M", "PAS_M"),
@@ -35,9 +32,11 @@ rows <- proteins |>
       )
     ),
     gene = if_else(gene %in% gene[duplicated(gene)], paste(gene, feature), gene),
-    label = sprintf("%s (%s)", gene, counts),
-    shade = unname(SHADES[contrast])
-  )
+    label = sprintf("%s (%s)", gene, counts), row = sprintf("*%s* (%s)", gene, counts),
+    shade = row_shade(block)
+  ) |>
+  mutate(row = factor(row, rev(row)))
+columns <- grid_columns(set_names(COMPARISON_CONTRASTS, CONTRAST_SHORT), "Contrast")
 cells <- proteins |>
   filter(feature %in% rows$term) |>
   left_join(select(rows, term, block, chose = contrast), by = c(feature = "term"))
@@ -48,27 +47,24 @@ low <- cells |>
   ) |>
   filter(map2_lgl(group, contrast, \(g, cn) g %in% COMPARED[[cn]]), mice < MIN_DETECTED) |>
   distinct(term = feature, column = contrast, block) |>
-  mutate(column_block = "Contrast")
+  left_join(select(rows, term, row), by = "term") |>
+  mutate(column_block = factor("Contrast"))
 
-grid <- pathway_grid(
-  transmute(cells,
-    term = feature, column = contrast, value = logFC, p = P.Value, sig = adj.P.Val <= ALPHA
-  ),
-  select(rows, block, term, label, shade),
-  tibble(
-    column = COMPARISON_CONTRASTS, column_block = "Contrast",
-    label = CONTRAST_SHORT[COMPARISON_CONTRASTS]
-  ),
-  title = "Top proteins per contrast",
-  subtitle = sprintf(
+grid <- dot_grid(
+  cells |>
+    inner_join(select(rows, feature = term, row, shade), by = "feature") |>
+    transmute(
+      column = factor(contrast, columns$key), column_block = factor("Contrast"), row, block,
+      shade, value = logFC, p = P.Value, sig = adj.P.Val <= ALPHA
+    ),
+  columns, "Top Proteins per Contrast",
+  sprintf(
     "≤ %d per contrast by Π ≤ %s; area: p; ring: FDR ≤ %s", ROWS_PER_BLOCK, ALPHA, ALPHA
   ),
-  tones = BLOCK_KEYS, chosen = distinct(rows, block, column = contrast, term),
-  fill_name = "log2 FC",
-  fill_limit = 1.5, fill_breaks = c(-1.5, 0, 1.5), size_name = "p",
-  column_mm = 12, row_mm = ROW_MM
+  "log2 FC", 1.5, "p",
+  chosen = distinct(rows, block, key = contrast, row)
 ) +
-  geom_point(aes(column, term), low,
+  geom_point(aes(column, row), low,
     shape = 4, size = 1, stroke = 0.35, colour = "grey15", position = position_nudge(x = 0.32)
   )
 
@@ -80,6 +76,6 @@ list(
       pi = pi_score, detected_VEH_F, detected_PAS_F, detected_VEH_M, detected_PAS_M,
       low_detection = paste(feature, contrast) %in% paste(low$term, low$column)
     ),
-  height_mm = grid_body_mm(rows, row_mm = ROW_MM) + 25, rows_per_block = ROWS_PER_BLOCK,
+  rows_per_block = ROWS_PER_BLOCK,
   min_detected = MIN_DETECTED
 )

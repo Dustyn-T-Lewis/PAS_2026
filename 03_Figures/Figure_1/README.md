@@ -4,7 +4,7 @@ Which pathways PAS shifts in females, in males and differently by sex.
 
 | Output | Shows | Reads |
 |---|---|---|
-| Figure 1 | fgsea sets at FDR ≤ 0.05 per comparison contrast, one per group sharing a leading edge, up to six per contrast, drawn in every contrast and at every trait, with each row's fibre r and model B/C FDR; set counts by direction and database | 03_Enrichment, 05_Sensitivity |
+| Figure 1 | fgsea sets at FDR ≤ 0.05 per comparison contrast, one per group sharing a leading edge, up to six per contrast, drawn in every contrast and at every trait, with each row's fibre r and model B/C FDR on the left and its leading-edge share on the right; set counts by direction and database, one scale for every column | 03_Enrichment, 05_Sensitivity |
 | Supplementary Figure 1 (4 pages) | design and phenotypes (A to E), quality control (F to I), what drives the proteome (J to M), pellet composition and protein-level results (N, O) | 01_Filtering, 02_Quantification, 03_Design, 01_Fit, 02_Composition, 04_PCA |
 | Supplementary Figure 2 (4 pages) | top proteins by Π, female against male, and set calls under models A, B and C (A to C); Figure 1 rows under each model (D); processing variants (E, F); compartments and named hypotheses (G, H) | 01_Fit, 03_Enrichment, 05_Sensitivity |
 | Supplementary Table 1 | one sheet per panel with data, then every protein in the three comparison contrasts (both universes) and every contrast fgsea | |

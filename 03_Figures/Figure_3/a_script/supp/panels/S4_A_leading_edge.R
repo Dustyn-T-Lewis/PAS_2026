@@ -15,7 +15,8 @@ inputs <- c(
 )
 enr <- readRDS(inputs[["enrichment"]])
 SETS_PER_PAGE <- 12
-WIDTH_MM <- A4_MM[["width"]] - 2 * PAGE_MARGIN_MM
+# The supplementary page column.
+WIDTH_MM <- 178
 COLUMN_MM <- 5.6
 ROW_MM <- 2.1
 
@@ -29,7 +30,9 @@ data <- heatmap_data(
 # The left strip: Figure 1's block, or for Figure 2 the sex that chose the row.
 sets <- list(
   `Figure 1` = filter(figure_1, !term %in% in_figure_3),
-  `Figure 2` = mutate(figure_2, block = names(SEX_NAMES)[match(sex, SEX_NAMES)])
+  `Figure 2` = mutate(figure_2,
+    block = names(SEX_NAMES)[match(sex, SEX_NAMES)], tone = strong(block)
+  )
 )
 pages <- sets |>
   map(\(s) {
@@ -39,8 +42,8 @@ pages <- sets |>
   list_flatten()
 figure <- str_remove(names(pages), "_\\d+$")
 titles <- c(
-  `Figure 1` = "Leading-edge proteins, Figure 1 rows not in Figure 3",
-  `Figure 2` = "Leading-edge proteins, Figure 2 rows"
+  `Figure 1` = "Leading-Edge Proteins, Figure 1 Rows Not in Figure 3",
+  `Figure 2` = "Leading-Edge Proteins, Figure 2 Rows"
 )
 drawn <- map2(pages, figure, \(s, f) {
   leading_edge_panel(s, data, WIDTH_MM,

@@ -28,7 +28,7 @@ strips <- proteins |>
   ) |>
   left_join(pi0, by = "contrast") |>
   mutate(strip = sprintf(
-    "%s: %d up, %d down at p ≤ %s; %d at FDR ≤ %s; π0 %.2f",
+    "%s: %d up, %d down at p ≤ %s\n%d at FDR ≤ %s; π0 %.2f",
     CONTRAST_SHORT[contrast], up, down, ALPHA, fdr, ALPHA, pi0
   ))
 n_tested <- n_distinct(proteins$feature)
@@ -47,24 +47,24 @@ plot <- ggplot(proteins, aes(logFC, -log10(P.Value))) +
   ) +
   ggrepel::geom_text_repel(
     aes(label = gene), filter(proteins, adj.P.Val <= ALPHA),
-    size = TEXT_MM, fontface = "italic", segment.size = 0.2, min.segment.length = 0,
+    size = text_mm("dense"), fontface = "italic", segment.size = 0.2, min.segment.length = 0,
     max.overlaps = Inf, seed = SEED
   ) +
   ggh4x::facet_wrap2(~contrast,
     nrow = 1, labeller = as_labeller(deframe(select(strips, contrast, strip))),
-    strip = contrast_strips(COMPARISON_CONTRASTS)
+    strip = block_strips(strong(CONTRAST_SHORT[COMPARISON_CONTRASTS]))
   ) +
   scale_colour_manual(values = TIER_COLOURS, breaks = names(TIER_COLOURS), name = NULL) +
   scale_fill_manual(values = TIER_COLOURS, guide = "none") +
   guides(colour = guide_legend(nrow = 1, override.aes = list(size = 1.5))) +
   labs(
-    x = "log2 fold change", y = "-log10 p", title = "Volcano plots",
+    x = "log2 fold change", y = "-log10 p", title = "Volcano Plots",
     subtitle = sprintf(
       "Full proteome; dashed: p = %s, which %s of the %s proteins would pass by chance",
       ALPHA, round(ALPHA * n_tested), format(n_tested, big.mark = ",")
     )
   ) +
   theme_figure() +
-  theme(strip.text = element_text(size = 5.5))
+  theme(strip.text = element_text(size = pt("dense")))
 
 list(plot = plot)

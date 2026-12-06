@@ -20,6 +20,10 @@ plot <- ggplot() +
     subtitle = str_glue("{nrow(targets)} mice, {str_flatten(unique(groups$mice), ', ')} per group")
   ) +
   theme_figure() +
-  theme(axis.text = element_blank(), axis.title = element_blank(), panel.grid = element_blank())
+  theme(
+    axis.text = element_blank(), axis.title = element_blank(), panel.grid = element_blank(),
+    panel.border = element_blank(),
+    axis.ticks = element_blank()
+  )
 
 list(plot = plot)

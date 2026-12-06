@@ -10,9 +10,6 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
 fit <- readRDS(inputs[["fit"]])
 BLOCKS <- c(complex = "CORUM", MitoCarta = "MitoCarta")
-TONES <- c(SEX_TRAIT_TONES, set_names(names(BLOCKS), BLOCKS))
-SHADES <- scales::alpha(c(complex = "grey94", MitoCarta = "grey90"), 0.5)
-ROW_MM <- 7
 
 in_scope <- \(x) filter(x, level == "complex" | collection == "MitoCarta")
 contrasts <- in_scope(fit$score_contrasts)
@@ -23,9 +20,13 @@ shown <- contrasts |>
   arrange(match(key, names(BLOCKS)), r_equiv)
 rows <- transmute(shown,
   block = factor(BLOCKS[key], BLOCKS), term = feature,
-  label = sprintf("%s (%d)", set_label(str_remove(feature, "_\\d+$"), 40), members),
-  shade = unname(SHADES[key])
-)
+  label = sprintf("%s (%d)", short_name(str_remove(feature, "_\\d+$")), members),
+  shade = row_shade(block)
+) |>
+  # Complexes that share a name and size keep their CORUM ID.
+  mutate(label = if_else(
+    label %in% label[duplicated(label)], paste0(label, ", ID ", str_extract(term, "\\d+$")), label
+  ))
 
 cells <- bind_rows(
   contrasts |>
@@ -37,32 +38,36 @@ cells <- bind_rows(
   in_scope(fit$score_associations) |>
     transmute(
       feature,
-      section = names(SEX_TRAIT_TONES)[match(sex, SEX_NAMES)], column = TRAIT_SHORT[phenotype],
+      section = TRAIT_BLOCKS[sex], column = TRAIT_SHORT[phenotype],
       r_equiv, P.Value, adj.P.Val
     )
 ) |>
   mutate(
-    section = factor(section, c("Contrast", names(SEX_TRAIT_TONES))),
+    section = factor(section, COLUMN_BLOCKS),
     column = factor(column, c(CONTRAST_SHORT, TRAIT_SHORT))
   ) |>
   inner_join(select(rows, feature = term, block, label), by = "feature") |>
   arrange(match(feature, rows$term), section, column) |>
   mutate(column_block = as.character(section), id = paste(section, column))
-grid <- pathway_grid(
-  transmute(cells,
-    term = feature, column = id, value = r_equiv, p = P.Value, sig = adj.P.Val <= ALPHA
-  ),
-  rows, distinct(cells, label = as.character(column), column = id, column_block),
-  subtitle = sprintf(
+columns <- distinct(cells, key = id, label = as.character(column), column_block) |>
+  mutate(column_block = factor(column_block, COLUMN_BLOCKS), column = factor(key, key))
+grid <- dot_grid(
+  cells |>
+    left_join(select(rows, feature = term, shade), by = "feature") |>
+    transmute(
+      column = factor(id, columns$key), column_block = factor(column_block, COLUMN_BLOCKS),
+      row = factor(label, rev(rows$label)), block, shade, value = r_equiv, p = P.Value,
+      sig = adj.P.Val <= ALPHA
+    ),
+  columns, "Complexes and MitoCarta Pathways",
+  sprintf(
     paste(
       "Singscore p ≤ %s in a contrast, one per overlapping group; (n): measured members;",
       "area: p; ring: FDR ≤ 0.05"
     ),
     ALPHA
   ),
-  tones = TONES,
-  fill_name = "r-equivalent", fill_limit = 1, fill_breaks = c(-1, 0, 1), size_name = "p",
-  column_mm = 8.5, row_mm = ROW_MM
+  "r-equivalent", 1, "p"
 )
 
 list(
@@ -72,6 +77,5 @@ list(
     transmute(
       block = as.character(block), set = feature, label, members, column_block,
       column = as.character(column), r_equiv, p = P.Value, fdr = adj.P.Val
-    ),
-  height_mm = grid_body_mm(rows, row_mm = ROW_MM) + 45
+    )
 )
