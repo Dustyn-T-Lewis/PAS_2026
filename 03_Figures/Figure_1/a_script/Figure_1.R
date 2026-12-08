@@ -1,8 +1,9 @@
 # Figure 1, the pathways PAS shifts (A) and the pathways that track each trait (B): two dot grids
 # with their row names on the left, count bars under each on one scale, and the keys stacked in
 # the space left of the bars, under the names; its legend (03_Figures/figure_legends.txt). Then
-# Supplementary Figures 1 and 2, and Supplementary Table 1 with their panels' tables, every
-# protein in the three comparison contrasts and every contrast fgsea behind them.
+# Supplementary Figures 1 to 3, and Supplementary Table 1 with their panels' tables and the full
+# results behind them: every protein in the three comparison contrasts, every contrast fgsea,
+# every trait fgsea and the protein-trait associations at FDR <= FDR_LOOSE.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
@@ -15,17 +16,14 @@ grids <- letter_titles(list(a = a$grid, b = b$grid))
 no_key <- theme(legend.position = "none")
 # The bars' axis titles keep to their axes, not to the grids' row names above them.
 bars <- \(panel) free(panel$bars + no_key, type = "label", side = "l")
-size_key <- guide_legend(nrow = 2, override.aes = list(fill = "grey65"))
-keys_a <- key_rows(
-  a$grid + guides(fill = "none", shape = "none", size = size_key),
-  a$grid + guides(size = "none", fill = "none"),
-  a$grid + guides(
-    size = "none", shape = "none",
-    fill = guide_colourbar(title = "NES", barwidth = unit(14, "mm"))
-  )
+upright <- theme(
+  legend.direction = "vertical", legend.title.position = "top", legend.box = "horizontal"
 )
-keys_b <- key_rows(b$bars + guides(fill = guide_legend(ncol = 2)), title = "top")
-clear <- theme(plot.background = element_blank())
+keys_a <- keys_of(a$grid + upright + guides(
+  shape = "none", size = guide_legend(ncol = 1, override.aes = list(fill = "grey65")),
+  fill = guide_colourbar(title = "NES", barheight = unit(14, "mm"))
+))
+keys_b <- keys_of(b$bars + upright + guides(fill = guide_legend(ncol = 2)))
 columns <- \(grid) nrow(distinct(grid$data, column))
 grid_and_bars <- wrap_plots(
   G = grids$a + no_key, H = grids$b + no_key, A = bars(a), B = bars(b),
@@ -34,8 +32,8 @@ grid_and_bars <- wrap_plots(
 )
 # The keys go under each grid's row names, left of its bars, as fractions of the whole figure.
 figure <- wrap_elements(full = grid_and_bars) +
-  inset_element(keys_a & clear, left = 0.01, bottom = 0.03, right = 0.22, top = 0.2) +
-  inset_element(keys_b & clear, left = 0.41, bottom = 0.03, right = 0.59, top = 0.2)
+  inset_element(keys_a, left = 0.03, bottom = 0.03, right = 0.22, top = 0.2) +
+  inset_element(keys_b, left = 0.41, bottom = 0.03, right = 0.59, top = 0.2)
 save_figure(figure, "Figure_1", 200, 215)
 figure_legend("Figure_1", values = list(
   alpha = ALPHA, mice = nrow(fit$targets), fibre_df = enr$fibre_df,
@@ -44,7 +42,13 @@ figure_legend("Figure_1", values = list(
 write_figure_table(c(list(Figure_1 = panels), run_supplements("Figure_1")),
   full = list(
     protein_contrasts = filter(fit$protein_contrasts, contrast %in% COMPARISON_CONTRASTS),
-    contrast_fgsea = enr$results
+    contrast_fgsea = enr$results, association_fgsea = enr$association_fgsea,
+    protein_associations = fit$protein_associations |>
+      filter(adj.P.Val <= FDR_LOOSE) |>
+      select(
+        universe, phenotype, sex, feature, gene, estimate, ci_low, ci_high, t, df, P.Value,
+        adj.P.Val, r, r_veh, r_pas
+      )
   ),
   holds = c(
     protein_contrasts = paste(
@@ -52,6 +56,16 @@ write_figure_table(c(list(Figure_1 = panels), run_supplements("Figure_1")),
     ),
     contrast_fgsea = paste(
       "Every fgsea set in every contrast, full proteome and MitoCarta (03_Enrichment)."
+    ),
+    association_fgsea = paste(
+      "Every fgsea set at every trait within each sex, full proteome and MitoCarta (03_Enrichment)."
+    ),
+    protein_associations = sprintf(
+      paste(
+        "Protein associations with each trait within each sex at FDR ≤ %.2f (01_Fit; the protein",
+        "regressed on the z-scored trait with the group means and sv1 fitted)."
+      ),
+      FDR_LOOSE
     )
   )
 )

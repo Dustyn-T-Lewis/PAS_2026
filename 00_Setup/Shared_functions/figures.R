@@ -125,25 +125,11 @@ theme_key <- function() {
     legend.key.spacing.x = unit(1.5, "mm")
   )
 }
-# Keys of a composite as full-width rows under it, for figures with more keys than one row holds:
-# each argument is one row, a plot or a list of plots whose keys sit side by side, titled to their
-# left or, with title = "top", above them. The panels themselves then drop their keys.
-key_rows <- function(..., title = "left") {
-  key_of <- function(plot) {
-    g <- ggplotGrob(plot + theme_key() + theme(legend.title.position = title))
-    g$grobs[[which(g$layout$name == "guide-box-bottom")]]
-  }
-  width_mm <- \(grob) mm_of(\() grid::convertWidth(sum(grob$widths), "mm", valueOnly = TRUE))
-  rows <- map(list(...), \(row) {
-    if (inherits(row, "ggplot")) row <- list(row)
-    keys <- map(row, key_of)
-    wrap_plots(map(keys, \(k) wrap_elements(full = k)),
-      nrow = 1, widths = map_dbl(keys, width_mm) + 6
-    )
-  })
-  wrap_plots(rows, ncol = 1)
+# A plot's keys alone, as drawn at position, to be placed by hand in a composite.
+keys_of <- function(plot, position = "right") {
+  grob <- ggplotGrob(plot + theme(legend.position = position))
+  wrap_elements(full = grob$grobs[[which(grob$layout$name == paste0("guide-box-", position))]])
 }
-# f() run on a null device, so grid can convert units to mm.
 mm_of <- function(f) {
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off())
@@ -402,7 +388,7 @@ grid_columns <- function(keys, block) {
 # boxes the column or columns that chose each row block; with a row column it boxes each run of
 # neighbouring rows in the column that chose them. strip replaces the default strips, one colour
 # per block. Row labels are markdown; row_labels = FALSE leaves them and the row strips to a
-# side_grid() on the left.
+# plot beside it.
 dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, size_name,
                      chosen = NULL, sig_label = SIG_LABEL, strip = NULL, row_labels = TRUE) {
   cells <- mutate(cells, size = pmin(-log10(p), 4))
@@ -482,66 +468,27 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
     )
 }
 
-# The two PAS columns left of a dot grid, in its row blocks, carrying its row labels and row
-# strips: each row's fibre r (03_Enrichment's fibre_r, the within-group r of its leading-edge mean
-# with the contractile fibre score) as a tile shaded by |r|, and, where rows has fdr_bc, the larger
-# of its fgsea FDRs under models B and C (05_Sensitivity) as a dot sized and ringed as the grid's.
-# rows holds row, block, shade, fibre_r and optionally fdr_bc; row_labels = FALSE leaves the labels
-# and row strips to the grid beside it.
+# One column beside a dot grid, in its row blocks: each row's fibre r (03_Enrichment's fibre_r, the
+# within-group r of its leading-edge mean with the contractile fibre score), printed on a tile
+# shaded by |r|. rows holds row, block and fibre_r.
 fibre_label <- \(r) minus_sign(str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1."))
-side_grid <- function(rows, size_name = "FDR", row_labels = TRUE) {
-  has_models <- has_name(rows, "fdr_bc")
-  blocks <- c("Fibre r", if (has_models) "FDR B/C")
-  row_blocks <- levels(droplevels(factor(rows$block)))
-  cells <- cross_join(rows, tibble(column_block = factor(blocks, blocks))) |>
-    mutate(column = column_block)
-  fibre <- filter(cells, column_block == "Fibre r")
-  models <- if (has_models) {
-    filter(cells, column_block == "FDR B/C") |>
-      mutate(size = pmin(-log10(fdr_bc), 4))
-  }
-  model_layers <- if (has_models) {
-    list(
-      geom_tile(aes(fill = I(shade)), data = models, width = 1, height = 0.88),
-      geom_point(aes(size = size),
-        data = models, shape = 21, fill = "grey70", colour = "grey55", stroke = 0.2
-      ),
-      geom_point(aes(size = size),
-        data = filter(models, fdr_bc <= ALPHA), shape = 21, fill = NA, colour = "black",
-        stroke = 0.55
-      )
-    )
-  }
-  ggplot(cells, aes(column, row)) +
-    model_layers +
-    geom_tile(aes(fill = abs(fibre_r)), data = fibre, width = 1, height = 0.88) +
+fibre_column <- function(rows, header = "Fibre r") {
+  ggplot(mutate(rows, header = header), aes(header, row)) +
+    geom_tile(aes(fill = abs(fibre_r)), width = 1, height = 0.88) +
     geom_text(
       aes(label = fibre_label(fibre_r), colour = I(if_else(abs(fibre_r) > 0.6, "white", "grey10"))),
-      data = fibre, size = text_mm("dense")
+      size = text_mm("dense")
     ) +
-    ggh4x::facet_grid2(block ~ column_block,
-      scales = "free", space = "free", switch = "y",
-      strip = block_strips(strong(blocks), if (row_labels) strong(row_blocks))
+    ggh4x::facet_grid2(block ~ header,
+      scales = "free", space = "free", strip = block_strips(strong(header))
     ) +
-    scale_fill_gradient(
-      low = "grey97", high = "grey25", limits = c(0, 1), breaks = c(0, 0.5, 1),
-      name = "Absolute fibre r"
-    ) +
-    size_scale(size_name) +
-    guides(size = "none") +
+    scale_fill_gradient(low = "grey97", high = "grey25", limits = c(0, 1), guide = "none") +
     labs(x = NULL, y = NULL) +
     theme_figure() +
     theme(
-      panel.grid = element_blank(), strip.placement = "outside",
-      axis.text.x = element_blank(), axis.ticks = element_blank(),
-      axis.text.y = if (row_labels) {
-        ggtext::element_markdown(size = pt("dense"), colour = "grey10")
-      } else {
-        element_blank()
-      },
-      strip.text.y.left = if (!row_labels) element_blank(),
-      panel.spacing = unit(0.8, "mm"), legend.position = "right",
-      plot.margin = margin(1.5, 0, 0, 1.5)
+      panel.grid = element_blank(), strip.placement = "outside", strip.text.y = element_blank(),
+      axis.text = element_blank(), axis.ticks = element_blank(),
+      panel.spacing = unit(0.8, "mm"), plot.margin = margin(1.5, 0, 0, 1.5)
     )
 }
 
@@ -594,38 +541,6 @@ set_count_bars <- function(counts, columns, y_lab, ..., nrow = NULL, ncol = NULL
       panel.spacing = unit(0.8, "mm"), axis.ticks.x = element_blank(), axis.text.x = x_text,
       axis.title.y = ggtext::element_markdown(size = pt("dense"), lineheight = 1.1)
     )
-}
-
-# Bars beside a dot grid, in its row blocks, HRvLR's share_bars(): each row's share (0 to 1)
-# filled in colour inside a grey outline to 100%, with label beyond the outline, under header in
-# a strip like the side grid's.
-share_bars <- function(d, header) {
-  ggplot(mutate(d, header = header), aes(share, row)) +
-    geom_col(aes(x = 1), fill = NA, colour = "grey60", linewidth = 0.25, width = 0.62) +
-    geom_col(aes(fill = I(colour)), width = 0.62) +
-    geom_text(aes(x = 1.04, label = label), hjust = 0, size = text_mm("dense"), colour = "grey15") +
-    ggh4x::facet_grid2(block ~ header,
-      scales = "free_y", space = "free_y", strip = block_strips(strong(header))
-    ) +
-    scale_x_continuous(
-      limits = c(0, 1.9), breaks = c(0, 0.5, 1), labels = c("0", "50", "100"), expand = c(0, 0)
-    ) +
-    labs(x = NULL, y = NULL) +
-    theme_figure() +
-    theme(
-      axis.text.y = element_blank(), axis.ticks.y = element_blank(),
-      strip.text.y = element_blank(), strip.placement = "outside", panel.grid = element_blank(),
-      panel.spacing = unit(0.8, "mm"), plot.margin = margin(1.5, 2, 0, 0)
-    )
-}
-# The leading-edge share of the test that chose each row, labelled count over set size. rows needs
-# row, block, leading_edge (genes joined by ";") and size.
-edge_bars <- function(rows) {
-  mutate(rows,
-    n = lengths(str_split(leading_edge, ";")), share = n / size,
-    colour = light(strong(block), 0.35), label = sprintf("%d/%d", n, size)
-  ) |>
-    share_bars("Leading edge")
 }
 
 # The columns the contrast and trait grids share, for the sets in terms: the fgsea result in each
@@ -717,11 +632,11 @@ contrast_rows <- function(enr, sens, per_direction = 5, mitocarta = 6) {
 # ones bold_confirmed() prints in bold.
 confirmed_rows <- \(rows) filter(rows, score_p <= ALPHA)
 
-# Figure 2's rows (and, with skip empty, Supplementary Figure 3's): the sets each trait shows
-# within each sex (fgsea on the association t, FDR <= 0.05, one per group of overlapping sets),
-# per trait the first per_sex a sex shows, female then male, by FDR then p; sets in skip and sets
+# Figure 1 panel B's rows (and, with skip empty, Supplementary Figure 3's): the sets each trait
+# shows within each sex (fgsea on the association t, FDR <= 0.05, kept by collapsePathways), per
+# trait the first per_sex a sex shows, female then male, by FDR then p; sets in skip and sets
 # listed earlier are passed over. Each row carries the test that chose it (with its leading edge
-# and set size) and its fibre r there; models B and C were not fitted for traits.
+# and set size), the mouse-level p of its singscore there and its fibre r.
 trait_rows <- function(enr, per_sex, skip = character()) {
   assoc <- enr$association_fgsea |>
     mutate(trait = factor(TRAIT_SHORT[phenotype], TRAIT_SHORT))
@@ -749,7 +664,7 @@ trait_rows <- function(enr, per_sex, skip = character()) {
   mutate(rows, row = factor(row, rev(row)))
 }
 
-# The contrast and trait grid of Figures 1 and 2 and Supplementary Figure 3 for rows: every row
+# The contrast and trait grid of Figure 1 and Supplementary Figure 3 for rows: every row
 # in every column of the column blocks asked for, its NES and FDR, ringed at FDR <= 0.05 and boxed
 # in the column that chose it.
 contrast_trait_grid <- function(enr, rows, title, subtitle, blocks = COLUMN_BLOCKS, ...) {
@@ -1036,7 +951,7 @@ leading_edge_panel <- function(sets, data, width_mm, title, subtitle = NULL, col
 # a supplement's prefixed S<m>_.
 FIGURE_OF <- c(
   Supplementary_Figure_1 = "Figure_1", Supplementary_Figure_2 = "Figure_1",
-  Supplementary_Figure_3 = "Figure_2", Supplementary_Figure_4 = "Figure_3"
+  Supplementary_Figure_3 = "Figure_1", Supplementary_Figure_4 = "Figure_2"
 )
 path_of <- \(...) do.call(file.path, as.list(c(...)))
 figure_paths <- function(name) {

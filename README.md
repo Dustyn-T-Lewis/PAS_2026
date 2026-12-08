@@ -9,7 +9,7 @@ Gastrocnemius proteomics of pipecolic acid plus succinate (PAS) against vehicle 
 | [`00_Setup`](00_Setup/README.md) | input data, reference files, shared R helpers, package versions |
 | [`01_Processing`](01_Processing/README.md) | precursors to protein values, the design, gene sets, set scores, co-abundance modules |
 | [`02_Statistics`](02_Statistics/README.md) | every model and test, run once on all 20 mice |
-| [`03_Figures`](03_Figures/README.md) | Figures 1 to 3, each with its supplementary figures (1 to 4 in all) and its supplementary table |
+| [`03_Figures`](03_Figures/README.md) | Figures 1 and 2, each with its supplementary figures (1 to 4 in all) and its supplementary table |
 | [`04_Exploratory`](04_Exploratory/README.md) | protein complexes and co-abundance modules; exploratory, not in the manuscript |
 | [`Manuscript`](Manuscript/README.md) | copies of the figures, tables and legends the paper uses, written on every run |
 

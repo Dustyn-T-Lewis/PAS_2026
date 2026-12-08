@@ -1,9 +1,9 @@
-# Supplementary Figure 4: the proteins behind the Figure 1 rows that Figure 3 does not draw and
-# behind every Figure 2 row, one leading-edge heatmap slice per row at the contrast or trait that
-# chose it, at most twelve slices to an A4 page, a figure's rows never sharing a page. Pages of
-# Figure 2 rows carry a top bar for each trait on the page. The composite reads which figure each
-# page shows; Figure_3.R reads the proteins drawn and every leading-edge protein for Supplementary
-# Table 3, so the panel writes no sheet of its own.
+# Supplementary Figure 4: the proteins behind the Figure 1 panel A rows that Figure 2 does not draw
+# and behind every panel B row, one leading-edge heatmap slice per row at the contrast or trait
+# that chose it, at most twelve slices to an A4 page, a panel's rows never sharing a page. Pages of
+# panel B rows carry a top bar for each trait on the page. The composite reads which panel each
+# page shows; Figure_2.R reads the proteins drawn and every leading-edge protein for Supplementary
+# Table 2, so the panel writes no sheet of its own.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
@@ -20,18 +20,19 @@ WIDTH_MM <- 178
 COLUMN_MM <- 5.6
 ROW_MM <- 2.1
 
-figure_1 <- contrast_rows(enr, readRDS(inputs[["sensitivity"]]))
-in_figure_3 <- confirmed_rows(figure_1)$term
-figure_2 <- trait_rows(enr, 2, skip = figure_1$term)
+# Panel B's rows, as B_trait_pathways.R picks them.
+ROWS_PER_SEX <- 3
+panel_a <- contrast_rows(enr, readRDS(inputs[["sensitivity"]]))
+panel_b <- trait_rows(enr, ROWS_PER_SEX, skip = panel_a$term)
 data <- heatmap_data(
   readRDS(inputs[["fit"]]), readRDS(inputs[["composition"]])$pellet,
   readRDS(inputs[["proteins"]])$proteins$other$n.observations, enr$protein_fibre_r
 )
-# The left strip: Figure 1's block, or for Figure 2 the sex that chose the row.
+# The left strip: panel A's block, or for panel B the sex that chose the row.
 sets <- list(
-  `Figure 1` = filter(figure_1, !term %in% in_figure_3),
-  `Figure 2` = mutate(figure_2,
-    block = names(SEX_NAMES)[match(sex, SEX_NAMES)], tone = strong(block)
+  `Figure 1A` = filter(panel_a, !term %in% confirmed_rows(panel_a)$term),
+  `Figure 1B` = mutate(panel_b,
+    block = str_to_title(sex), tone = strong(block)
   )
 )
 pages <- sets |>
@@ -42,17 +43,17 @@ pages <- sets |>
   list_flatten()
 figure <- str_remove(names(pages), "_\\d+$")
 titles <- c(
-  `Figure 1` = "Leading-Edge Proteins, Figure 1 Rows Not in Figure 3",
-  `Figure 2` = "Leading-Edge Proteins, Figure 2 Rows"
+  `Figure 1A` = "Leading-Edge Proteins, Figure 1A Rows Not in Figure 2",
+  `Figure 1B` = "Leading-Edge Proteins, Figure 1B Rows"
 )
 drawn <- map2(pages, figure, \(s, f) {
   leading_edge_panel(s, data, WIDTH_MM,
     row_mm = ROW_MM, column_mm = COLUMN_MM,
-    traits = if (f == "Figure 2") intersect(names(TRAIT_SHORT), s$phenotype) else character(),
+    traits = if (f == "Figure 1B") intersect(names(TRAIT_SHORT), s$phenotype) else character(),
     title = titles[[f]],
     subtitle = sprintf(
       "Up to %d proteins per row, at the %s that chose it", LE_MAX_PROTEINS,
-      if (f == "Figure 1") "contrast" else "trait"
+      if (f == "Figure 1A") "contrast" else "trait"
     )
   )
 })
@@ -65,7 +66,7 @@ list(
     transmute(leading_edge_proteins(s, data$stats), figure = f, term, feature)
   }) |>
     list_rbind(),
-  leading_edges = imap(c(list(`Figure 1` = figure_1), sets["Figure 2"]), \(s, f) {
+  leading_edges = imap(c(list(`Figure 1A` = panel_a), sets["Figure 1B"]), \(s, f) {
     leading_edge_proteins(s, data$stats, n = Inf) |>
       left_join(select(s, term, block), by = "term") |>
       transmute(

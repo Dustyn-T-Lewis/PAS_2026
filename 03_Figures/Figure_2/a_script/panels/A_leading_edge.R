@@ -1,7 +1,7 @@
-# Figure 3: the proteins behind the Figure 1 panel A rows confirmed at the mouse level (singscore
+# Figure 2: the proteins behind the Figure 1 panel A rows confirmed at the mouse level (singscore
 # p <= 0.05 at the contrast that chose the row), one leading-edge heatmap slice per row at that
-# contrast, in two columns of slices. Figure_3.R flags
-# the proteins drawn in Supplementary Table 3, so the panel writes no sheet of its own.
+# contrast, in two columns of slices. Figure_2.R flags the proteins drawn in Supplementary Table 2,
+# so the panel writes no sheet of its own.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
@@ -30,7 +30,7 @@ panel <- leading_edge_panel(sets, data, WIDTH_MM,
 list(
   plot = panel$plot,
   rows = nrow(sets),
-  drawn = transmute(leading_edge_proteins(sets, data$stats), figure = "Figure 1", term, feature),
+  drawn = transmute(leading_edge_proteins(sets, data$stats), figure = "Figure 1A", term, feature),
   width_mm = WIDTH_MM,
   height_mm = panel$height_mm
 )

@@ -32,11 +32,7 @@ grid <- dot_grid(
   sprintf("Columns: model within contrast; ring: %s in that model", SIG_LABEL), "NES", 3, "FDR"
 ) +
   theme(axis.text.x = element_text(angle = 0, hjust = 0.5))
-plot <- wrap_plots(
-  grid, # Each cell prints its r, so the column needs no key.
-  side_grid(select(rows, -fdr_bc), row_labels = FALSE) + theme(legend.position = "none"),
-  widths = c(nrow(columns), 1.6)
-)
+plot <- wrap_plots(grid, fibre_column(rows), widths = c(nrow(columns), 1.6))
 
 list(
   plot = plot,
