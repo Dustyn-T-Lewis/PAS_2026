@@ -6,7 +6,7 @@
 
 ### *Animals, treatment and tissue*
 
-Proteomics was run on gastrocnemius from 20 mice with a ligated femoral artery, five per sex and treatment, given pipecolic acid plus succinate (PAS) or vehicle (VEH) as described in the parent study (Burke et al. 2026). One mitochondria-enriched pellet was prepared from each muscle. [Pellet preparation, protein digestion and clean-up: protocol to be supplied.] Fibre cross-sectional area (CSA), capillary density, satellite cells per fibre and three respiratory conductances (soleus with pyruvate, plantaris with pyruvate, soleus with octanoylcarnitine) were measured in the same mice by the parent study and enter this analysis only as traits against which the proteome is tested.
+Proteomics was run on gastrocnemius from 20 mice with a ligated femoral artery, five per sex and treatment, given pipecolic acid plus succinate (PAS) or vehicle (VEH). PAS was previously reported to attenuate immobilisation atrophy in adult female mice (Burke et al. 2026). [Ligation model, dosing and timeline: protocol to be supplied.] One mitochondria-enriched pellet was prepared from each muscle. [Pellet preparation, protein digestion and clean-up: protocol to be supplied.] Fibre cross-sectional area (CSA), capillary density, satellite cells per fibre and three respiratory conductances (soleus with pyruvate, plantaris with pyruvate, soleus with octanoylcarnitine) were measured in the same mice [methods reported elsewhere] and enter this analysis only as traits against which the proteome is tested.
 
 ### *Mass spectrometry and database search*
 
@@ -14,7 +14,7 @@ Proteomics was run on gastrocnemius from 20 mice with a ligated femoral artery, 
 
 ### *Precursor filtering and protein quantification*
 
-Precursors were read with limpa at q ≤ 0.01 for the precursor, library precursor and library protein-group q-values. Precursors missing in every run, contaminant-only groups, peptides shared between protein groups, compound protein groups, and keratin, immunoglobulin and haemoglobin groups were removed in that order. Protein abundances were estimated from the remaining precursors with limpa's detection-probability curve (dpcQuant, slope 0.7), which models missing values instead of imputing them and returns a standard error for each protein in each mouse. Proteins detected in fewer than five mice were dropped.
+Precursors were read with limpa (Li et al. 2025) at q ≤ 0.01 for the precursor, library precursor and library protein-group q-values. Precursors missing in every run, contaminant-only groups, peptides shared between protein groups, compound protein groups, and keratin, immunoglobulin and haemoglobin groups were removed in that order. Protein abundances were estimated from the remaining precursors with limpa's detection-probability curve (dpcQuant, slope 0.7), which models missing values instead of imputing them and returns a standard error for each protein in each mouse. Proteins detected in fewer than five mice were dropped.
 
 Two universes were analysed: the full proteome, and the proteins in MitoCarta 3.0 (Rath et al. 2021), matched on gene symbol or UniProt accession. For each universe, no normalisation, median centring, quantile and cyclic loess normalisation were scored on within-group spread before any contrast was examined. Only the first two keep limpa's standard errors valid, and the one with the lower pooled median absolute deviation was used: no normalisation for the full proteome and median centring for MitoCarta.
 
@@ -40,7 +40,7 @@ Each protein was regressed on each z-scored trait within one sex, with the group
 
 ### *Multivariate structure and exploratory analyses*
 
-Principal component analysis and PERMANOVA (vegan, Euclidean distance, 999 permutations) described the full proteome. CORUM complex scores and co-abundance modules (WGCNA) were examined as exploratory analyses and are not reported as findings. Package versions are listed in `00_Setup/package_versions.csv`; the seed was 20260910 for every stochastic step.
+Principal component analysis and PERMANOVA (vegan, Euclidean distance, 999 permutations) described the full proteome. CORUM complex scores and co-abundance modules (WGCNA; Langfelder and Horvath 2008) were examined as exploratory analyses and are not reported as findings. Package versions are listed in `00_Setup/package_versions.csv`; the seed was 20260910 for every stochastic step.
 
 ## RESULTS
 
@@ -106,17 +106,19 @@ WGCNA gave 15 modules of 34 to 285 proteins. No module eigengene reached p ≤ 0
 
 ## DISCUSSION
 
-PAS left the bulk gastrocnemius proteome largely unchanged, and the changes it did produce differed by sex. Treatment explained 4% of proteome variance against 39% for sex. Three proteins passed multiple-testing correction, all in females, and the female and male fold changes were uncorrelated across the proteome. The parent study reported that these metabolites protect muscle in adult female mice (Burke et al. 2026), and the proteome agrees on where the response is.
+PAS left the bulk gastrocnemius proteome largely unchanged, and the changes it did produce differed by sex. Treatment explained 4% of proteome variance against 39% for sex. Three proteins passed multiple-testing correction, all in females, and the female and male fold changes were uncorrelated across the proteome. PAS was first reported to attenuate immobilisation atrophy in adult female mice (Burke et al. 2026). In this ischaemia model the proteome also responds most clearly in females.
 
-The firmest finding is lower Cops3, Cops8 and Dusp3 in PAS females. It passed FDR ≤ 0.05, held under all nine analytical variants, and Dusp3 was detected in every mouse. Cops3 and Cops8 are subunits of the COP9 signalosome, which removes NEDD8 from cullins and so regulates cullin-RING ubiquitin ligases [ref]. The proteins around them in the FDR ≤ 0.10 list and in the leading edges point the same way: Cand2 and Cand1, which bind deneddylated cullins, Cul5 itself, proteasome subunits and ubiquitin-conjugating enzymes were all lower. At the pathway level, proteasome-dependent catabolism was the strongest female signal, survived adjustment for pellet composition and was confirmed by the mouse-level singscore test. We read this as lower abundance of the cullin-RING and proteasome machinery in the pellets of PAS females. Cullin-RING ligases include the muscle atrophy ligases, so the direction fits protection from atrophy, but abundance of a regulator in a mitochondria-enriched pellet is not flux through the pathway. Immunoblots of these proteins and of neddylated cullins in whole-muscle lysate would test it.
+The firmest finding is lower Cops3, Cops8 and Dusp3 in PAS females. It passed FDR ≤ 0.05, held under all nine analytical variants, and Dusp3 was detected in every mouse. Cops3 and Cops8 are subunits of the COP9 signalosome, which removes NEDD8 from cullins and so regulates cullin-RING ubiquitin ligases (Lyapina et al. 2001). The proteins around them in the FDR ≤ 0.10 list and in the leading edges point the same way: Cand1, which binds cullins that carry no NEDD8 (Liu et al. 2002), its paralogue Cand2, Cul5 itself, proteasome subunits and ubiquitin-conjugating enzymes were all lower. At the pathway level, proteasome-dependent catabolism was the strongest female signal, survived adjustment for pellet composition and was confirmed by the mouse-level singscore test. We read this as lower abundance of the cullin-RING and proteasome machinery in the pellets of PAS females. The atrophy-induced F-box protein atrogin-1 works within a cullin-RING (SCF) ligase (Gomes et al. 2001), so the direction fits protection from atrophy, but abundance of a regulator in a mitochondria-enriched pellet is not flux through the pathway. Immunoblots of these proteins and of neddylated cullins in whole-muscle lysate would test it.
 
-Dusp3 and the kinases beside it form a second, weaker female theme. Dusp3 dephosphorylates ERK and JNK [ref]; Mapk12 (p38γ), Prkar1a, Ppp2r5e, Sik3 and Appl1 were lower at FDR ≤ 0.10 or by Π. This is a list of signalling proteins moving together at nominal thresholds, several detected in fewer PAS than VEH females. It nominates the MAPK axis for phospho-specific measurement and supports no claim about pathway activity.
+Dusp3 and the kinases beside it form a second, weaker female theme. Dusp3 (VHR) dephosphorylates ERK1 and ERK2 (Todd et al. 1999); Mapk12 (p38γ), Prkar1a, Ppp2r5e, Sik3 and Appl1 were lower at FDR ≤ 0.10 or by Π. This is a list of signalling proteins moving together at nominal thresholds, several detected in fewer PAS than VEH females. It nominates the MAPK axis for phospho-specific measurement and supports no claim about pathway activity.
 
 In males nothing passed FDR ≤ 0.05 at the protein level, and the result should be read as nominal. The pattern is nonetheless coherent: lower myosin-binding, thin-filament and neurofilament proteins, lower Cd36, Cd34 and Slc2a4, and higher endoplasmic reticulum proteins. Two cautions apply. The contractile muscle fibre score fell in PAS males (p = 0.023), so part of the cytoskeleton signal may reflect how much myofibrillar material each pellet carried and not a change in the muscle. And the singscore test confirmed none of the 98 male pathway calls at FDR ≤ 0.05, which marks them as gene-permutation results on correlated proteins. The sets that held under composition models B and C (cytoskeleton, actin filament and plasma membrane organisation, cell adhesion, endoplasmic reticulum organisation) are the ones worth following, with whole-lysate measurement and fibre typing as the tests.
 
 The endoplasmic reticulum signal deserves separate mention because it is the one theme shared by the sexes. ER compartment proteins rose with PAS in both (FDR < 10⁻⁵ in each), the sarcoplasmic reticulum membrane score rose in females, and four of the ten proteins nominally changed in the same direction in both sexes are ER or SR membrane proteins (Atp2a1, Rtn4, Lnpk, Hhatl). The evidence is nominal at the protein level and consistent across independent views of the data. A shared effect on ER and SR membrane content is the hypothesis; SERCA and reticulon immunoblots in both sexes would test it.
 
-The interaction contrast, which asks directly whether the response differs by sex, returned no protein at FDR ≤ 0.10. Its contractile-protein signal was large but tracked pellet composition (fibre r = 0.94) and rested partly on proteins not detected in PAS males. Its antioxidant signal did not: detoxification of reactive oxygen species and MitoCarta ROS and glutathione metabolism were higher in females relative to males, were independent of the contractile score and held under both composition models. The individual changes in peroxiredoxins, Sod1, Gpx1 and Txnrd2 are small. A modest, female-specific rise in mitochondrial antioxidant proteins is a reasonable reading, and it bears on the pathway succinate feeds.
+The interaction contrast, which asks directly whether the response differs by sex, returned no protein at FDR ≤ 0.10. Its contractile-protein signal was large but tracked pellet composition (fibre r = 0.94) and rested partly on proteins not detected in PAS males. Its antioxidant signal did not: detoxification of reactive oxygen species and MitoCarta ROS and glutathione metabolism were higher in females relative to males, were independent of the contractile score and held under both composition models. The individual changes in peroxiredoxins, Sod1, Gpx1 and Txnrd2 are small. A modest, female-specific rise in mitochondrial antioxidant proteins is a reasonable reading.
+
+Burke et al. (2026) proposed that PAS acts by raising cellular energy status and translational capacity. Neither appears here. Cytoplasmic translation was nominally lower in PAS females (NES −1.43, p = 0.023) and unchanged in males, and no energy-status set reached p ≤ 0.05 in either sex. A pellet enriched for mitochondria is a poor place to look for ribosomes, and the model here is ischaemia where theirs was immobilisation, so this is an absence of support and not a contradiction.
 
 The trait associations are hypothesis-generating. Five proteins passed FDR, each in a single trait and sex, from ten mice. The pathway associations number in the hundreds, yet the mouse-level test supported almost none of them outside female soleus octanoylcarnitine conductance. The recurring pattern, larger fibres with more oxidative phosphorylation and ribosomal protein, matches expectation for muscle but could also arise from pellet composition, and these data cannot separate the two. The respiratory conductances were measured in soleus and plantaris while the proteome is gastrocnemius, which weakens those associations further.
 
@@ -126,8 +128,42 @@ Several limitations shape these conclusions. Five mice per group gives 15 residu
 
 In mice with hindlimb ischaemia, PAS changed few gastrocnemius proteins and changed them differently in each sex. Females showed lower COP9 signalosome subunits and Dusp3, with lower cullin-RING and proteasome machinery behind them, a result that survived multiple-testing correction and every sensitivity analysis. Males showed a nominal reduction in cytoskeletal and contractile proteins that partly follows pellet composition. Endoplasmic reticulum proteins rose in both sexes, and mitochondrial antioxidant proteins rose more in females. The female ubiquitin-proteasome result is the finding to validate first, in whole-muscle lysate.
 
+## REFERENCES
+
+Burke BI, Valentino TR, Ismaeel A, et al. Exercise-associated microbial metabolites prevent skeletal muscle atrophy in adult female mice. Nat Commun. 2026;17(1). doi:10.1038/s41467-026-74852-w
+
+Demichev V, Messner CB, Vernardis SI, Lilley KS, Ralser M. DIA-NN: neural networks and interference correction enable deep proteome coverage in high throughput. Nat Methods. 2020;17(1):41-44. doi:10.1038/s41592-019-0638-x
+
+Foroutan M, Bhuva DD, Lyu R, Horan K, Cursons J, Davis MJ. Single sample scoring of molecular phenotypes. BMC Bioinformatics. 2018;19(1):404. doi:10.1186/s12859-018-2435-4
+
+Gomes MD, Lecker SH, Jagoe RT, Navon A, Goldberg AL. Atrogin-1, a muscle-specific F-box protein highly expressed during muscle atrophy. Proc Natl Acad Sci USA. 2001;98(25):14440-14445. doi:10.1073/pnas.251541198
+
+Korotkevich G, Sukhov V, Budin N, Shpak B, Artyomov MN, Sergushichev A. Fast gene set enrichment analysis. bioRxiv. 2021. doi:10.1101/060012
+
+Langfelder P, Horvath S. WGCNA: an R package for weighted correlation network analysis. BMC Bioinformatics. 2008;9:559. doi:10.1186/1471-2105-9-559
+
+Leek JT, Storey JD. Capturing heterogeneity in gene expression studies by surrogate variable analysis. PLoS Genet. 2007;3(9):e161. doi:10.1371/journal.pgen.0030161
+
+Li M, Cobbold SA, Smyth GK. Quantification and differential analysis of mass spectrometry proteomics data with probabilistic recovery of information from missing values. bioRxiv. 2025. doi:10.1101/2025.04.28.651125
+
+Liu J, Furukawa M, Matsumoto T, Xiong Y. NEDD8 modification of CUL1 dissociates p120CAND1, an inhibitor of CUL1-SKP1 binding and SCF ligases. Mol Cell. 2002;10(6):1511-1518. doi:10.1016/S1097-2765(02)00783-9
+
+Lyapina S, Cope G, Shevchenko A, et al. Promotion of NEDD8-CUL1 conjugate cleavage by COP9 signalosome. Science. 2001;292(5520):1382-1385. doi:10.1126/science.1059780
+
+McCarthy DJ, Smyth GK. Testing significance relative to a fold-change threshold is a TREAT. Bioinformatics. 2009;25(6):765-771. doi:10.1093/bioinformatics/btp053
+
+Rath S, Sharma R, Gupta R, et al. MitoCarta3.0: an updated mitochondrial proteome now with sub-organelle localization and pathway annotations. Nucleic Acids Res. 2021;49(D1):D1541-D1547. doi:10.1093/nar/gkaa1011
+
+Ritchie ME, Phipson B, Wu D, et al. limma powers differential expression analyses for RNA-sequencing and microarray studies. Nucleic Acids Res. 2015;43(7):e47. doi:10.1093/nar/gkv007
+
+Stephens M. False discovery rates: a new deal. Biostatistics. 2017;18(2):275-294. doi:10.1093/biostatistics/kxw041
+
+Todd JL, Tanner KG, Denu JM. Extracellular regulated kinases (ERK) 1 and ERK2 are authentic substrates for the dual-specificity protein-tyrosine phosphatase VHR. J Biol Chem. 1999;274(19):13271-13280. doi:10.1074/jbc.274.19.13271
+
+Xiao Y, Hsiao TH, Suresh U, et al. A novel significance score for gene selection and ranking. Bioinformatics. 2014;30(6):801-807. doi:10.1093/bioinformatics/btr671
+
 ## To complete before circulation
 
-- Sample preparation, chromatography, instrument, acquisition and DIA-NN settings (none are in the delivered files).
-- Citations for the biology marked [ref]: COP9 signalosome and cullin deneddylation; Dusp3 substrates.
-- Full references for the methods cited by author and year.
+- The ischaemia model, PAS dosing and timeline, and how the six traits were measured: none is in the delivered files, and Burke et al. 2026 used hindlimb immobilisation, so it cannot be cited for them.
+- Sample preparation, chromatography, instrument, acquisition and DIA-NN settings.
+- Page ranges in the reference list were written from memory; titles, authors, journals, volumes, issues and DOIs were checked against Crossref or PubMed on 2026-12-08.
