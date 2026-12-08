@@ -487,8 +487,8 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
 # with the contractile fibre score) as a tile shaded by |r|, and, where rows has fdr_bc, the larger
 # of its fgsea FDRs under models B and C (05_Sensitivity) as a dot sized and ringed as the grid's.
 # rows holds row, block, shade, fibre_r and optionally fdr_bc; row_labels = FALSE leaves the labels
-# and row strips to the grid beside it. Figure 3 keeps the Figure 1 rows with absolute fibre r < FIBRE_R that stay
-# at FDR <= ALPHA under both models.
+# and row strips to the grid beside it. Figure 3 keeps the Figure 1 panel A rows with absolute
+# fibre r < FIBRE_R that stay at FDR <= ALPHA under both models.
 FIBRE_R <- 0.5
 fibre_label <- \(r) minus_sign(str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1."))
 side_grid <- function(rows, size_name = "FDR", row_labels = TRUE) {
