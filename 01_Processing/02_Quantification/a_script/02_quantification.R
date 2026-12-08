@@ -14,7 +14,7 @@ NORMALIZATIONS <- c(none = TRUE, median = TRUE, quantile = FALSE, cyclicloess = 
 out <- stage_paths("01_Processing", "02_Quantification")
 inputs <- c(
   precursors = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"),
-  mitocarta = input_path("Mouse.MitoCarta3.0.xls")
+  mitocarta = input_path("references", "mouse_mitocarta_3.0.xls")
 )
 y <- readRDS(inputs[["precursors"]])$y
 quantified <- dpcquant_cached(y, DPC_SLOPE, out$data)

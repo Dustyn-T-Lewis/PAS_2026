@@ -19,8 +19,8 @@ COMPOSITION_SETS <- c(
 # Set names in MSigDB style: upper case, runs of other characters as one underscore.
 set_id <- \(x) str_to_upper(str_replace_all(x, "[^A-Za-z0-9]+", "_"))
 inputs <- c(
-  mitocarta = input_path("Mouse.MitoCarta3.0.xls"),
-  corum = input_path("corum_complete.txt"),
+  mitocarta = input_path("references", "mouse_mitocarta_3.0.xls"),
+  corum = input_path("references", "corum_5.3.txt"),
   proteins = output_path("01_Processing", "02_Quantification", "proteins.rds")
 )
 
@@ -129,10 +129,10 @@ complexes <- list(CORUM = set_names(complex_members$members, complex_members$set
 
 # STRING v12 network among the detected proteins (mouse, score >= 400), clustered by walktrap;
 # clusters of at least five proteins. map() and get_clusters() read the copies in
-# 00_Setup/Input/STRING_v12, but STRINGdb$new() contacts string-db.org every time it is built.
+# 00_Setup/Input/references/string_v12, but STRINGdb$new() contacts string-db.org every time it is built.
 stringdb <- STRINGdb::STRINGdb$new(
   version = "12.0", species = 10090, score_threshold = 400, network_type = "full",
-  input_directory = input_path("STRING_v12")
+  input_directory = input_path("references", "string_v12")
 )
 string_map <- stringdb$map(data.frame(gene = detected), "gene", removeUnmappedRows = TRUE)
 string_clusters <- stringdb$get_clusters(unique(string_map$STRING_id), algorithm = "walktrap") |>
