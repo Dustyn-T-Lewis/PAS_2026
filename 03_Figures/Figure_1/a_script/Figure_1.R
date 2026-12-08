@@ -1,9 +1,8 @@
-# Figure 1, the pathways PAS shifts (A) and the pathways that track each trait (B). Each panel is
-# a grid with its row names on the left and, on its right, each row's mouse-level p and its
-# leading-edge share. Count bars sit under both grids on one scale and the keys
-# under those; its legend (03_Figures/figure_legends.txt). Then Supplementary Figures 1 and 2,
-# and Supplementary Table 1 with their panels' tables, every protein in the three comparison
-# contrasts and every contrast fgsea behind them.
+# Figure 1, the pathways PAS shifts (A) and the pathways that track each trait (B): two dot grids
+# with their row names on the left, count bars under each on one scale, and the keys stacked in
+# the space left of the bars, under the names; its legend (03_Figures/figure_legends.txt). Then
+# Supplementary Figures 1 and 2, and Supplementary Table 1 with their panels' tables, every
+# protein in the three comparison contrasts and every contrast fgsea behind them.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
@@ -14,29 +13,30 @@ a <- panels$A_pathways$plot
 b <- panels$B_trait_pathways$plot
 grids <- letter_titles(list(a = a$grid, b = b$grid))
 no_key <- theme(legend.position = "none")
-horizontal <- \(name) guide_colourbar(title = name, barwidth = unit(14, "mm"))
-keys <- key_rows(
-  list(
-    a$grid + guides(
-      fill = "none", shape = "none",
-      size = guide_legend(nrow = 1, override.aes = list(fill = "grey65"))
-    ),
-    a$grid + guides(size = "none", fill = "none"),
-    a$grid + guides(size = "none", shape = "none", fill = horizontal("NES"))
-  ),
-  b$bars + guides(fill = guide_legend(nrow = 1))
+# The bars' axis titles keep to their axes, not to the grids' row names above them.
+bars <- \(panel) free(panel$bars + no_key, type = "label", side = "l")
+size_key <- guide_legend(nrow = 2, override.aes = list(fill = "grey65"))
+keys_a <- key_rows(
+  a$grid + guides(fill = "none", shape = "none", size = size_key),
+  a$grid + guides(size = "none", fill = "none"),
+  a$grid + guides(
+    size = "none", shape = "none",
+    fill = guide_colourbar(title = "NES", barwidth = unit(14, "mm"))
+  )
 )
+keys_b <- key_rows(b$bars + guides(fill = guide_legend(ncol = 2)), title = "top")
+clear <- theme(plot.background = element_blank())
 columns <- \(grid) nrow(distinct(grid$data, column))
-beside <- \(panel) free(panel$edges, type = "space", side = "b")
-figure <- wrap_plots(
-  G = grids$a + no_key, S = a$side + no_key, E = beside(a),
-  H = grids$b + no_key, T = b$side + no_key, F = beside(b),
-  A = a$bars + no_key, B = b$bars + no_key, K = keys,
-  design = "GSEHTF\nA##B##\nKKKKKK",
-  widths = c(columns(a$grid), 2.6, 4.4, columns(b$grid), 2.6, 4.4),
-  heights = c(max(panels$A_pathways$rows, panels$B_trait_pathways$rows) * 4.8, 28, 12)
+grid_and_bars <- wrap_plots(
+  G = grids$a + no_key, H = grids$b + no_key, A = bars(a), B = bars(b),
+  design = "GH\nAB", widths = c(columns(a$grid), columns(b$grid)),
+  heights = c(max(panels$A_pathways$rows, panels$B_trait_pathways$rows) * 4.8, 28)
 )
-save_figure(figure, "Figure_1", 240, 225)
+# The keys go under each grid's row names, left of its bars, as fractions of the whole figure.
+figure <- wrap_elements(full = grid_and_bars) +
+  inset_element(keys_a & clear, left = 0.01, bottom = 0.03, right = 0.22, top = 0.2) +
+  inset_element(keys_b & clear, left = 0.41, bottom = 0.03, right = 0.59, top = 0.2)
+save_figure(figure, "Figure_1", 200, 215)
 figure_legend("Figure_1", values = list(
   alpha = ALPHA, mice = nrow(fit$targets), fibre_df = enr$fibre_df,
   rows_per_sex = panels$B_trait_pathways$rows_per_sex

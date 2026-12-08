@@ -545,30 +545,12 @@ side_grid <- function(rows, size_name = "FDR", row_labels = TRUE) {
     )
 }
 
-# One dot column right of a dot grid, in its row blocks: the mouse-level test of each row's set at
-# the test that chose it (rows$score_p, the set's singscore tested across mice in 01_Fit, which
-# permutes no genes), sized as the grid's dots and ringed at p <= ALPHA.
-score_dots <- function(rows, header = "Mouse p") {
-  cells <- mutate(rows, header = header, size = pmin(-log10(score_p), 4))
-  ggplot(cells, aes(header, row)) +
-    geom_tile(aes(fill = I(shade)), width = 1, height = 0.88) +
-    geom_point(aes(size = size), shape = 21, fill = "grey70", colour = "grey55", stroke = 0.2) +
-    geom_point(aes(size = size),
-      data = filter(cells, score_p <= ALPHA), shape = 21, fill = NA, colour = "black",
-      stroke = 0.55
-    ) +
-    ggh4x::facet_grid2(block ~ header,
-      scales = "free", space = "free", strip = block_strips(strong(header))
-    ) +
-    size_scale("p") +
-    guides(size = "none") +
-    labs(x = NULL, y = NULL) +
-    theme_figure() +
-    theme(
-      panel.grid = element_blank(), strip.placement = "outside", strip.text.y = element_blank(),
-      axis.text = element_blank(), axis.ticks = element_blank(),
-      panel.spacing = unit(0.8, "mm"), plot.margin = margin(1.5, 0, 0, 1.5)
-    )
+# Row names in bold where the set's singscore, one value per mouse, differs across mice at the
+# test that chose the row (rows$score_p <= ALPHA, from 01_Fit): a test that permutes no genes.
+bold_confirmed <- function(rows) {
+  name <- as.character(rows$row)
+  name <- if_else(rows$score_p <= ALPHA, str_replace(name, "^(.*?)( <span|$)", "**\\1**\\2"), name)
+  mutate(rows, row = factor(name, rev(name)))
 }
 
 # Sets per column under a dot grid, HRvLR's set_count_bars(), rising above zero and falling below,
@@ -732,7 +714,7 @@ contrast_rows <- function(enr, sens, per_direction = 5, mitocarta = 6) {
 }
 
 # The rows the protein heatmap draws: the Figure 1 panel A rows confirmed at the mouse level, the
-# ringed dots of its mouse-level column.
+# ones bold_confirmed() prints in bold.
 confirmed_rows <- \(rows) filter(rows, score_p <= ALPHA)
 
 # Figure 2's rows (and, with skip empty, Supplementary Figure 3's): the sets each trait shows

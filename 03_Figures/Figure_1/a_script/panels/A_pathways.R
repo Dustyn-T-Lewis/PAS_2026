@@ -1,12 +1,11 @@
 # Figure 1 A: the pathway sets PAS shifts. Each comparison contrast (female, male, treatment ×
 # sex) lists the five sets with the smallest fgsea FDR in each direction (FDR <= 0.05 and kept by
 # fgsea::collapsePathways), sorted by NES; the last block lists six MitoCarta sets, grouped by the
-# contrast that chose them. Every row is drawn in all three contrasts, ringed at FDR <= 0.05
-# and boxed in the contrast that chose it. Right of the grid: the mouse-level p of the set's
-# singscore at that contrast (01_Fit), and the share of the set in its leading edge there. Bars
-# under the grid count each contrast's distinct significant sets by direction and database. The
-# sheet also carries each row's fibre r and model B and C FDRs, which Supplementary Figure 2D
-# draws.
+# contrast that chose them. Every row is drawn in all three contrasts: fill NES, area FDR, ringed
+# at FDR <= 0.05 and boxed in the contrast that chose it. A name is bold where the set's singscore
+# differs across mice at that contrast (01_Fit, p <= 0.05). Bars under the grid count each
+# contrast's distinct significant sets by direction and database. The sheet also carries each
+# row's fibre r and model B and C FDRs, which Supplementary Figure 2D draws.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
@@ -15,9 +14,10 @@ inputs <- c(
 )
 enr <- readRDS(inputs[["enrichment"]])
 
-rows <- contrast_rows(enr, readRDS(inputs[["sensitivity"]]))
+rows <- bold_confirmed(contrast_rows(enr, readRDS(inputs[["sensitivity"]])))
 drawn <- contrast_trait_grid(
-  enr, rows, "Pathways Shifted by PAS", "fgsea; 5 up and 5 down per contrast; box: chosen in",
+  enr, rows, "Pathways Shifted by PAS",
+  sprintf("5 up, 5 down per contrast<br>bold: singscore p ≤ %s; box: chosen in", ALPHA),
   blocks = "Contrast"
 )
 counts <- column_counts(enr)
@@ -27,8 +27,6 @@ list(
     grid = drawn$grid + theme_key() + theme(
       axis.text.x = element_blank(), plot.margin = margin(1.5, 0, 0, 1.5)
     ),
-    side = score_dots(rows),
-    edges = edge_bars(rows),
     bars = column_count_bars(counts, drawn$columns)
   ),
   data = list(
