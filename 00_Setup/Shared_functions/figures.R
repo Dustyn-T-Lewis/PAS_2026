@@ -144,16 +144,6 @@ mm_of <- function(f) {
   on.exit(grDevices::dev.off())
   f()
 }
-# Grey header strip over a single-panel facet.
-header_strip <- function() {
-  theme(
-    strip.placement = "outside",
-    strip.background = element_rect(fill = light("grey45"), colour = "grey45", linewidth = 0.3),
-    strip.text = element_text(
-      size = pt("body"), face = "bold", colour = "grey45", margin = margin(2.2, 0, 2.2, 0)
-    )
-  )
-}
 # Facet strips for blocks of columns (x) or rows (y), one colour per block in panel order: the
 # colour on a light band.
 block_strips <- function(x = NULL, y = NULL) {
@@ -380,8 +370,6 @@ pca_panel <- function(scores, variance, title, subtitle, permanova, arrows) {
     theme_figure()
 }
 
-# Dot-size key of a dot grid, as one column.
-size_key <- function() guide_legend(ncol = 1, override.aes = list(fill = "grey65"))
 # Dot area: -log10 of an FDR or p, capped at 4.
 size_scale <- function(name, range = c(0.6, 3.6)) {
   scale_size(
