@@ -1,7 +1,7 @@
 # Figure 1 A: the pathway sets PAS shifts. Each comparison contrast (female, male, treatment ×
-# sex) lists the five sets with the smallest fgsea FDR in each direction (FDR <= 0.05, one set per
-# test, kept by fgsea::collapsePathways), sorted by NES; the last block lists six MitoCarta sets, grouped by
-# the contrast that chose them. Every row is drawn in all three contrasts, ringed at FDR <= 0.05
+# sex) lists the five sets with the smallest fgsea FDR in each direction (FDR <= 0.05 and kept by
+# fgsea::collapsePathways), sorted by NES; the last block lists six MitoCarta sets, grouped by the
+# contrast that chose them. Every row is drawn in all three contrasts, ringed at FDR <= 0.05
 # and boxed in the contrast that chose it. Right of the grid: the mouse-level p of the set's
 # singscore at that contrast (01_Fit), and the share of the set in its leading edge there. Bars
 # under the grid count each contrast's distinct significant sets by direction and database. The

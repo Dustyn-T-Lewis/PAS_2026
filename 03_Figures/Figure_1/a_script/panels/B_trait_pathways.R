@@ -3,8 +3,8 @@
 # to three per sex per trait by FDR, sets panel A lists passed over. Every row is drawn at
 # every trait in both sexes, ringed at FDR <= 0.05 and boxed at the trait that chose it. Right of
 # the grid: the mouse-level p of the set's singscore association at that trait (01_Fit), and the
-# share of the set in its leading edge there. Bars under the grid count each trait's distinct significant sets, on
-# panel A's scale. An association is co-movement across mice of one group and says nothing about
+# share of the set in its leading edge there. Bars under the grid count each trait's distinct
+# significant sets, on panel A's scale. An association is co-movement across mice of one group and says nothing about
 # what PAS did.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
