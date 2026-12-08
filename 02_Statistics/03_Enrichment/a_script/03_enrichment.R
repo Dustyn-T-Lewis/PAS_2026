@@ -1,7 +1,7 @@
 # Every pathway test the figures read, run once: fgsea on each comparison contrast's moderated t
-# and on each protein-phenotype association t, and the side lists. fgsea permutes genes, so the
-# singscore tests from 01_Fit are the mouse-level check on it. Each shown set's leading edge is
-# then checked against the pellet's contractile content.
+# and on each protein-phenotype association t, and the side lists; fgsea_of() marks the sets each
+# test shows. fgsea permutes genes, so the singscore tests from 01_Fit are the mouse-level check on
+# it. Each shown set's leading edge is then checked against the pellet's contractile content.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
@@ -21,23 +21,6 @@ universes <- set_names(names(gs$tested))
 ranks <- map(set_names(COMPARISON_CONTRASTS), \(cn) {
   map(universes, \(u) gene_ranks(filter(fit$protein_contrasts, universe == u, contrast == cn)))
 })
-# A set's tested members: its genes in the ranking, the same genes in every contrast and
-# association.
-tested_members <- imap(sets, \(by_set, u) map(by_set, intersect, names(ranks[[1]][[u]])))
-# The sets each test shows (the rows sharing `by` are one test): those at FDR <= ALPHA, grouped by
-# leading-edge overlap and picked by representative_sets(); the rest, no group and not shown.
-mark_shown <- function(tests, by) {
-  key <- union(by, c("universe", "term"))
-  called <- tests |>
-    filter(padj <= ALPHA) |>
-    mutate(
-      representative_sets(map2(universe, term, \(u, s) tested_members[[u]][[s]]), p, leading_edge),
-      .by = all_of(by)
-    )
-  tests |>
-    left_join(select(called, all_of(key), overlap_group, shown), by = key) |>
-    mutate(shown = coalesce(shown, FALSE))
-}
 enrichment_tables <- map(set_names(COMPARISON_CONTRASTS), \(cn) {
   imap(gs$tested, \(collection, u) {
     mutate(fgsea_of(ranks[[cn]][[u]], collection, TEST_WINDOW[[u]]), contrast = cn, .before = 1)
@@ -59,7 +42,6 @@ results <- map(enrichment_tables, \(by_universe) {
     list_rbind()
 }) |>
   list_rbind() |>
-  mark_shown(c("contrast", "universe")) |>
   left_join(
     summarise(families, families = paste(family, collapse = "; "), .by = term),
     by = "term"
@@ -68,7 +50,7 @@ results <- map(enrichment_tables, \(by_universe) {
   transmute(
     contrast, universe,
     collection = database, term, NES, p, padj, size, direction,
-    overlap_group, shown, score_logFC, score_p, score_fdr, r_group, families,
+    shown, score_logFC, score_p, score_fdr, r_group, families,
     leading_edge = collapse_members(leading_edge)
   ) |>
   arrange(factor(contrast, COMPARISON_CONTRASTS), universe, collection, p)
@@ -94,8 +76,7 @@ literature <- side_list(list(Literature = gs$literature_sets), side_windows$lite
 
 # Pathway associations: fgsea on each protein's association t with one phenotype within one sex
 # (genes permuted, so its FDR runs optimistic), beside the same set's singscore association,
-# which is tested across mice. Each phenotype's shown sets are picked over both universes
-# together.
+# which is tested across mice.
 association_tests <- expand_grid(
   sex = names(SEX_CONTRASTS), phenotype = PHENOTYPES, u = names(gs$tested)
 )
@@ -108,11 +89,10 @@ association_fgsea <- association_tests |>
       mutate(sex = sex, universe = u, contrast = phenotype, .before = 1)
   }) |>
   list_rbind() |>
-  mark_shown(c("sex", "contrast")) |>
   transmute(
     sex, universe,
     collection = database, phenotype = contrast, term, NES, fgsea_p = p,
-    fgsea_fdr = padj, size, overlap_group, shown, leading_edge = collapse_members(leading_edge)
+    fgsea_fdr = padj, size, shown, leading_edge = collapse_members(leading_edge)
   ) |>
   left_join(
     fit$score_associations |>
@@ -210,8 +190,8 @@ write_workbook(
   ),
   c(
     paste(
-      "Every tested set and contrast: NES, p, BH FDR, size, leading-edge overlap group and",
-      "whether the figures show the set (one per group of overlapping sets at FDR ≤ 0.05),",
+      "Every tested set and contrast: NES, p, BH FDR, size, whether the figures show the set",
+      "(at FDR ≤ 0.05 and kept by fgsea::collapsePathways, so no stronger set explains it),",
       "singscore contrast (log2 FC, p, FDR, r with group), GO Slim families, leading edge."
     ),
     str_glue(
@@ -221,8 +201,8 @@ write_workbook(
     ),
     "Literature-informed and ROS sets, fgsea per contrast, full proteome, BH across the list.",
     paste(
-      "Every set's fgsea on protein association t per sex and phenotype, with its overlap group",
-      "and shown flag (picked as in fgsea, both universes together), beside its singscore",
+      "Every set's fgsea on protein association t per sex and phenotype, with its shown flag",
+      "(picked as in the fgsea sheet, within each universe), beside its singscore",
       "association (slope, r, p, FDR)."
     ),
     str_glue(

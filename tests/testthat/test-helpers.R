@@ -102,3 +102,20 @@ test_that("fgsea_ranked is seeded and stops when a set in the window has no p-va
   expect_lt(first$NES[first$pathway == "low"], 0)
   expect_equal(nrow(fgsea_ranked(sets, ranks, c(25, 500))), 0)
 })
+
+test_that("fgsea_of drops a set a stronger set explains and shows an unrelated one", {
+  set.seed(1)
+  ranks <- set_names(sort(rnorm(400)), paste0("g", 1:400))
+  collections <- list(
+    first = list(low = paste0("g", 1:30), high = paste0("g", 371:400)),
+    # Half of low, spread evenly through it, diluted with five genes from the middle.
+    second = list(low_part = paste0("g", c(seq(1, 30, 2), 196:200)))
+  )
+  res <- fgsea_of(ranks, collections, c(15, 500))
+  expect_true(all(res$padj <= ALPHA))
+  expect_true(res$shown[res$term == "low"])
+  expect_false(res$shown[res$term == "low_part"])
+  expect_true(res$shown[res$term == "high"])
+  expect_equal(res$direction[res$term == "high"], "up")
+  expect_equal(res, fgsea_of(ranks, collections, c(15, 500)))
+})

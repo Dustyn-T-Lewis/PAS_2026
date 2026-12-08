@@ -1,5 +1,7 @@
-# Supplementary Figure 2 D: the Figure 1 rows under models A, B and C: each set's fgsea NES and FDR
-# in each contrast and model (05_Sensitivity), FDR <= 0.05 ringed, rows as in Figure 1.
+# Supplementary Figure 2 D: the Figure 1 panel A rows under models A, B and C: each set's fgsea NES
+# and FDR in each contrast and model (05_Sensitivity), FDR <= 0.05 ringed. Right of the grid, each
+# row's r with the pellet's contractile content (03_Enrichment's fibre r); a contraction set
+# follows it by construction.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
@@ -18,7 +20,7 @@ columns <- grid_columns(
   set_names(paste(keys$contrast, keys$model), keys$model), CONTRAST_NAMES[keys$contrast]
 )
 
-plot <- dot_grid(
+grid <- dot_grid(
   cells |>
     inner_join(select(rows, term, row, block, shade), by = "term") |>
     transmute(
@@ -30,6 +32,11 @@ plot <- dot_grid(
   sprintf("Columns: model within contrast; ring: %s in that model", SIG_LABEL), "NES", 3, "FDR"
 ) +
   theme(axis.text.x = element_text(angle = 0, hjust = 0.5))
+plot <- wrap_plots(
+  grid, # Each cell prints its r, so the column needs no key.
+  side_grid(select(rows, -fdr_bc), row_labels = FALSE) + theme(legend.position = "none"),
+  widths = c(nrow(columns), 1.6)
+)
 
 list(
   plot = plot,

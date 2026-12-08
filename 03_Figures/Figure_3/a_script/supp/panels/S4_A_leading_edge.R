@@ -21,7 +21,7 @@ COLUMN_MM <- 5.6
 ROW_MM <- 2.1
 
 figure_1 <- contrast_rows(enr, readRDS(inputs[["sensitivity"]]))
-in_figure_3 <- figure_3_rows(figure_1)$term
+in_figure_3 <- confirmed_rows(figure_1)$term
 figure_2 <- trait_rows(enr, 2, skip = figure_1$term)
 data <- heatmap_data(
   readRDS(inputs[["fit"]]), readRDS(inputs[["composition"]])$pellet,

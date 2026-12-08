@@ -1,6 +1,6 @@
 # Figure 1, the pathways PAS shifts (A) and the pathways that track each trait (B). Each panel is
-# a grid with its row names on the left and, on its right, each row's fibre r, its model B/C FDR
-# (A only) and its leading-edge share. Count bars sit under both grids on one scale and the keys
+# a grid with its row names on the left and, on its right, each row's mouse-level p and its
+# leading-edge share. Count bars sit under both grids on one scale and the keys
 # under those; its legend (03_Figures/figure_legends.txt). Then Supplementary Figures 1 and 2,
 # and Supplementary Table 1 with their panels' tables, every protein in the three comparison
 # contrasts and every contrast fgsea behind them.
@@ -22,8 +22,7 @@ keys <- key_rows(
       size = guide_legend(nrow = 1, override.aes = list(fill = "grey65"))
     ),
     a$grid + guides(size = "none", fill = "none"),
-    a$grid + guides(size = "none", shape = "none", fill = horizontal("NES")),
-    a$side + guides(fill = horizontal("Absolute fibre r"))
+    a$grid + guides(size = "none", shape = "none", fill = horizontal("NES"))
   ),
   b$bars + guides(fill = guide_legend(nrow = 1))
 )
@@ -34,7 +33,7 @@ figure <- wrap_plots(
   H = grids$b + no_key, T = b$side + no_key, F = beside(b),
   A = a$bars + no_key, B = b$bars + no_key, K = keys,
   design = "GSEHTF\nA##B##\nKKKKKK",
-  widths = c(columns(a$grid), 4.6, 4.4, columns(b$grid), 2.3, 4.4),
+  widths = c(columns(a$grid), 2.6, 4.4, columns(b$grid), 2.6, 4.4),
   heights = c(max(panels$A_pathways$rows, panels$B_trait_pathways$rows) * 4.8, 28, 12)
 )
 save_figure(figure, "Figure_1", 240, 225)

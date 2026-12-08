@@ -487,9 +487,7 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
 # with the contractile fibre score) as a tile shaded by |r|, and, where rows has fdr_bc, the larger
 # of its fgsea FDRs under models B and C (05_Sensitivity) as a dot sized and ringed as the grid's.
 # rows holds row, block, shade, fibre_r and optionally fdr_bc; row_labels = FALSE leaves the labels
-# and row strips to the grid beside it. Figure 3 keeps the Figure 1 panel A rows with absolute
-# fibre r < FIBRE_R that stay at FDR <= ALPHA under both models.
-FIBRE_R <- 0.5
+# and row strips to the grid beside it.
 fibre_label <- \(r) minus_sign(str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1."))
 side_grid <- function(rows, size_name = "FDR", row_labels = TRUE) {
   has_models <- has_name(rows, "fdr_bc")
@@ -544,6 +542,32 @@ side_grid <- function(rows, size_name = "FDR", row_labels = TRUE) {
       strip.text.y.left = if (!row_labels) element_blank(),
       panel.spacing = unit(0.8, "mm"), legend.position = "right",
       plot.margin = margin(1.5, 0, 0, 1.5)
+    )
+}
+
+# One dot column right of a dot grid, in its row blocks: the mouse-level test of each row's set at
+# the test that chose it (rows$score_p, the set's singscore tested across mice in 01_Fit, which
+# permutes no genes), sized as the grid's dots and ringed at p <= ALPHA.
+score_dots <- function(rows, header = "Mouse p") {
+  cells <- mutate(rows, header = header, size = pmin(-log10(score_p), 4))
+  ggplot(cells, aes(header, row)) +
+    geom_tile(aes(fill = I(shade)), width = 1, height = 0.88) +
+    geom_point(aes(size = size), shape = 21, fill = "grey70", colour = "grey55", stroke = 0.2) +
+    geom_point(aes(size = size),
+      data = filter(cells, score_p <= ALPHA), shape = 21, fill = NA, colour = "black",
+      stroke = 0.55
+    ) +
+    ggh4x::facet_grid2(block ~ header,
+      scales = "free", space = "free", strip = block_strips(strong(header))
+    ) +
+    size_scale("p") +
+    guides(size = "none") +
+    labs(x = NULL, y = NULL) +
+    theme_figure() +
+    theme(
+      panel.grid = element_blank(), strip.placement = "outside", strip.text.y = element_blank(),
+      axis.text = element_blank(), axis.ticks = element_blank(),
+      panel.spacing = unit(0.8, "mm"), plot.margin = margin(1.5, 0, 0, 1.5)
     )
 }
 
@@ -668,7 +692,8 @@ list_once <- function(candidates, n) {
 # shown full-proteome sets with the smallest FDR (then p) in each direction, a set listed once,
 # sorted by NES. The last block lists the mitocarta MitoCarta sets with the smallest p in a
 # contrast that shows them, grouped by that contrast. Each row carries the test that chose it
-# (with its leading edge and set size), its fibre r there and its FDR under models B and C.
+# (with its leading edge and set size), the mouse-level p of its singscore there, its fibre r and
+# its FDR under models B and C.
 contrast_rows <- function(enr, sens, per_direction = 5, mitocarta = 6) {
   shown <- filter(enr$results, shown, contrast %in% COMPARISON_CONTRASTS)
   full <- shown |>
@@ -691,7 +716,7 @@ contrast_rows <- function(enr, sens, per_direction = 5, mitocarta = 6) {
     arrange(
       block, if_else(block == "MitoCarta", match(contrast, COMPARISON_CONTRASTS), 0L), desc(NES)
     ) |>
-    select(block, term, collection, contrast, universe, NES, padj, size, leading_edge) |>
+    select(block, term, collection, contrast, universe, NES, padj, size, leading_edge, score_p) |>
     left_join(fibre, by = c("term", "contrast", "universe")) |>
     left_join(
       select(sens$set_fdr, term, contrast, universe, fdr_B, fdr_C),
@@ -702,13 +727,13 @@ contrast_rows <- function(enr, sens, per_direction = 5, mitocarta = 6) {
       fdr_bc = pmax(fdr_B, fdr_C), label = short_name(term), row = set_label(term),
       shade = row_shade(block), tone = strong(block)
     )
-  stopifnot(!anyNA(select(rows, contrast, r, fdr_B, fdr_C)), !anyDuplicated(rows$row))
+  stopifnot(!anyNA(select(rows, contrast, score_p, r, fdr_B, fdr_C)), !anyDuplicated(rows$row))
   mutate(rows, row = factor(row, rev(row)))
 }
 
-# Figure 3's rows: Figure 1's rows whose leading edge does not follow the fibre score and that hold
-# under models B and C.
-figure_3_rows <- \(rows) filter(rows, abs(fibre_r) < FIBRE_R, fdr_bc <= ALPHA)
+# The rows the protein heatmap draws: the Figure 1 panel A rows confirmed at the mouse level, the
+# ringed dots of its mouse-level column.
+confirmed_rows <- \(rows) filter(rows, score_p <= ALPHA)
 
 # Figure 2's rows (and, with skip empty, Supplementary Figure 3's): the sets each trait shows
 # within each sex (fgsea on the association t, FDR <= 0.05, one per group of overlapping sets),
@@ -725,7 +750,7 @@ trait_rows <- function(enr, per_sex, skip = character()) {
     list_once(per_sex) |>
     transmute(
       block = trait, term, collection, sex, phenotype, universe, NES, padj = fgsea_fdr, size,
-      leading_edge, key = paste(sex, phenotype),
+      leading_edge, score_p, key = paste(sex, phenotype),
       code = paste(TRAIT_SHORT[phenotype], names(SEX_NAMES)[match(sex, SEX_NAMES)])
     ) |>
     left_join(
@@ -738,7 +763,7 @@ trait_rows <- function(enr, per_sex, skip = character()) {
       fibre_r = r, label = short_name(term), row = set_label(term), shade = row_shade(block),
       tone = strong(block)
     )
-  stopifnot(!anyNA(rows$r), !anyDuplicated(rows$row))
+  stopifnot(!anyNA(select(rows, r, score_p)), !anyDuplicated(rows$row))
   mutate(rows, row = factor(row, rev(row)))
 }
 

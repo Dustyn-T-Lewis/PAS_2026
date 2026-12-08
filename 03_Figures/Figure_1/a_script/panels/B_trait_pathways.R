@@ -1,9 +1,9 @@
 # Figure 1 B: the pathway sets that follow each trait within each sex: fgsea on the protein-trait
-# association t (group means and sv1 fitted), FDR <= 0.05, one set per group sharing a leading
-# edge, up to three per sex per trait by FDR, sets panel A lists passed over. Every row is drawn at
+# association t (group means and sv1 fitted), FDR <= 0.05 and kept by fgsea::collapsePathways, up
+# to three per sex per trait by FDR, sets panel A lists passed over. Every row is drawn at
 # every trait in both sexes, ringed at FDR <= 0.05 and boxed at the trait that chose it. Right of
-# the grid: its fibre r and the share of the set in the leading edge at that trait; models B and C
-# were not fitted for traits. Bars under the grid count each trait's distinct significant sets, on
+# the grid: the mouse-level p of the set's singscore association at that trait (01_Fit), and the
+# share of the set in its leading edge there. Bars under the grid count each trait's distinct significant sets, on
 # panel A's scale. An association is co-movement across mice of one group and says nothing about
 # what PAS did.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
@@ -29,14 +29,14 @@ list(
     grid = drawn$grid + theme_key() + theme(
       axis.text.x = element_blank(), plot.margin = margin(1.5, 0, 0, 1.5)
     ),
-    side = side_grid(rows, row_labels = FALSE),
+    side = score_dots(rows),
     edges = edge_bars(rows),
     bars = column_count_bars(counts, drawn$columns)
   ),
   data = list(
     rows = transmute(rows,
       block = as.character(block), set = term, collection, label, sex, phenotype, universe, NES,
-      fdr = padj, fibre_r, fibre_p = p_fibre
+      fdr = padj, score_p, fibre_r, fibre_p = p_fibre
     ),
     cells = transmute(drawn$cells,
       block = as.character(block), set = term, collection, universe, sex, phenotype, NES, fdr,

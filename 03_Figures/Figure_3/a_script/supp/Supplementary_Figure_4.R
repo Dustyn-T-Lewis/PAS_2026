@@ -16,7 +16,7 @@ legend <- page_legends("Supplementary_Figure_4",
     pages = length(panel$figure), figure_1_pages = on_pages("Figure 1"),
     figure_2_pages = on_pages("Figure 2"), max_proteins = LE_MAX_PROTEINS, clip = LE_CLIP,
     per_group = max(table(fit$targets$group)), fibre_df = enr$fibre_df,
-    figure_3_rows = nrow(figure_3_rows(contrast_rows(enr, sens)))
+    figure_3_rows = nrow(confirmed_rows(contrast_rows(enr, sens)))
   )
 )
 # Each page's heatmaps keep their size from the top of the page.

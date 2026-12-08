@@ -11,7 +11,7 @@ enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 save_figure(panel$plot, "Figure_3", panel$width_mm, panel$height_mm)
 figure_legend("Figure_3", values = list(
-  rows = panel$rows, fibre_r = FIBRE_R, alpha = ALPHA, max_proteins = LE_MAX_PROTEINS,
+  rows = panel$rows, alpha = ALPHA, max_proteins = LE_MAX_PROTEINS,
   clip = LE_CLIP, per_group = max(table(fit$targets$group))
 ))
 

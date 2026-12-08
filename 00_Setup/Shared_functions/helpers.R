@@ -132,17 +132,33 @@ fgsea_ranked <- function(sets, ranks, size) {
   }
   as_tibble(res)
 }
-# fgsea on one ranking for each collection of a named list, BH within collection.
+# fgsea on one ranking for each collection of a named list, BH within collection. shown marks the
+# sets the figures show: of those at FDR <= ALPHA, the ones fgsea::collapsePathways() keeps
+# (Korotkevich et al. 2021), taken in order of p. A set is dropped when a more significant set
+# explains it: it is no longer enriched (p > ALPHA) among that set's genes, or among the genes
+# outside it. The collections are collapsed together, so one set can stand for its near-copies in
+# another database. Seeded, since the conditional tests permute.
 fgsea_of <- function(ranks, collections, size) {
-  imap(collections, \(sets, database) {
-    fgsea_ranked(sets, ranks, size) |>
-      transmute(
-        database,
-        term = pathway, NES, p = pval, padj, size,
-        direction = if_else(NES > 0, "up", "down"), leading_edge = leadingEdge
-      )
+  tests <- imap(collections, \(sets, database) {
+    mutate(fgsea_ranked(sets, ranks, size), database = database)
   }) |>
     list_rbind()
+  called <- arrange(filter(tests, padj <= ALPHA), pval)
+  set.seed(SEED)
+  main <- if (nrow(called) > 1) {
+    fgsea::collapsePathways(
+      data.table::as.data.table(called), unlist(unname(collections), recursive = FALSE), ranks,
+      pval.threshold = ALPHA
+    )$mainPathways
+  } else {
+    called$pathway
+  }
+  transmute(tests,
+    database,
+    term = pathway, NES, p = pval, padj, size,
+    direction = if_else(NES > 0, "up", "down"), leading_edge = leadingEdge,
+    shown = pathway %in% main
+  )
 }
 
 # One universe's proteins as an EList, its values the universe's normalised log2 abundance.
