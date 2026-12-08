@@ -26,6 +26,10 @@ TRAIT_UNITS <- c(
   conductance_sol_oct = "JO2 per ΔG_ATP"
 )
 CONTRAST_SHORT <- c(PAS_vs_VEH_female = "F", PAS_vs_VEH_male = "M", treatment_by_sex = "T×S")
+# The same contrasts in full, where a figure has the room.
+CONTRAST_NAMES <- c(
+  PAS_vs_VEH_female = "Female", PAS_vs_VEH_male = "Male", treatment_by_sex = "Treatment × sex"
+)
 # Each contrast's colour, as the design panel draws it.
 CONTRAST_COLOURS <- c(
   PAS_vs_VEH_female = "#D55E00", PAS_vs_VEH_male = "#0072B2", treatment_by_sex = "#7B3294",
@@ -61,6 +65,7 @@ TRAIT_BLOCKS <- set_names(COLUMN_BLOCKS[2:3], SEX_NAMES)
 # contrast codes, the column blocks, the traits, MitoCarta and the other row blocks.
 panel_colours <- c(
   set_names(CONTRAST_COLOURS[names(CONTRAST_SHORT)], CONTRAST_SHORT),
+  `Treatment × sex` = CONTRAST_COLOURS[["treatment_by_sex"]],
   Contrast = "#5B6770", set_names(SEX_COLOURS, TRAIT_BLOCKS), SEX_COLOURS,
   set_names(TRAIT_COLOURS[names(TRAIT_SHORT)], TRAIT_SHORT),
   MitoCarta = DATABASE_COLOURS[["MitoCarta"]], CORUM = "#5B6770", `GO Slim` = "#7A9A3C",
@@ -328,7 +333,9 @@ pca_panel <- function(scores, variance, title, subtitle, permanova, arrows) {
   scores <- mutate(scores, group = factor(group, FIGURE_GROUPS))
   reach <- 0.8 * max(abs(c(scores$PC1, scores$PC2)))
   arrows <- mutate(arrows, x = x * reach, y = y * reach)
-  terms <- c(sex = "Sex", treatment = "Treatment", `sex:treatment` = CONTRAST_SHORT[[3]])
+  terms <- c(
+    sex = "Sex", treatment = "Treatment", `sex:treatment` = CONTRAST_SHORT[["treatment_by_sex"]]
+  )
   permanova <- permanova |>
     filter(term %in% names(terms)) |>
     transmute(
@@ -402,7 +409,7 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
   col_blocks <- levels(droplevels(factor(cells$column_block)))
   row_blocks <- levels(droplevels(factor(cells$block)))
   columns <- mutate(columns, x = row_number(), .by = column_block)
-  boxes <- if (!is.null(chosen) && has_name(chosen, "row")) {
+  boxes <- if (NROW(chosen) && has_name(chosen, "row")) {
     # A block's y runs from 1 at its bottom row.
     rows <- distinct(cells, block, row) |>
       mutate(y = rank(as.integer(row)), .by = block)
@@ -415,7 +422,7 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
         xmin = x[1] - 0.44, xmax = x[1] + 0.44, ymin = min(y) - 0.5, ymax = max(y) + 0.5,
         .by = c(block, column_block, x, run)
       )
-  } else if (!is.null(chosen)) {
+  } else if (NROW(chosen)) {
     columns |>
       inner_join(chosen, by = "key") |>
       arrange(block, column_block, x) |>
@@ -479,11 +486,12 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
 # strips: each row's fibre r (03_Enrichment's fibre_r, the within-group r of its leading-edge mean
 # with the contractile fibre score) as a tile shaded by |r|, and, where rows has fdr_bc, the larger
 # of its fgsea FDRs under models B and C (05_Sensitivity) as a dot sized and ringed as the grid's.
-# rows holds row, block, shade, fibre_r and optionally fdr_bc. Figure 3 keeps the Figure 1 rows
-# with absolute fibre r < FIBRE_R that stay at FDR <= ALPHA under both models.
+# rows holds row, block, shade, fibre_r and optionally fdr_bc; row_labels = FALSE leaves the labels
+# to the grid beside it. Figure 3 keeps the Figure 1 rows with absolute fibre r < FIBRE_R that stay
+# at FDR <= ALPHA under both models.
 FIBRE_R <- 0.5
 fibre_label <- \(r) minus_sign(str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1."))
-side_grid <- function(rows, size_name = "FDR") {
+side_grid <- function(rows, size_name = "FDR", row_labels = TRUE) {
   has_models <- has_name(rows, "fdr_bc")
   blocks <- c("Fibre r", if (has_models) "FDR B/C")
   row_blocks <- levels(droplevels(factor(rows$block)))
@@ -528,7 +536,11 @@ side_grid <- function(rows, size_name = "FDR") {
     theme(
       panel.grid = element_blank(), strip.placement = "outside",
       axis.text.x = element_blank(), axis.ticks = element_blank(),
-      axis.text.y = ggtext::element_markdown(size = pt("dense"), colour = "grey10"),
+      axis.text.y = if (row_labels) {
+        ggtext::element_markdown(size = pt("dense"), colour = "grey10")
+      } else {
+        element_blank()
+      },
       panel.spacing = unit(0.8, "mm"), legend.position = "right",
       plot.margin = margin(1.5, 0, 0, 1.5)
     )
@@ -537,10 +549,10 @@ side_grid <- function(rows, size_name = "FDR") {
 # Sets per column under a dot grid, HRvLR's set_count_bars(), rising above zero and falling below,
 # stacked by database: counts has column, column_block, up, database and value (signed). Every
 # column gets a total, zero included, so empty columns keep their place; all column blocks share
-# one y scale. ... goes to the database fill scale, nrow and ncol to its key; angled turns the
-# column labels upright.
+# one y scale, which limits fixes when two panels must share it. ... goes to the database fill
+# scale, nrow and ncol to its key; angled turns the column labels upright.
 set_count_bars <- function(counts, columns, y_lab, ..., nrow = NULL, ncol = NULL, angled = FALSE,
-                           expand = 0.24) {
+                           expand = 0.24, limits = NULL) {
   totals <- columns |>
     select(column, column_block) |>
     expand_grid(up = c(TRUE, FALSE)) |>
@@ -562,7 +574,8 @@ set_count_bars <- function(counts, columns, y_lab, ..., nrow = NULL, ncol = NULL
     ggh4x::facet_grid2(. ~ column_block, scales = "free_x", space = "free_x") +
     scale_x_discrete(labels = set_names(as.character(columns$label), columns$key)) +
     scale_y_continuous(
-      labels = abs, breaks = scales::breaks_pretty(4), expand = expansion(mult = expand)
+      labels = abs, breaks = scales::breaks_pretty(4), expand = expansion(mult = expand),
+      limits = limits
     ) +
     scale_fill_manual(values = DATABASE_COLOURS, name = "Database", drop = TRUE, ...) +
     guides(fill = guide_legend(nrow = nrow, ncol = ncol)) +
@@ -577,24 +590,25 @@ set_count_bars <- function(counts, columns, y_lab, ..., nrow = NULL, ncol = NULL
 }
 
 # Bars beside a dot grid, in its row blocks, HRvLR's share_bars(): each row's share (0 to 1)
-# filled in colour inside a grey outline to 100%, with label beyond the outline.
-share_bars <- function(d, x_lab) {
-  ggplot(d, aes(share, row)) +
+# filled in colour inside a grey outline to 100%, with label beyond the outline, under header in
+# a strip like the side grid's.
+share_bars <- function(d, header) {
+  ggplot(mutate(d, header = header), aes(share, row)) +
     geom_col(aes(x = 1), fill = NA, colour = "grey60", linewidth = 0.25, width = 0.62) +
     geom_col(aes(fill = I(colour)), width = 0.62) +
     geom_text(aes(x = 1.04, label = label), hjust = 0, size = text_mm("dense"), colour = "grey15") +
-    facet_grid(block ~ ., scales = "free_y", space = "free_y") +
-    scale_x_continuous(
-      limits = c(0, 1.75), breaks = c(0, 0.5, 1), labels = c("0", "50", "100"), expand = c(0, 0)
+    ggh4x::facet_grid2(block ~ header,
+      scales = "free_y", space = "free_y", strip = block_strips(strong(header))
     ) +
-    labs(x = x_lab, y = NULL) +
+    scale_x_continuous(
+      limits = c(0, 1.9), breaks = c(0, 0.5, 1), labels = c("0", "50", "100"), expand = c(0, 0)
+    ) +
+    labs(x = NULL, y = NULL) +
     theme_figure() +
     theme(
       axis.text.y = element_blank(), axis.ticks.y = element_blank(),
-      strip.text = element_blank(), panel.grid = element_blank(),
-      panel.spacing = unit(0.8, "mm"),
-      axis.title.x = element_text(size = pt("dense"), face = "plain"),
-      plot.margin = margin(1.5, 2, 0, -2.6)
+      strip.text.y = element_blank(), strip.placement = "outside", panel.grid = element_blank(),
+      panel.spacing = unit(0.8, "mm"), plot.margin = margin(1.5, 2, 0, 0)
     )
 }
 # The leading-edge share of the test that chose each row, labelled count over set size. rows needs
@@ -604,7 +618,7 @@ edge_bars <- function(rows) {
     n = lengths(str_split(leading_edge, ";")), share = n / size,
     colour = light(strong(block), 0.35), label = sprintf("%d/%d", n, size)
   ) |>
-    share_bars("Leading\nedge, %")
+    share_bars("Leading edge, %")
 }
 
 # The columns the contrast and trait grids share, for the sets in terms: the fgsea result in each
@@ -614,7 +628,7 @@ contrast_trait_cells <- function(enr, terms) {
   contrasts <- enr$results |>
     filter(term %in% terms) |>
     transmute(
-      column_block = "Contrast", column = contrast, label = CONTRAST_SHORT[contrast], contrast,
+      column_block = "Contrast", column = contrast, label = CONTRAST_NAMES[contrast], contrast,
       term, collection, universe, NES, p, fdr = padj, shown
     )
   traits <- enr$association_fgsea |>
@@ -648,45 +662,42 @@ list_once <- function(candidates, n) {
   }, .init = candidates[0, ])
 }
 
-# Figure 1's rows: the sets each comparison contrast shows (fgsea FDR <= 0.05, one per group of
-# sets sharing their leading edges), full-proteome sets under the contrast that shows them by FDR
-# then p, and in the last block the six MitoCarta sets with the smallest p in a contrast that shows
-# them, grouped by that contrast; a set listed once, at most six a block. Each row carries the test
-# that chose it (with its leading edge and set size), its fibre r there and its FDR under models B
-# and C.
-contrast_rows <- function(enr, sens) {
-  by_contrast <- enr$results |>
-    filter(universe == "full", shown) |>
-    arrange(factor(contrast, COMPARISON_CONTRASTS), padj, p) |>
-    transmute(block = CONTRAST_SHORT[contrast], term, collection)
-  mitocarta <- enr$results |>
-    filter(universe == "mito", shown) |>
+# Figure 1's rows. A contrast shows its fgsea sets at FDR <= 0.05, one per group of sets sharing
+# their leading edges (03_Enrichment). Each contrast block lists, HRvLR's way, the per_direction
+# shown full-proteome sets with the smallest FDR (then p) in each direction, a set listed once,
+# sorted by NES. The last block lists the mitocarta MitoCarta sets with the smallest p in a
+# contrast that shows them, grouped by that contrast. Each row carries the test that chose it
+# (with its leading edge and set size), its fibre r there and its FDR under models B and C.
+contrast_rows <- function(enr, sens, per_direction = 5, mitocarta = 6) {
+  shown <- filter(enr$results, shown, contrast %in% COMPARISON_CONTRASTS)
+  full <- shown |>
+    filter(universe == "full") |>
+    arrange(match(contrast, COMPARISON_CONTRASTS), desc(direction), padj, p) |>
+    mutate(block = paste(contrast, direction), block = factor(block, unique(block))) |>
+    list_once(per_direction) |>
+    mutate(block = CONTRAST_NAMES[contrast])
+  mito <- shown |>
+    filter(universe == "mito") |>
     slice_min(p, n = 1, by = term, with_ties = FALSE) |>
-    arrange(p) |>
-    transmute(block = "MitoCarta", term, collection)
-  rows <- bind_rows(by_contrast, mitocarta) |>
-    mutate(block = factor(block, c(CONTRAST_SHORT, "MitoCarta"))) |>
-    list_once(6)
-  chosen <- enr$results |>
-    filter(shown) |>
-    mutate(block = if_else(universe == "mito", "MitoCarta", CONTRAST_SHORT[contrast])) |>
-    semi_join(mutate(rows, block = as.character(block)), by = c("block", "term")) |>
-    slice_min(p, n = 1, by = term, with_ties = FALSE) |>
-    select(term, contrast, universe, NES, padj, size, leading_edge)
+    slice_min(p, n = mitocarta, with_ties = FALSE) |>
+    mutate(block = "MitoCarta")
   fibre <- enr$fibre_r |>
     filter(test == "contrast") |>
     select(term, contrast, universe, r, p_fibre = p)
-  rows <- rows |>
-    left_join(chosen, by = "term") |>
+  rows <- bind_rows(full, mito) |>
+    mutate(block = factor(block, c(CONTRAST_NAMES, "MitoCarta"))) |>
+    # The MitoCarta sets each contrast chose sit together, so one box marks them.
+    arrange(
+      block, if_else(block == "MitoCarta", match(contrast, COMPARISON_CONTRASTS), 0L), desc(NES)
+    ) |>
+    select(block, term, collection, contrast, universe, NES, padj, size, leading_edge) |>
     left_join(fibre, by = c("term", "contrast", "universe")) |>
     left_join(
       select(sens$set_fdr, term, contrast, universe, fdr_B, fdr_C),
       by = c("term", "contrast", "universe")
     ) |>
-    # The MitoCarta sets each contrast chose sit together, so one box marks them.
-    arrange(block, if_else(block == "MitoCarta", match(contrast, COMPARISON_CONTRASTS), 0L)) |>
     mutate(
-      key = contrast, code = unname(CONTRAST_SHORT[contrast]), fibre_r = r,
+      key = contrast, code = unname(CONTRAST_NAMES[contrast]), fibre_r = r,
       fdr_bc = pmax(fdr_B, fdr_C), label = short_name(term), row = set_label(term),
       shade = row_shade(block), tone = strong(block)
     )
@@ -731,19 +742,21 @@ trait_rows <- function(enr, per_sex, skip = character()) {
 }
 
 # The contrast and trait grid of Figures 1 and 2 and Supplementary Figure 3 for rows: every row
-# in every column, its NES and FDR, ringed at FDR <= 0.05 and boxed in the column that chose it.
-contrast_trait_grid <- function(enr, rows, title, subtitle, ...) {
+# in every column of the column blocks asked for, its NES and FDR, ringed at FDR <= 0.05 and boxed
+# in the column that chose it.
+contrast_trait_grid <- function(enr, rows, title, subtitle, blocks = COLUMN_BLOCKS, ...) {
   cells <- contrast_trait_cells(enr, rows$term) |>
+    filter(column_block %in% blocks) |>
     inner_join(select(rows, term, row, block, shade), by = "term") |>
     arrange(block, match(term, rows$term))
   columns <- contrast_trait_columns(cells)
   grid <- dot_grid(
     transmute(cells,
-      column = factor(column, columns$key), column_block = factor(column_block, COLUMN_BLOCKS),
+      column = factor(column, columns$key), column_block = factor(column_block, blocks),
       row, block, shade, value = NES, p = fdr, sig = fdr <= ALPHA
     ),
     columns, title, subtitle, "NES", 3, "FDR",
-    chosen = distinct(rows, block, key, row), ...
+    chosen = filter(distinct(rows, block, key, row), key %in% columns$key), ...
   )
   list(grid = grid, cells = cells, columns = columns)
 }
@@ -759,6 +772,28 @@ column_counts <- function(enr) {
       distinct_fdr_le_0.05 = sum(shown), all_fdr_le_0.05 = n(),
       .by = c(column_block, column, label, contrast, sex, phenotype, direction, collection)
     )
+}
+
+# The count bars under a contrast or trait grid of Figure 1: the distinct sets at FDR <= ALPHA in
+# each of the grid's columns, by direction and database, on the y range of every column of
+# column_counts(), so the panels' bars share one scale.
+column_count_bars <- function(counts, columns) {
+  bars <- counts |>
+    filter(distinct_fdr_le_0.05 > 0) |>
+    mutate(up = direction == "up", value = if_else(up, 1L, -1L) * distinct_fdr_le_0.05)
+  totals <- summarise(bars, value = sum(value), .by = c(column, up))
+  bars |>
+    semi_join(columns, by = c(column = "key")) |>
+    transmute(
+      column = factor(column, columns$key),
+      column_block = factor(column_block, levels(columns$column_block)), up,
+      database = factor(collection, names(DATABASE_COLOURS)), value
+    ) |>
+    set_count_bars(
+      columns, sprintf("Sets, FDR ≤ %s<br>down · up", ALPHA),
+      nrow = 2, angled = TRUE, limits = range(0, totals$value)
+    ) +
+    theme(plot.margin = margin(0, 1.5, 1.5, 1.5))
 }
 
 # The leading-edge heatmaps' inputs. Mice in heatmap order (group, then mouse number) with the

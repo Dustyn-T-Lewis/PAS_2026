@@ -15,7 +15,7 @@ cells <- sens$model_fgsea |>
   mutate(column = paste(contrast, model))
 keys <- expand_grid(contrast = COMPARISON_CONTRASTS, model = MODELS)
 columns <- grid_columns(
-  set_names(paste(keys$contrast, keys$model), keys$model), CONTRAST_SHORT[keys$contrast]
+  set_names(paste(keys$contrast, keys$model), keys$model), CONTRAST_NAMES[keys$contrast]
 )
 
 plot <- dot_grid(
@@ -23,7 +23,7 @@ plot <- dot_grid(
     inner_join(select(rows, term, row, block, shade), by = "term") |>
     transmute(
       column = factor(column, columns$key),
-      column_block = factor(CONTRAST_SHORT[contrast], CONTRAST_SHORT), row, block, shade,
+      column_block = factor(CONTRAST_NAMES[contrast], CONTRAST_NAMES), row, block, shade,
       value = NES, p = padj, sig = padj <= ALPHA
     ),
   columns, "Figure 1 Rows Under Models A, B and C",

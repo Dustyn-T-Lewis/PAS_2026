@@ -1,42 +1,41 @@
-# Figure 1, pathways shifted by PAS: panel A laid out as HRvLR's Figure 3 C and D, the side
-# columns and row labels left of the grid, the leading-edge bars right of it and the count bars
-# under it, the keys in the space under the row labels; its legend (03_Figures/figure_legends.txt).
-# Then Supplementary Figures 1 and 2, and Supplementary Table 1 with their panels' tables, every
-# protein in the three comparison contrasts and every contrast fgsea behind them.
+# Figure 1, pathways shifted by PAS. Panel A: the contrast grid, with each row's fibre r, model
+# B/C FDR and leading-edge share to its left and its name to its right. Panel B: the same rows at
+# each trait within each sex. Count bars sit under both grids on one scale and the keys under
+# those; its legend (03_Figures/figure_legends.txt). Then Supplementary Figures 1 and 2, and
+# Supplementary Table 1 with their panels' tables, every protein in the three comparison contrasts
+# and every contrast fgsea behind them.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
 panels <- run_panels("Figure_1")
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-parts <- panels$A_pathways$plot
+a <- panels$A_pathways$plot
+b <- panels$B_traits$plot
+grids <- letter_titles(list(a = a$grid, b = b$grid))
 no_key <- theme(legend.position = "none")
 horizontal <- \(name) guide_colourbar(title = name, barwidth = unit(14, "mm"))
-# Left-aligned, so the count bars' axis keeps clear of them.
-keys <- wrap_plots(
-  key_rows(
-    parts$grid + guides(
+keys <- key_rows(
+  list(
+    a$grid + guides(
       fill = "none", shape = "none",
       size = guide_legend(nrow = 1, override.aes = list(fill = "grey65"))
     ),
-    parts$grid + guides(size = "none", shape = "none", fill = horizontal("NES")),
-    parts$side + guides(fill = horizontal("Absolute fibre r")),
-    parts$grid + guides(size = "none", fill = "none"),
-    parts$bars + guides(fill = guide_legend(nrow = 2))
+    a$grid + guides(size = "none", fill = "none"),
+    a$grid + guides(size = "none", shape = "none", fill = horizontal("NES")),
+    a$side + guides(fill = horizontal("Absolute fibre r"))
   ),
-  plot_spacer(),
-  widths = c(1, 0.3)
-) &
-  theme(plot.background = element_blank())
-columns <- nrow(distinct(parts$grid$data, column))
-figure <- wrap_plots(
-  S = parts$side + no_key, G = parts$grid + no_key,
-  E = free(parts$edges, type = "space", side = "b"),
-  K = keys, B = free(parts$bars + no_key, type = "space", side = "l"),
-  design = "SGE\nKB#", widths = c(2.6, columns, 2.6),
-  heights = c(panels$A_pathways$rows * 5.2, 30)
+  b$bars + guides(fill = guide_legend(nrow = 1))
 )
-save_figure(figure, "Figure_1", 240, 205)
+columns <- \(grid) nrow(distinct(grid$data, column))
+figure <- wrap_plots(
+  S = a$side + no_key, E = free(a$edges, type = "space", side = "b"),
+  G = grids$a + no_key, T = grids$b + no_key,
+  A = free(a$bars + no_key, type = "space", side = "l"), B = b$bars + no_key, K = keys,
+  design = "SEGT\n##AB\nKKKK", widths = c(3.6, 3.4, columns(a$grid), columns(b$grid)),
+  heights = c(panels$A_pathways$rows * 4.8, 28, 12)
+)
+save_figure(figure, "Figure_1", 240, 225)
 figure_legend("Figure_1", values = list(
   alpha = ALPHA, mice = nrow(fit$targets), fibre_df = enr$fibre_df
 ))
