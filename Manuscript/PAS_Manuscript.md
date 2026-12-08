@@ -76,7 +76,7 @@ Three further results sit in the nominal tier or in side lists. GO Slim compartm
 
 **INSERT FIGURE 1 HERE**
 
-**Figure 1.** Pathways shifted by PAS. Legend in `figure_legends.txt`.
+**Figure 1.** Pathways shifted by PAS. fgsea on each comparison contrast's moderated t (F, PAS against VEH in females; M, in males; T×S, the female PAS effect minus the male), up to six sets per contrast at FDR ≤ 0.05, one per group of sets sharing a leading edge; MitoCarta sets from the MitoCarta normalisation in their own block, grouped by the contrast that chose them. Each set is drawn in all three contrasts and, within each sex, at each trait (fgsea on the protein-trait association t, group means and sv1 fitted). Fill, NES; area, −log10 FDR; black ring, FDR ≤ 0.05; box, the contrast that chose the row; coloured square, the set's database. Fibre r: Pearson r between the set's leading-edge mean (each protein z-scored across the 20 mice) and the GO:CC contractile muscle fibre score, both with the four group means removed (df 15), at the contrast that chose the row; the shade runs from white at r = 0 to dark grey at an absolute r of 1. FDR B/C: the larger of the set's fgsea FDRs at that contrast under model B (group means, run depth, MitoCarta share and contractile share) and model C (model A plus the two shares), area and ring as in the grid (Supplementary Figure 2D). Bars under the grid: distinct sets at FDR ≤ 0.05 per column, up above zero and down below, by database, all columns on one scale. Bars right of the grid: the share of the set in the leading edge at the contrast that chose the row, labelled leading-edge proteins over set size. Codes as in Supplementary Figure 1E.
 
 ### *Pellet composition*
 
@@ -90,7 +90,7 @@ Pathway associations were far more numerous: 23 to 289 sets at FDR ≤ 0.05 per 
 
 **INSERT FIGURE 2 HERE**
 
-**Figure 2.** Pathways that track the phenotypes. Legend in `figure_legends.txt`.
+**Figure 2.** Pathways that track the phenotypes. fgsea on the protein-trait association t within each sex, up to 2 sets per sex per trait at FDR ≤ 0.05, one per group of sets sharing a leading edge, sets in Figure 1 passed over; drawn and keyed as Figure 1, each row shaded in its trait's colour and boxed at the trait that chose it; bars right of the grid, the leading-edge share at that trait. Fibre r as in Figure 1 (df 15), at the trait that chose the row. Models B and C were not fitted for trait associations. An association is co-movement across mice of the same group and says nothing about what PAS did. Supplementary Figure 3 draws the same grid at greater depth; Supplementary Table 2 gives the protein-level associations behind each row.
 
 ### *Proteins behind the pathway calls*
 
@@ -98,7 +98,7 @@ Figure 3 shows the leading-edge proteins of the 14 composition-robust rows in ea
 
 **INSERT FIGURE 3 HERE**
 
-**Figure 3.** Proteins behind the main pathway calls. Legend in `figure_legends.txt`.
+**Figure 3.** Proteins behind the main pathway calls. The 14 Figure 1 rows whose absolute fibre r is below 0.5 and whose FDR stays at or below 0.05 under both models B and C, each at the contrast that chose it: up to 8 of the set's leading-edge proteins, those with the largest absolute log2 fold change there. Cells, log2 abundance minus the protein's mean over its own sex's vehicle mice, clipped at ±1.5; MitoCarta sets from the MitoCarta normalisation. A white dot marks a mouse in which the protein was not detected (limpa's estimate). Mice 1 to 5 within each group; top bars, group, contractile muscle fibre score (GO:CC, z within sex) and the MitoCarta share of signal. Left strips: the Figure 1 block, then the protein's own absolute fibre r (white at 0, dark grey at 1), which shows when a row passes on its whole leading edge but its largest changes are contractile proteins. Slice titles, the contrast that chose the row, NES and FDR. Supplementary Figure 4 draws the other Figure 1 rows and every Figure 2 row.
 
 ### *Exploratory analyses*
 
@@ -130,7 +130,7 @@ In mice with hindlimb ischaemia, PAS changed few gastrocnemius proteins and chan
 
 ## REFERENCES
 
-Burke BI, Valentino TR, Ismaeel A, et al. Exercise-associated microbial metabolites prevent skeletal muscle atrophy in adult female mice. Nat Commun. 2026;17(1). doi:10.1038/s41467-026-74852-w
+Burke BI, Valentino TR, Ismaeel A, et al. Exercise-associated microbial metabolites prevent skeletal muscle atrophy in adult female mice. Nat Commun. 2026;17(1):8512. doi:10.1038/s41467-026-74852-w
 
 Demichev V, Messner CB, Vernardis SI, Lilley KS, Ralser M. DIA-NN: neural networks and interference correction enable deep proteome coverage in high throughput. Nat Methods. 2020;17(1):41-44. doi:10.1038/s41592-019-0638-x
 
@@ -166,4 +166,5 @@ Xiao Y, Hsiao TH, Suresh U, et al. A novel significance score for gene selection
 
 - The ischaemia model, PAS dosing and timeline, and how the six traits were measured: none is in the delivered files, and Burke et al. 2026 used hindlimb immobilisation, so it cannot be cited for them.
 - Sample preparation, chromatography, instrument, acquisition and DIA-NN settings.
-- Page ranges in the reference list were written from memory; titles, authors, journals, volumes, issues and DOIs were checked against Crossref or PubMed on 2026-12-08.
+- References were checked against Crossref or PubMed on 2026-12-08 (title, authors, journal, volume, issue, pages, DOI).
+- The three figure legends in Results are copies of `figure_legends.txt` as filled on that date; paste them again if a rerun changes a number.
