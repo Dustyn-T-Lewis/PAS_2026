@@ -1,9 +1,10 @@
-# Supplementary Figure 1 A: the design, drawn from 03_Figures/Figure_1/assets/design.png. Panel E's
-# sheet gives the groups, so the panel writes no sheet of its own.
+# Supplementary Figure 1 A: the design, from design.png beside the supplementary scripts, an image
+# made by hand that no script writes. Panel E's sheet gives the groups, so the panel writes no
+# sheet of its own.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
-  design = here("03_Figures", "Figure_1", "assets", "design.png"),
+  design = here("03_Figures", "Figure_1", "a_script", "supp", "design.png"),
   fit = output_path("02_Statistics", "01_Fit", "fit.rds")
 )
 targets <- readRDS(inputs[["fit"]])$targets

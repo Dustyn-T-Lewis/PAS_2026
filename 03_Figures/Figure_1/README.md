@@ -9,7 +9,7 @@ Which pathways PAS shifts in females, in males and differently by sex.
 | Supplementary Figure 2 (4 pages) | top proteins by Π, female against male, and set calls under models A, B and C (A to C); Figure 1 rows under each model (D); processing variants (E, F); compartments and named hypotheses (G, H) | 01_Fit, 03_Enrichment, 05_Sensitivity |
 | Supplementary Table 1 | one sheet per panel with data, then every protein in the three comparison contrasts (both universes) and every contrast fgsea | |
 
-`assets/design.png` is the image in Supplementary Figure 1A; see [`assets/README.md`](assets/README.md).
+`a_script/supp/design.png` is the study design in Supplementary Figure 1A. It was made by hand, outside the pipeline; no script writes it and `S1_A_design.R` reads it.
 
 | Folder | Holds |
 |---|---|
