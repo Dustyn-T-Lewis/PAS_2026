@@ -1,6 +1,7 @@
 # The statistical helpers of 00_Setup/Shared_functions/helpers.R, each against a value worked out
 # by hand or by a base R function.
 #   Rscript -e 'testthat::test_dir("tests/testthat")'
+library(testthat)
 suppressPackageStartupMessages(source(here::here("00_Setup", "Shared_functions", "helpers.R")))
 
 test_that("jaccard is shared over union", {
