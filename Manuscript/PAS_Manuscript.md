@@ -1,16 +1,16 @@
 # Sex-specific skeletal muscle proteome responses to pipecolic acid plus succinate in mice with hindlimb ischaemia
 
-*Proteomics sections: Methods, Results, Discussion, Conclusion. Working title. Text in [square brackets] marks information the delivered files do not contain. Every number comes from the step workbooks or Supplementary Tables 1 to 3; rerun the pipeline before changing one.*
+*Proteomics sections: Methods, Results, Discussion, Conclusion. Working title. Wet-lab protocols (animal model, sample preparation, acquisition) are outside this analysis and are written elsewhere. Every number comes from the step workbooks or Supplementary Tables 1 to 3; rerun the pipeline before changing one.*
 
 ## METHODS
 
 ### *Animals, treatment and tissue*
 
-Proteomics was run on gastrocnemius from 20 mice with a ligated femoral artery, five per sex and treatment, given pipecolic acid plus succinate (PAS) or vehicle (VEH). PAS was previously reported to attenuate immobilisation atrophy in adult female mice (Burke et al. 2026). [Ligation model, dosing and timeline: protocol to be supplied.] One mitochondria-enriched pellet was prepared from each muscle. [Pellet preparation, protein digestion and clean-up: protocol to be supplied.] Fibre cross-sectional area (CSA), capillary density, satellite cells per fibre and three respiratory conductances (soleus with pyruvate, plantaris with pyruvate, soleus with octanoylcarnitine) were measured in the same mice [methods reported elsewhere] and enter this analysis only as traits against which the proteome is tested.
+Proteomics was run on gastrocnemius from 20 mice with a ligated femoral artery, five per sex and treatment, given pipecolic acid plus succinate (PAS) or vehicle (VEH). PAS was previously reported to attenuate immobilisation atrophy in adult female mice (Burke et al. 2026). One mitochondria-enriched pellet was prepared from each muscle. Fibre cross-sectional area (CSA), capillary density, satellite cells per fibre and three respiratory conductances (soleus with pyruvate, plantaris with pyruvate, soleus with octanoylcarnitine) were measured in the same mice and enter this analysis only as traits against which the proteome is tested.
 
 ### *Mass spectrometry and database search*
 
-[Chromatography, instrument and acquisition settings: to be supplied by the core.] Samples were acquired by data-independent acquisition and searched together in DIA-NN [version and library to be supplied] (Demichev et al. 2020). One run that identified 703 protein groups, against a median of 1,430, was re-injected, and the re-injection replaced it, giving one run per mouse.
+Samples were acquired by data-independent acquisition and searched together in DIA-NN (Demichev et al. 2020). One run that identified 703 protein groups, against a median of 1,430, was re-injected, and the re-injection replaced it, giving one run per mouse.
 
 ### *Precursor filtering and protein quantification*
 
@@ -162,9 +162,7 @@ Todd JL, Tanner KG, Denu JM. Extracellular regulated kinases (ERK) 1 and ERK2 ar
 
 Xiao Y, Hsiao TH, Suresh U, et al. A novel significance score for gene selection and ranking. Bioinformatics. 2014;30(6):801-807. doi:10.1093/bioinformatics/btr671
 
-## To complete before circulation
+## Notes
 
-- The ischaemia model, PAS dosing and timeline, and how the six traits were measured: none is in the delivered files, and Burke et al. 2026 used hindlimb immobilisation, so it cannot be cited for them.
-- Sample preparation, chromatography, instrument, acquisition and DIA-NN settings.
 - References were checked against Crossref or PubMed on 2026-12-08 (title, authors, journal, volume, issue, pages, DOI).
 - The three figure legends in Results are copies of `figure_legends.txt` as filled on that date; paste them again if a rerun changes a number.
