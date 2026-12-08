@@ -162,7 +162,7 @@ block_strips <- function(x = NULL, y = NULL) {
   }
   ggh4x::strip_themed(
     background_x = band(x), text_x = text(x),
-    background_y = band(y), text_y = text(y, angle = 90)
+    background_y = band(y), text_y = text(y, angle = rep(90, length(y)))
   )
 }
 
@@ -487,7 +487,7 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
 # with the contractile fibre score) as a tile shaded by |r|, and, where rows has fdr_bc, the larger
 # of its fgsea FDRs under models B and C (05_Sensitivity) as a dot sized and ringed as the grid's.
 # rows holds row, block, shade, fibre_r and optionally fdr_bc; row_labels = FALSE leaves the labels
-# to the grid beside it. Figure 3 keeps the Figure 1 rows with absolute fibre r < FIBRE_R that stay
+# and row strips to the grid beside it. Figure 3 keeps the Figure 1 rows with absolute fibre r < FIBRE_R that stay
 # at FDR <= ALPHA under both models.
 FIBRE_R <- 0.5
 fibre_label <- \(r) minus_sign(str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1."))
@@ -523,7 +523,7 @@ side_grid <- function(rows, size_name = "FDR", row_labels = TRUE) {
     ) +
     ggh4x::facet_grid2(block ~ column_block,
       scales = "free", space = "free", switch = "y",
-      strip = block_strips(strong(blocks), strong(row_blocks))
+      strip = block_strips(strong(blocks), if (row_labels) strong(row_blocks))
     ) +
     scale_fill_gradient(
       low = "grey97", high = "grey25", limits = c(0, 1), breaks = c(0, 0.5, 1),
@@ -541,6 +541,7 @@ side_grid <- function(rows, size_name = "FDR", row_labels = TRUE) {
       } else {
         element_blank()
       },
+      strip.text.y.left = if (!row_labels) element_blank(),
       panel.spacing = unit(0.8, "mm"), legend.position = "right",
       plot.margin = margin(1.5, 0, 0, 1.5)
     )
@@ -618,7 +619,7 @@ edge_bars <- function(rows) {
     n = lengths(str_split(leading_edge, ";")), share = n / size,
     colour = light(strong(block), 0.35), label = sprintf("%d/%d", n, size)
   ) |>
-    share_bars("Leading edge, %")
+    share_bars("Leading edge")
 }
 
 # The columns the contrast and trait grids share, for the sets in terms: the fgsea result in each
