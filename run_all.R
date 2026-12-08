@@ -34,12 +34,4 @@ for (step in c(processing, statistics, figures)) {
   status <- system2("Rscript", c(shQuote(file.path(root, step)), ">>", shQuote(log_file), "2>&1"))
   if (status != 0) stop("failed: ", step, " (see run_all.log)")
 }
-# The version of every package the scripts call, recorded once for the whole run.
-used <- unique(renv::dependencies(root, progress = FALSE)$Package)
-versions <- sessioninfo::package_info(used, dependencies = FALSE)
-write.csv(
-  with(versions, data.frame(package, version = ondiskversion, source)),
-  file.path(root, "00_Setup", "package_versions.csv"),
-  row.names = FALSE
-)
 message("done")

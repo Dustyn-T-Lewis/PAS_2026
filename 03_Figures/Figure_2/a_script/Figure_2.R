@@ -7,7 +7,6 @@ source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
 panels <- run_panels("Figure_2")
 panel <- panels$A_leading_edge
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 save_figure(panel$plot, "Figure_2", panel$width_mm, panel$height_mm)
 figure_legend("Figure_2", values = list(

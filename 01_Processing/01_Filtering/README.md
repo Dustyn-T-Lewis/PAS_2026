@@ -12,7 +12,7 @@ Turns DIA-NN precursors into a filtered, contaminant-free precursor matrix. No m
 
 - `limpa::readDIANN()` at q ≤ 0.01 on `Q.Value`, `Lib.Q.Value` and `Lib.PG.Q.Value`, the set the limpa vignette gives for match-between-runs searches. The report does not record whether MBR was used; every `Q.Value` and `Lib.Q.Value` in it is already below 0.01.
 - Removed in order: all-missing precursors, cRAP-only groups, shared peptides (`filterNonProteotypicPeptides()`), compound groups (`filterCompoundProteins()`), and groups whose symbols are all keratin, immunoglobulin or haemoglobin.
-- Singleton peptides are kept. Albumin, fibrinogen and complement are kept; `contaminant_share` gives their share per group.
+- Singleton peptides are kept. Albumin, fibrinogen and complement are kept.
 
 ## Results
 

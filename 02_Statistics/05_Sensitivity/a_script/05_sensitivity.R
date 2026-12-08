@@ -1,6 +1,6 @@
-# How much the protein results depend on choices made once. Each row changes one choice from the
-# baseline and refits the three comparison contrasts in the full proteome exactly as 01_Fit does
-# (contrastAsCoef, dpcDE, eBayes):
+# How much the protein results depend on choices made once. The baseline is 01_Fit's full-proteome
+# result; each other row changes one choice and refits the three comparison contrasts exactly as
+# 01_Fit does (contrastAsCoef, dpcDE, eBayes):
 #   detection slope ALT_SLOPES instead of 02_Quantification's (dpcQuant rerun, restricted to the
 #   baseline proteins and normalised by the method the full universe chose);
 #   measured run depth instead of the surrogate variable, or no adjustment;
@@ -58,7 +58,6 @@ requantify <- function(slope) {
 with_covariate <- \(value) cbind(d$design[, group_cols], covariate = value - mean(value))
 slopes <- map(ALT_SLOPES, \(slope) list(y = requantify(slope), design = d$design, weights = TRUE))
 variants <- c(
-  list(baseline = list(y = baseline_y, design = d$design, weights = TRUE)),
   set_names(slopes, sprintf("slope %.1f", ALT_SLOPES)),
   list(
     `run depth instead of sv1` = list(
@@ -108,22 +107,21 @@ model_proteins <- imap(models, \(design, m) {
 }) |>
   list_rbind() |>
   left_join(genes, by = "feature")
-results <- imap(variants, \(v, name) mutate(fit_variant(v), variant = name, .before = 1)) |>
-  list_rbind() |>
-  left_join(genes, by = "feature") |>
-  bind_rows(
-    model_proteins |>
-      filter(universe == "full") |>
-      mutate(variant = paste("model", model), .keep = "unused") |>
-      select(-universe)
-  ) |>
+results <- bind_rows(
+  mutate(filter(fit$protein_contrasts, universe == "full"), variant = "baseline"),
+  imap(variants, \(v, name) mutate(fit_variant(v), variant = name)) |>
+    list_rbind() |>
+    left_join(genes, by = "feature"),
+  mutate(filter(model_proteins, universe == "full"), variant = paste("model", model))
+) |>
   select(variant, feature, contrast, gene, logFC, P.Value, adj.P.Val)
 
 # Model A's fgsea is 03_Enrichment's; B and C rerun it on their own moderated t.
 model_fgsea <- model_proteins |>
   nest(.by = c(model, universe, contrast)) |>
   mutate(fgsea = map2(data, universe, \(x, u) {
-    select(fgsea_of(gene_ranks(x), gs$tested[[u]], TEST_WINDOW[[u]]), term, NES, p, padj)
+    fgsea_of(gene_ranks(x), gs$tested[[u]], TEST_WINDOW[[u]], collapse = FALSE) |>
+      select(term, NES, p, padj)
   })) |>
   select(-data) |>
   unnest(fgsea) |>
@@ -136,15 +134,9 @@ set_fdr <- shown |>
     ),
     by = c("contrast", "universe", "term")
   ) |>
-  relocate(fdr_A, .before = fdr_B) |>
-  mutate(holds_B = fdr_B <= ALPHA, holds_C = fdr_C <= ALPHA)
+  relocate(fdr_A, .before = fdr_B)
 set_counts <- model_fgsea |>
-  left_join(mutate(shown, shown = TRUE), by = c("contrast", "universe", "term")) |>
-  summarise(
-    sets_fdr_le_0.05 = sum(padj <= ALPHA),
-    shown_fdr_le_0.05 = sum(padj <= ALPHA & coalesce(shown, FALSE)),
-    .by = c(model, contrast, universe)
-  ) |>
+  summarise(sets_fdr_le_0.05 = sum(padj <= ALPHA), .by = c(model, contrast, universe)) |>
   arrange(factor(contrast, COMPARISON_CONTRASTS), universe, model)
 
 baseline <- filter(results, variant == "baseline")
@@ -160,40 +152,33 @@ counts <- results |>
       count(variant, contrast, name = "top_shared"),
     by = c("variant", "contrast")
   ) |>
-  mutate(variant = factor(variant, c(names(variants), paste("model", names(models))))) |>
+  mutate(variant = factor(variant, unique(results$variant))) |>
   arrange(contrast, variant)
 named <- baseline |>
   filter(adj.P.Val <= FDR_LOOSE) |>
   select(contrast, feature) |>
   inner_join(results, by = c("contrast", "feature")) |>
   select(variant, contrast, feature, gene, logFC, P.Value, adj.P.Val)
-# The baseline row refits 01_Fit's model, so its p-values should match 01_Fit's.
-baseline_vs_fit <- fit$protein_contrasts |>
-  filter(universe == "full", contrast %in% COMPARISON_CONTRASTS) |>
-  select(contrast, feature, fit_p = P.Value) |>
-  inner_join(baseline, by = c("contrast", "feature")) |>
-  summarise(max_abs_p_difference = max(abs(fit_p - P.Value)))
 
-plot_index <- preview_pdf(file.path(out$reports, "05_sensitivity.pdf"), list(
-  "proteins at p <= 0.05 per variant and contrast" = \() {
-    m <- xtabs(p_le_0.05 ~ variant + contrast, counts)
-    par(mar = c(10, 4, 2, 1))
-    barplot(t(m), beside = TRUE, las = 2, legend.text = colnames(m), ylab = "p <= 0.05")
-  }
-))
+grDevices::cairo_pdf(
+  file.path(out$reports, "05_sensitivity.pdf"),
+  width = 7, height = 5, onefile = TRUE
+)
+par(mar = c(10, 4, 2, 1))
+barplot(t(xtabs(p_le_0.05 ~ variant + contrast, counts)),
+  beside = TRUE, las = 2, legend.text = TRUE, ylab = "p <= 0.05"
+)
+invisible(dev.off())
 
 saveRDS(
   list(
-    counts = counts, named = named, top_n = TOP_N, model_designs = models,
+    counts = counts, named = named, top_n = TOP_N,
     model_fgsea = model_fgsea, set_fdr = set_fdr, set_counts = set_counts
   ),
   file.path(out$data, "sensitivity.rds")
 )
 write_workbook(
-  list(
-    counts = select(counts, -tests), named = named, set_fdr = set_fdr,
-    set_counts = set_counts, plot_index = plot_index
-  ),
+  list(counts = select(counts, -tests), named = named, set_fdr = set_fdr, set_counts = set_counts),
   c(
     str_glue(
       "Per variant and contrast, of the {nrow(baseline_y)} full-proteome proteins: proteins at ",
@@ -201,16 +186,8 @@ write_workbook(
       "p-values stay in the variant's {TOP_N} smallest."
     ),
     "Every protein at FDR <= 0.10 in the baseline: log2 FC, p and FDR under each variant.",
-    paste(
-      "Every set 03_Enrichment shows: fgsea FDR under models A, B and C, and whether it stays at",
-      "FDR <= 0.05 under B and under C."
-    ),
-    "Per model, contrast and universe: sets at FDR <= 0.05, and shown sets still at FDR <= 0.05.",
-    "Which PDF page shows what."
+    "Every set 03_Enrichment shows: fgsea FDR under models A, B and C.",
+    "Per model, contrast and universe: sets at FDR <= 0.05."
   ),
   out$workbook
 )
-
-baseline_vs_fit
-counts
-set_counts

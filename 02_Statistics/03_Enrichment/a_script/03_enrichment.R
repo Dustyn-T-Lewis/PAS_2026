@@ -14,6 +14,10 @@ inputs <- c(
 gs <- readRDS(inputs[["gene_sets"]])
 fit <- readRDS(inputs[["fit"]])
 pellet <- readRDS(inputs[["composition"]])$pellet
+grDevices::cairo_pdf(
+  file.path(out$reports, "03_enrichment.pdf"),
+  width = 7, height = 5, onefile = TRUE
+)
 
 sets <- map(gs$tested, \(x) unlist(unname(x), recursive = FALSE))
 universes <- set_names(names(gs$tested))
@@ -27,10 +31,6 @@ enrichment_tables <- map(set_names(COMPARISON_CONTRASTS), \(cn) {
   })
 })
 
-families <- gs$goslim |>
-  transmute(term, family = str_split(slim, "; ")) |>
-  unnest(family) |>
-  filter(family != "")
 score_stats <- fit$score_contrasts |>
   filter(level == "pathway", contrast %in% COMPARISON_CONTRASTS) |>
   select(
@@ -42,25 +42,37 @@ results <- map(enrichment_tables, \(by_universe) {
     list_rbind()
 }) |>
   list_rbind() |>
-  left_join(
-    summarise(families, families = paste(family, collapse = "; "), .by = term),
-    by = "term"
-  ) |>
   left_join(score_stats, by = c("contrast", "term")) |>
   transmute(
     contrast, universe,
     collection = database, term, NES, p, padj, size, direction,
-    shown, score_logFC, score_p, score_fdr, r_group, families,
+    shown, score_logFC, score_p, score_fdr, r_group,
     leading_edge = collapse_members(leading_edge)
   ) |>
   arrange(factor(contrast, COMPARISON_CONTRASTS), universe, collection, p)
+# fgsea's own table of running scores for the five strongest full-proteome sets each way.
+walk(COMPARISON_CONTRASTS, \(cn) {
+  top <- results |>
+    filter(contrast == cn, universe == "full") |>
+    slice_min(p, n = 5, by = direction, with_ties = FALSE) |>
+    arrange(desc(NES))
+  short <- str_remove(top$term, "^[A-Z]+_") |>
+    str_replace_all("_", " ") |>
+    str_to_sentence() |>
+    str_trunc(36)
+  print(fgsea::plotGseaTable(
+    set_names(sets$full[top$term], short), ranks[[cn]]$full,
+    transmute(top, pathway = short, NES, pval = p, padj),
+    gseaParam = 1
+  ))
+})
 
 # The side lists run on the ranking the main tests used, with side_list_size()'s windows on the
 # full proteome's ranked genes.
 side_windows <- side_list_size(length(ranks[[1]]$full))
 side_list <- function(collection, size) {
   map(COMPARISON_CONTRASTS, \(cn) {
-    mutate(fgsea_of(ranks[[cn]]$full, collection, size), contrast = cn)
+    mutate(fgsea_of(ranks[[cn]]$full, collection, size, collapse = FALSE), contrast = cn)
   }) |>
     list_rbind() |>
     transmute(
@@ -152,32 +164,12 @@ fibre_r <- bind_rows(
   select(test, contrast, sex, phenotype, universe, term, n_leading_edge, r, p)
 stopifnot(!anyNA(fibre_r$r), !anyNA(protein_fibre_r$r))
 
-# fgsea's own table of running scores for the five strongest full-proteome sets each way.
-plot_index <- preview_pdf(
-  file.path(out$reports, "03_enrichment.pdf"),
-  set_names(
-    map(COMPARISON_CONTRASTS, \(cn) {
-      top <- results |>
-        filter(contrast == cn, universe == "full") |>
-        slice_min(p, n = 5, by = direction, with_ties = FALSE) |>
-        arrange(desc(NES))
-      short <- enrichVolcano::clean_label(top$term, width = 36)
-      \() {
-        print(fgsea::plotGseaTable(
-          set_names(sets$full[top$term], short), ranks[[cn]]$full,
-          transmute(top, pathway = short, NES, pval = p, padj),
-          gseaParam = 1
-        ))
-      }
-    }),
-    paste("strongest sets,", CONTRAST_LABELS[COMPARISON_CONTRASTS])
-  )
-)
+invisible(dev.off())
 
 saveRDS(
   list(
-    results = results, ranks = ranks, sets = sets, compartments = compartments,
-    literature = literature, association_fgsea = association_fgsea, fibre_r = fibre_r,
+    results = results, compartments = compartments, literature = literature,
+    association_fgsea = association_fgsea, fibre_r = fibre_r,
     protein_fibre_r = protein_fibre_r, fibre_df = partial_df
   ),
   file.path(out$data, "enrichment.rds")
@@ -185,14 +177,13 @@ saveRDS(
 write_workbook(
   list(
     fgsea = results, compartments = compartments, literature = literature,
-    association_fgsea = association_fgsea, fibre_r = fibre_r,
-    protein_fibre_r = protein_fibre_r, plot_index = plot_index
+    association_fgsea = association_fgsea, fibre_r = fibre_r, protein_fibre_r = protein_fibre_r
   ),
   c(
     paste(
       "Every tested set and contrast: NES, p, BH FDR, size, whether the figures show the set",
       "(at FDR ≤ 0.05 and kept by fgsea::collapsePathways, so no stronger set explains it),",
-      "singscore contrast (log2 FC, p, FDR, r with group), GO Slim families, leading edge."
+      "singscore contrast (log2 FC, p, FDR, r with group), leading edge."
     ),
     str_glue(
       "GO Slim cellular compartments, fgsea per contrast, full proteome; compartments with more ",
@@ -213,12 +204,7 @@ write_workbook(
     str_glue(
       "Every protein per universe: Pearson r with the contractile muscle fibre score, group ",
       "means removed from both (df {partial_df}), and p."
-    ),
-    "Which PDF page shows what."
+    )
   ),
   out$workbook
-)
-
-summarise(results,
-  fdr_le_0.05 = sum(padj <= ALPHA), shown = sum(shown), .by = c(contrast, universe)
 )

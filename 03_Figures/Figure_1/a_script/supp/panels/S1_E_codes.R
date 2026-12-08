@@ -1,6 +1,6 @@
 # Supplementary Figure 1 E: the codes every figure uses for groups, contrasts and traits, with each
 # trait's full name and unit (00_Setup/Input's dictionary), as a table in two columns. The sheet
-# adds the name each code has in the full-results sheets of Supplementary Tables 1 to 3.
+# adds the name each code has in the full-results sheets of Supplementary Tables 1 and 2.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 TRAIT_NAMES <- c(

@@ -5,10 +5,10 @@
 # MitoCarta share fitted onto PC1-PC2 (vegan::envfit). The PERMANOVA is run again with sv1 as the
 # first sequential term on the same unadjusted distances, so the design terms are read after sv1
 # without spending a df on removing it first (limma's removeBatchEffect help: its output is "not
-# intended to be used to prepare data for linear modeling"). For display only, the proteome is
-# ordinated again after removing sv1 (limma::removeBatchEffect, the four group means protected),
-# and each covariate's hold on the proteins is read before and after as the median |Spearman rho|
-# across proteins. Phenotypes: PCA of the six traits, scaled, with the same PERMANOVA.
+# intended to be used to prepare data for linear modeling"). Each covariate's hold on the proteins
+# is read before and after removing sv1 (sv1_removed(), the four group means protected) as the
+# median |Spearman rho| across proteins. Phenotypes: PCA of the six traits, scaled, with the same
+# PERMANOVA.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
@@ -35,11 +35,8 @@ d <- readRDS(inputs[["design"]])
 pellet <- readRDS(inputs[["composition"]])$pellet
 samples <- as_tibble(fit$targets) |>
   select(sample_id, treatment, sex, group) |>
-  mutate(pct_mito = fit$pct_mito[sample_id], run_depth = run_depth_log2(run_qc, sample_id)) |>
-  left_join(
-    select(run_qc, sample_id, precursors, protein_groups = proteins, raw_signal_rel = raw_rel),
-    by = "sample_id"
-  )
+  mutate(pct_mito = fit$pct_mito[sample_id], run_depth = run_depth_log2(run_qc, sample_id))
+grDevices::cairo_pdf(file.path(out$reports, "04_pca.pdf"), width = 7, height = 5, onefile = TRUE)
 
 permanova_of <- function(distances, terms = "sex * treatment") {
   set.seed(SEED)
@@ -51,13 +48,9 @@ permanova_of <- function(distances, terms = "sex * treatment") {
     as_tibble() |>
     select(term, df = Df, r2 = R2, f = `F`, p = `Pr(>F)`)
 }
-# test = FALSE gives the components alone, for an ordination drawn but not tested.
-ordinate <- function(x, scale, test = TRUE) {
+ordinate <- function(x, scale) {
   pca <- prcomp(x, center = TRUE, scale. = scale)
   variance <- pca$sdev^2 / sum(pca$sdev^2)
-  if (!test) {
-    return(list(pca = pca, variance = variance))
-  }
   distances <- dist(if (scale) scale(x) else x)
   permanova <- permanova_of(distances)
   dispersion <- vegan::betadisper(distances, samples$group)
@@ -72,37 +65,33 @@ E <- fit$E_norm$full[, samples$sample_id]
 stopifnot(
   identical(rownames(d$design), samples$sample_id), identical(pellet$sample_id, samples$sample_id)
 )
-adjusted <- limma::removeBatchEffect(E,
-  covariates = d$design[, "sv1"], design = model.matrix(~ 0 + group, samples)
-)
 samples$sv1 <- d$design[, "sv1"]
 proteome <- ordinate(t(E), scale = FALSE)
 sv1_permanova <- permanova_of(dist(t(E)), "sv1 + sex * treatment")
-after_sv1 <- ordinate(t(adjusted), scale = FALSE, test = FALSE)
-# A component's sign is arbitrary; each after-sv1 component is turned to agree with its namesake
-# before, so the two ordinations read the same way round.
-flip <- sign(diag(cor(proteome$pca$x[, 1:N_COMPONENTS], after_sv1$pca$x[, 1:N_COMPONENTS])))
-after_sv1$pca$x[, 1:N_COMPONENTS] <- sweep(after_sv1$pca$x[, 1:N_COMPONENTS], 2, flip, `*`)
 phenotype <- ordinate(as.matrix(fit$phenotypes[PHENOTYPES]), scale = TRUE)
+biplot(phenotype$pca, xlabs = samples$group, cex = 0.6)
+plot(proteome$dispersion, main = "Proteome dispersion")
 
-mito_envfit <- function(o) {
-  set.seed(SEED)
-  vegan::envfit(o$pca$x[, 1:2], samples["pct_mito"], permutations = PERMUTATIONS)
-}
-mito_vector_of <- function(f) {
-  tibble(
-    PC1 = f$vectors$arrows[1, 1], PC2 = f$vectors$arrows[1, 2],
-    r2 = unname(f$vectors$r), p = unname(f$vectors$pvals)
-  )
-}
-mito_fit <- mito_envfit(proteome)
-mito_vector <- mito_vector_of(mito_fit)
-mito_vector_after <- mito_vector_of(mito_envfit(after_sv1))
+set.seed(SEED)
+mito_fit <- vegan::envfit(proteome$pca$x[, 1:2], samples["pct_mito"], permutations = PERMUTATIONS)
+mito_vector <- tibble(
+  PC1 = mito_fit$vectors$arrows[1, 1], PC2 = mito_fit$vectors$arrows[1, 2],
+  r2 = unname(mito_fit$vectors$r), p = unname(mito_fit$vectors$pvals)
+)
+group <- factor(samples$group, FIGURE_GROUPS)
+xy <- proteome$pca$x[, 1:2]
+vegan::ordiplot(xy, type = "n", main = "Proteome PCA")
+points(xy, pch = SEX_SHAPES[samples$sex], col = GROUP_COLOURS[as.character(group)])
+vegan::ordiellipse(xy, group, kind = "sd", col = GROUP_COLOURS[levels(group)])
+plot(mito_fit, col = "grey20")
+legend("topleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
+invisible(dev.off())
 
 covariates <- pellet |>
-  mutate(sv1 = d$design[, "sv1"], run_depth = samples$run_depth) |>
+  mutate(sv1 = samples$sv1, run_depth = samples$run_depth) |>
   select(all_of(names(COVARIATES)))
 median_rho <- \(x, v) median(abs(cor(t(x), v, method = "spearman")))
+adjusted <- sv1_removed(E, samples$sv1, samples$group)
 covariate_rho <- map(list(before = E, after = adjusted), \(x) {
   map_dbl(covariates, \(v) median_rho(x, v))
 }) |>
@@ -128,31 +117,14 @@ scores <- function(o, n) {
     bind_cols(samples, .name_repair = "minimal")
 }
 proteome_scores <- scores(proteome, N_COMPONENTS)
-after_scores <- scores(after_sv1, N_COMPONENTS)
-phenotype_scores <- select(scores(phenotype, 2), -c(run_depth, protein_groups, raw_signal_rel))
+phenotype_scores <- select(scores(phenotype, 2), -run_depth)
 phenotype_loadings <- as_tibble(phenotype$pca$rotation[, 1:2], rownames = "phenotype")
-
-group <- factor(samples$group, FIGURE_GROUPS)
-plot_index <- preview_pdf(file.path(out$reports, "04_pca.pdf"), list(
-  "proteome PCA" = \() {
-    xy <- proteome$pca$x[, 1:2]
-    vegan::ordiplot(xy, type = "n", main = "Proteome PCA")
-    points(xy, pch = SEX_SHAPES[samples$sex], col = GROUP_COLOURS[as.character(group)])
-    vegan::ordiellipse(xy, group, kind = "sd", col = GROUP_COLOURS[levels(group)])
-    plot(mito_fit, col = "grey20")
-    legend("topleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
-  },
-  "phenotype PCA" = \() biplot(phenotype$pca, xlabs = samples$group, cex = 0.6),
-  "proteome dispersion by group" = \() plot(proteome$dispersion, main = "Proteome dispersion")
-))
 
 saveRDS(
   list(
     proteome_scores = proteome_scores, proteome_variance = proteome$variance,
     permanova = proteome$permanova, component_r2 = component_r2, mito_vector = mito_vector,
-    after_scores = after_scores, after_variance = after_sv1$variance,
     sv1_permanova = sv1_permanova, permutations = PERMUTATIONS, proteins = nrow(E),
-    after_mito_vector = mito_vector_after,
     covariate_rho = covariate_rho, rho_chance = rho_chance,
     chance_permutations = CHANCE_PERMUTATIONS,
     phenotype_scores = phenotype_scores, phenotype_variance = phenotype$variance,
@@ -175,8 +147,7 @@ write_workbook(
     phenotype_loadings = phenotype_loadings,
     phenotype_permanova = mutate(phenotype$permanova, dispersion_p = c(
       phenotype$dispersion_p, rep(NA, nrow(phenotype$permanova) - 1)
-    )),
-    plot_index = plot_index
+    ))
   ),
   c(
     "Proteome PCA scores of the twenty mice, normalised full universe, centred, not scaled.",
@@ -197,13 +168,7 @@ write_workbook(
     ),
     "Phenotype PCA scores, six traits scaled.",
     "Phenotype PCA loadings on PC1 and PC2.",
-    "Phenotype PERMANOVA on scaled traits; betadisper p on row 1.",
-    "Which PDF page shows what."
+    "Phenotype PERMANOVA on scaled traits; betadisper p on row 1."
   ),
   out$workbook
 )
-
-proteome$permanova
-sv1_permanova
-covariate_rho
-phenotype$permanova

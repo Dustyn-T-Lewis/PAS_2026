@@ -36,7 +36,7 @@ figure <- wrap_elements(full = grid_and_bars) +
   inset_element(keys_b, left = 0.41, bottom = 0.03, right = 0.59, top = 0.2)
 save_figure(figure, "Figure_1", 200, 215)
 figure_legend("Figure_1", values = list(
-  alpha = ALPHA, mice = nrow(fit$targets), fibre_df = enr$fibre_df,
+  alpha = ALPHA,
   rows_per_sex = panels$B_trait_pathways$rows_per_sex
 ))
 write_figure_table(c(list(Figure_1 = panels), run_supplements("Figure_1")),

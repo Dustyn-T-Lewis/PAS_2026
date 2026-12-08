@@ -5,16 +5,13 @@
 # at FDR <= 0.05 and boxed in the contrast that chose it. A name is bold where the set's singscore
 # differs across mice at that contrast (01_Fit, p <= 0.05). Bars under the grid count each
 # contrast's distinct significant sets by direction and database. The sheet also carries each
-# row's fibre r and model B and C FDRs, which Supplementary Figure 2D draws.
+# row's fibre r, which Supplementary Figure 2D draws.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(
-  enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"),
-  sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds")
-)
+inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 enr <- readRDS(inputs[["enrichment"]])
 
-rows <- bold_confirmed(contrast_rows(enr, readRDS(inputs[["sensitivity"]])))
+rows <- bold_confirmed(contrast_rows(enr))
 drawn <- contrast_trait_grid(
   enr, rows, "Pathways Shifted by PAS",
   sprintf("5 up, 5 down per contrast<br>bold: singscore p ≤ %s; box: chosen in", ALPHA),
@@ -32,7 +29,7 @@ list(
   data = list(
     rows = transmute(rows,
       block = as.character(block), set = term, collection, label, chosen_in = contrast,
-      universe, NES, fdr = padj, score_p, fibre_r, fibre_p = p_fibre, fdr_B, fdr_C, fdr_bc,
+      universe, NES, fdr = padj, score_p, fibre_r, fibre_p = p_fibre,
       in_figure_2 = term %in% confirmed_rows(rows)$term
     ),
     cells = transmute(drawn$cells,

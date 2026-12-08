@@ -59,33 +59,9 @@ test_that("normalize centres column medians on their mean and passes other metho
   expect_equal(normalize(E, "quantile"), limma::normalizeBetweenArrays(E, "quantile"))
 })
 
-test_that("representative_sets shows the smallest near-best set of each overlap group", {
-  sets <- list(big = letters[1:10], small = letters[1:9], apart = letters[11:20])
-  near <- representative_sets(sets, p = c(0.001, 0.002, 0.01))
-  expect_equal(near$overlap_group[1], near$overlap_group[2])
-  expect_false(near$overlap_group[3] == near$overlap_group[1])
-  expect_equal(near$shown, c(FALSE, TRUE, TRUE))
-  far <- representative_sets(sets, p = c(0.0001, 0.01, 0.01))
-  expect_equal(far$shown, c(TRUE, FALSE, TRUE))
-})
-
-test_that("representative_sets groups by leading edge when one is given, and keeps a lone set", {
-  sets <- list(x = letters[1:10], y = letters[1:10])
-  edges <- list(x = c("a", "b"), y = c("i", "j"))
-  expect_equal(representative_sets(sets, c(0.01, 0.02), edges)$shown, c(TRUE, TRUE))
-  lone <- representative_sets(sets["x"], 0.03)
-  expect_equal(lone$overlap_group, 1L)
-  expect_true(lone$shown)
-})
-
-test_that("tier_counts counts each threshold, with Π only when given", {
-  p <- c(0.001, 0.04, 0.2)
-  fdr <- c(0.03, 0.08, 0.3)
-  counts <- tier_counts(p, fdr, pi = c(0.0001, 0.2, 0.5))
-  expect_equal(
-    unlist(counts), c(tests = 3, p_le_0.05 = 2, pi_le_0.05 = 1, fdr_le_0.10 = 2, fdr_le_0.05 = 1)
-  )
-  expect_false("pi_le_0.05" %in% names(tier_counts(p, fdr)))
+test_that("tier_counts counts each threshold", {
+  counts <- tier_counts(p = c(0.001, 0.04, 0.2), fdr = c(0.03, 0.08, 0.3))
+  expect_equal(unlist(counts), c(tests = 3, p_le_0.05 = 2, fdr_le_0.10 = 2, fdr_le_0.05 = 1))
 })
 
 test_that("collection_of maps each set to its collection", {

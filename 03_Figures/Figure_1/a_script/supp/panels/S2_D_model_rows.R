@@ -9,7 +9,7 @@ inputs <- c(
   sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds")
 )
 sens <- readRDS(inputs[["sensitivity"]])
-rows <- contrast_rows(readRDS(inputs[["enrichment"]]), sens)
+rows <- contrast_rows(readRDS(inputs[["enrichment"]]))
 MODELS <- names(MODEL_NAMES)
 
 cells <- sens$model_fgsea |>

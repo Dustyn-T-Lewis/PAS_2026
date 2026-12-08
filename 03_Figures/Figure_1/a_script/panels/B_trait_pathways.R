@@ -7,20 +7,15 @@
 # co-movement across mice of one group and says nothing about what PAS did.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(
-  enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"),
-  sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds")
-)
+inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 enr <- readRDS(inputs[["enrichment"]])
-ROWS_PER_SEX <- 3
 
-panel_a <- contrast_rows(enr, readRDS(inputs[["sensitivity"]]))
-rows <- bold_confirmed(trait_rows(enr, ROWS_PER_SEX, skip = panel_a$term))
+rows <- bold_confirmed(trait_rows(enr, skip = contrast_rows(enr)$term))
 drawn <- contrast_trait_grid(
   enr, rows, "Pathways That Track the Traits",
   sprintf(
     "≤ %d per sex per trait, none from A<br>bold: singscore p ≤ %s; box: chosen in",
-    ROWS_PER_SEX, ALPHA
+    TRAIT_ROWS, ALPHA
   ),
   blocks = TRAIT_BLOCKS
 )
@@ -45,5 +40,5 @@ list(
     counts = semi_join(counts, drawn$columns, by = c(column = "key"))
   ),
   rows = nrow(rows),
-  rows_per_sex = ROWS_PER_SEX
+  rows_per_sex = TRAIT_ROWS
 )

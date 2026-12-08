@@ -1,5 +1,5 @@
-# Complexes: the CORUM complexes and MitoCarta pathways that a contrast shows (01_Fit's
-# shown flag: singscore p <= 0.05, one set per group of overlapping sets), against the three
+# Complexes: the CORUM complexes and MitoCarta pathways whose singscore differs in a comparison
+# contrast (01_Fit, p <= 0.05), against the three
 # contrasts and against each trait within each sex (association within sex and treatment, adjusted
 # for the surrogate variable), in the pathway grid. Dot fill: r-equivalent of the limma t, so
 # contrasts and traits share one scale; area: -log10 p; ring: BH FDR <= 0.05 over every scored set
@@ -14,7 +14,7 @@ BLOCKS <- c(complex = "CORUM", MitoCarta = "MitoCarta")
 in_scope <- \(x) filter(x, level == "complex" | collection == "MitoCarta")
 contrasts <- in_scope(fit$score_contrasts)
 shown <- contrasts |>
-  filter(any(shown & contrast %in% COMPARISON_CONTRASTS), .by = feature) |>
+  filter(any(P.Value <= ALPHA), .by = feature) |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
   mutate(key = if_else(level == "complex", "complex", "MitoCarta")) |>
   arrange(match(key, names(BLOCKS)), r_equiv)
@@ -62,7 +62,7 @@ grid <- dot_grid(
   columns, "Complexes and MitoCarta Pathways",
   sprintf(
     paste(
-      "Singscore p ≤ %s in a contrast, one per overlapping group; (n): measured members;",
+      "Singscore p ≤ %s in a contrast; (n): measured members;",
       "area: p; ring: FDR ≤ 0.05"
     ),
     ALPHA

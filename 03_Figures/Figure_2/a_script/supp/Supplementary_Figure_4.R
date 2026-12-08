@@ -8,7 +8,6 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 panels <- run_panels("Supplementary_Figure_4")
 panel <- panels$A_leading_edge
 enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 on_pages <- \(figure) paste(which(panel$figure == figure), collapse = " and ")
 legend <- page_legends("Supplementary_Figure_4",
@@ -16,7 +15,7 @@ legend <- page_legends("Supplementary_Figure_4",
     pages = length(panel$figure), panel_a_pages = on_pages("Figure 1A"),
     panel_b_pages = on_pages("Figure 1B"), max_proteins = LE_MAX_PROTEINS, clip = LE_CLIP,
     per_group = max(table(fit$targets$group)), fibre_df = enr$fibre_df,
-    figure_2_rows = nrow(confirmed_rows(contrast_rows(enr, sens)))
+    figure_2_rows = nrow(confirmed_rows(contrast_rows(enr)))
   )
 )
 # Each page's heatmaps keep their size from the top of the page.

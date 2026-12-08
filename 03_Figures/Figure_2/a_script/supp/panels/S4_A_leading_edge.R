@@ -8,7 +8,6 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(
   enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"),
-  sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"),
   fit = output_path("02_Statistics", "01_Fit", "fit.rds"),
   composition = output_path("02_Statistics", "02_Composition", "composition.rds"),
   proteins = output_path("01_Processing", "02_Quantification", "proteins.rds")
@@ -20,10 +19,8 @@ WIDTH_MM <- 178
 COLUMN_MM <- 5.6
 ROW_MM <- 2.1
 
-# Panel B's rows, as B_trait_pathways.R picks them.
-ROWS_PER_SEX <- 3
-panel_a <- contrast_rows(enr, readRDS(inputs[["sensitivity"]]))
-panel_b <- trait_rows(enr, ROWS_PER_SEX, skip = panel_a$term)
+panel_a <- contrast_rows(enr)
+panel_b <- trait_rows(enr, skip = panel_a$term)
 data <- heatmap_data(
   readRDS(inputs[["fit"]]), readRDS(inputs[["composition"]])$pellet,
   readRDS(inputs[["proteins"]])$proteins$other$n.observations, enr$protein_fibre_r

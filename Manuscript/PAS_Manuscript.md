@@ -22,7 +22,7 @@ Two universes were analysed: the full proteome, and the proteins in MitoCarta 3.
 
 All analyses were run in R 4.6.0. One linear model was fitted to all 20 mice with limpa (dpcDE, sample weights) and limma (Ritchie et al. 2015): four group means and one surrogate variable (sva; Leek and Storey 2007), which tracked run depth (r = 0.85 with log2 precursors identified) and did not differ by treatment. Three contrasts answer the study's questions: PAS against VEH in females, PAS against VEH in males, and the treatment-by-sex interaction (the female PAS effect minus the male). Because limpa's precision weights differ by protein, each contrast was refitted as a coefficient of an equivalent design (contrastAsCoef) before empirical Bayes moderation, so its standard error is exact.
 
-P-values were adjusted by the Benjamini-Hochberg method within universe and contrast. Results are reported in two tiers. The first is a false discovery rate (FDR) of 0.05 or below. The second is nominal, p ≤ 0.05 without adjustment, reported with the count expected by chance and treated as exploratory. Three statistics accompany each nominal protein: Π = p^|log2 fold change| (Xiao et al. 2014), a ranking that controls no error rate; the TREAT p-value for a change beyond 1.2-fold (McCarthy and Smyth 2009); and the local false sign rate from adaptive shrinkage (Stephens 2017). Each protein table records the mice per group in which the protein was detected, since limpa returns an estimate for a protein never observed in a group.
+P-values were adjusted by the Benjamini-Hochberg method within universe and contrast. Results are reported in two tiers. The first is a false discovery rate (FDR) of 0.05 or below. The second is nominal, p ≤ 0.05 without adjustment, reported with the count expected by chance and treated as exploratory. Nominal proteins are ranked by Π = p^|log2 fold change| (Xiao et al. 2014), which rewards large changes and controls no error rate. Each protein table records the mice per group in which the protein was detected, since limpa returns an estimate for a protein never observed in a group.
 
 ### *Gene set analysis*
 
@@ -40,7 +40,7 @@ Each protein was regressed on each z-scored trait within one sex, with the group
 
 ### *Multivariate structure and exploratory analyses*
 
-Principal component analysis and PERMANOVA (vegan, Euclidean distance, 999 permutations) described the full proteome. CORUM complex scores and co-abundance modules (WGCNA; Langfelder and Horvath 2008) were examined as exploratory analyses and are not reported as findings. Package versions are listed in `00_Setup/package_versions.csv`; the seed was 20260910 for every stochastic step.
+Principal component analysis and PERMANOVA (vegan, Euclidean distance, 999 permutations) described the full proteome. CORUM complex scores and co-abundance modules (WGCNA; Langfelder and Horvath 2008) were examined as exploratory analyses and are not reported as findings. The version of every package is pinned in `renv.lock`; the seed was 20260910 for every stochastic step.
 
 ## RESULTS
 
@@ -54,7 +54,7 @@ Three proteins passed FDR ≤ 0.05, all lower with PAS in females: the COP9 sign
 
 At FDR ≤ 0.10 there were 18 proteins in females and 4 in males. The female proteins were 14 lower with PAS (Cops3, Cops8, Dusp3, Mapk12, Appl1, Ugp2, Hook3, Ppp2r5e, Cand2, Prkar1a, Ipo5, Cul5, Sugt1, Mgll) and 4 higher (Dbi, Arl6ip5, Plbd2, Dynll2). The four male proteins were all lower (Cd36, Cd34, Nufip2, Slc2a4), and none held under every variant.
 
-The nominal tier was larger: 177 proteins in females (82 up, 95 down), 193 in males (74 up, 119 down) and 162 for the interaction, against 98 expected by chance in each (Supplementary Figure 1O). The share of true effects estimated from the p-value distributions was 7.9% in females, 2.8% in males and 9.7% for the interaction. Of the nominal proteins, 88, 90 and 96 also reached TREAT p ≤ 0.05 for a change beyond 1.2-fold, and 5, 1 and 0 reached a local false sign rate of 0.05.
+The nominal tier was larger: 177 proteins in females (82 up, 95 down), 193 in males (74 up, 119 down) and 162 for the interaction, against 98 expected by chance in each (Supplementary Figure 1O). The share of true effects estimated from the p-value distributions was 7.9% in females, 2.8% in males and 9.7% for the interaction.
 
 Ranked by Π, the female list was led by the proteins above together with Sik3 and Atox1. The male list was led by lower neurofilament and peripherin (Nefl, Prph), lower myosin-binding proteins (Mybpc1, Mybph), lower Cd34 and Slc2a4, and higher S100a9. The interaction list was led by contractile proteins (Mybph, Tpm1, Tmod4, Tnni2, Acta1, Tnnc2, Tnnt3), each with a more positive PAS effect in females than in males (Supplementary Figure 2A). Forty of the 142 interaction proteins at Π ≤ 0.05 were never detected in at least one of the four groups, 33 of them in PAS males, so those estimates rest on limpa's model.
 
@@ -146,13 +146,9 @@ Liu J, Furukawa M, Matsumoto T, Xiong Y. NEDD8 modification of CUL1 dissociates 
 
 Lyapina S, Cope G, Shevchenko A, et al. Promotion of NEDD8-CUL1 conjugate cleavage by COP9 signalosome. Science. 2001;292(5520):1382-1385. doi:10.1126/science.1059780
 
-McCarthy DJ, Smyth GK. Testing significance relative to a fold-change threshold is a TREAT. Bioinformatics. 2009;25(6):765-771. doi:10.1093/bioinformatics/btp053
-
 Rath S, Sharma R, Gupta R, et al. MitoCarta3.0: an updated mitochondrial proteome now with sub-organelle localization and pathway annotations. Nucleic Acids Res. 2021;49(D1):D1541-D1547. doi:10.1093/nar/gkaa1011
 
 Ritchie ME, Phipson B, Wu D, et al. limma powers differential expression analyses for RNA-sequencing and microarray studies. Nucleic Acids Res. 2015;43(7):e47. doi:10.1093/nar/gkv007
-
-Stephens M. False discovery rates: a new deal. Biostatistics. 2017;18(2):275-294. doi:10.1093/biostatistics/kxw041
 
 Todd JL, Tanner KG, Denu JM. Extracellular regulated kinases (ERK) 1 and ERK2 are authentic substrates for the dual-specificity protein-tyrosine phosphatase VHR. J Biol Chem. 1999;274(19):13271-13280. doi:10.1074/jbc.274.19.13271
 
