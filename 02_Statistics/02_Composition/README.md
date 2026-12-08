@@ -16,7 +16,7 @@ Scores what went into each pellet besides mitochondria and tests whether PAS cha
 
 ## Results
 
-- Proteins scored: contractile muscle fibre 53, blood microparticle 23, basement membrane 8, sarcoplasmic reticulum membrane 7, myelin sheath 7.
-- Females: the sarcoplasmic reticulum membrane score rises with PAS (+0.59, 95% CI 0.16 to 1.02, p 0.014).
-- Males: the contractile muscle fibre score falls with PAS (−0.42, 95% CI −0.75 to −0.08, p 0.023).
+- Proteins scored: contractile muscle fibre 76, blood microparticle 28, sarcoplasmic reticulum membrane 22, basement membrane 11, myelin sheath 9.
+- Females: the sarcoplasmic reticulum membrane score rises with PAS (+0.60, 95% CI 0.23 to 0.97, p 0.007).
+- Males: the contractile muscle fibre score falls with PAS (−0.38, 95% CI −0.75 to −0.002, p 0.049).
 - No share of signal changes in either sex (p ≥ 0.19).

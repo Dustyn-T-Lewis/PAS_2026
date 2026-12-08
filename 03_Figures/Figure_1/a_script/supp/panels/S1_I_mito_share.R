@@ -19,7 +19,8 @@ label <- paste(
     ))
   ),
   collapse = "\n"
-)
+) |>
+  minus_sign()
 
 plot <- ggplot(share, aes(group, pct_mito_signal)) +
   group_points(position_jitter(width = 0.15, height = 0, seed = SEED)) +

@@ -21,7 +21,7 @@ grid <- dot_grid(
       column = factor(contrast, columns$key), column_block = factor("Contrast"), row, block,
       shade, value = NES, p = padj, sig = padj <= ALPHA
     ),
-  columns, "Cellular Compartments", "GO Slim, fgsea, full proteome; ring: FDR ≤ 0.05",
+  columns, "Cellular Compartments", paste("GO Slim, fgsea, full proteome; ring:", SIG_LABEL),
   "NES", 3, "FDR"
 )
 

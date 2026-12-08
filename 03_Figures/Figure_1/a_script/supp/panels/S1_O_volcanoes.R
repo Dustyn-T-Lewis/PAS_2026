@@ -32,11 +32,14 @@ strips <- proteins |>
     CONTRAST_SHORT[contrast], up, down, ALPHA, fdr, ALPHA, pi0
   ))
 n_tested <- n_distinct(proteins$feature)
-TIER_COLOURS <- c(
-  set_names(DIRECTION_COLOURS, paste0(names(DIRECTION_COLOURS), ", FDR ≤ ", ALPHA)),
-  set_names(c("#F1B6DA", "#B8E186"), paste0(names(DIRECTION_COLOURS), ", p ≤ ", ALPHA)),
-  `not significant` = "grey80"
-)[c(1, 3, 4, 2, 5)]
+# In key order: down from full to light tone, then up from light to full.
+TIER_COLOURS <- set_names(
+  c(DIRECTION_COLOURS[["Down"]], "#F1B6DA", "#B8E186", DIRECTION_COLOURS[["Up"]], "grey80"),
+  c(
+    paste0("Down, ", c("FDR", "p"), " ≤ ", ALPHA), paste0("Up, ", c("p", "FDR"), " ≤ ", ALPHA),
+    "not significant"
+  )
+)
 proteins <- mutate(proteins, contrast = factor(contrast, COMPARISON_CONTRASTS))
 
 plot <- ggplot(proteins, aes(logFC, -log10(P.Value))) +

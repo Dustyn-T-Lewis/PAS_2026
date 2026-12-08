@@ -24,10 +24,10 @@ both <- both |>
   arrange(class != "Neither", class == "Both")
 pearson <- cor.test(both$logFC_female, both$logFC_male)
 spearman <- cor.test(both$logFC_female, both$logFC_male, method = "spearman", exact = FALSE)
-label <- sprintf(
+label <- minus_sign(sprintf(
   "Pearson r = %.2f (%.2f to %.2f)\nSpearman ρ = %.2f, %s", pearson$estimate,
   pearson$conf.int[1], pearson$conf.int[2], spearman$estimate, format_p(spearman$p.value)
-)
+))
 class_counts <- count(both, class)
 reach <- max(abs(c(both$logFC_female, both$logFC_male)))
 

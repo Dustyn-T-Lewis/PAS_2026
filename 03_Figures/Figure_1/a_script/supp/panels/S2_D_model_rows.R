@@ -27,7 +27,7 @@ plot <- dot_grid(
       value = NES, p = padj, sig = padj <= ALPHA
     ),
   columns, "Figure 1 Rows Under Models A, B and C",
-  "Columns: model within contrast; ring: FDR ≤ 0.05 in that model", "NES", 3, "FDR"
+  sprintf("Columns: model within contrast; ring: %s in that model", SIG_LABEL), "NES", 3, "FDR"
 ) +
   theme(axis.text.x = element_text(angle = 0, hjust = 0.5))
 

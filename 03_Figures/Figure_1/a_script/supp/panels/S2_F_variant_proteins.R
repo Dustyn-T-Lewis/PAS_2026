@@ -21,7 +21,7 @@ genes <- set_names(order$gene, paste(order$contrast, order$feature))
 
 plot <- ggplot(cells, aes(variant, row, fill = fdr)) +
   geom_tile(colour = "white", linewidth = 0.5) +
-  geom_text(aes(label = sprintf("%.1f", logFC), colour = fdr == FDR_BINS[1]),
+  geom_text(aes(label = minus_sign(sprintf("%.1f", logFC)), colour = fdr == FDR_BINS[1]),
     size = text_mm("dense")
   ) +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +

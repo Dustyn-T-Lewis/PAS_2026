@@ -28,7 +28,7 @@ keys <- wrap_plots(
   widths = c(1, 0.3)
 ) &
   theme(plot.background = element_blank())
-columns <- nrow(parts$grid$data |> distinct(column))
+columns <- nrow(distinct(parts$grid$data, column))
 figure <- wrap_plots(
   S = parts$side + no_key, G = parts$grid + no_key,
   E = free(parts$edges, type = "space", side = "b"),

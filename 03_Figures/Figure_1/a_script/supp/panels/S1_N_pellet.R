@@ -54,7 +54,7 @@ heatmap <- ComplexHeatmap::Heatmap(z,
   },
   width = unit(WIDTH_MM - 35, "mm"), height = unit(length(MEASURES) * 4.2, "mm"),
   heatmap_legend_param = list(
-    title = "Scaled across mice (z)", title_gp = le_gp("label", fontface = "bold", col = "grey20"),
+    title = "z across mice", title_gp = le_gp("label", fontface = "bold", col = "grey20"),
     labels_gp = le_gp("body"),
     direction = "horizontal", legend_width = unit(18, "mm"), grid_height = unit(2, "mm"),
     title_position = "topcenter", at = c(-2, 0, 2)

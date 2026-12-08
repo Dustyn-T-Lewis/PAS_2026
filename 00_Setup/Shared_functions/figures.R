@@ -190,6 +190,8 @@ letter_titles <- function(plots, start = 1) {
 
 # p as the labels print it, without scientific notation.
 format_p <- \(p) if_else(p < 0.001, "p < 0.001", sprintf("p = %.2g", p))
+# Printed numbers take the minus sign, not the hyphen sprintf() writes.
+minus_sign <- \(x) str_replace_all(x, "-", "−")
 
 # Readable gene-set names, HRvLR's way. pathway_name() drops the database prefix, puts the name in
 # sentence case and restores acronyms (set_abbreviations, HRvLR's table with the names PAS's sets
@@ -480,10 +482,7 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
 # rows holds row, block, shade, fibre_r and optionally fdr_bc. Figure 3 keeps the Figure 1 rows
 # with absolute fibre r < FIBRE_R that stay at FDR <= ALPHA under both models.
 FIBRE_R <- 0.5
-fibre_label <- \(r) {
-  str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1.") |>
-    str_replace("^-", "−")
-}
+fibre_label <- \(r) minus_sign(str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1."))
 side_grid <- function(rows, size_name = "FDR") {
   has_models <- has_name(rows, "fdr_bc")
   blocks <- c("Fibre r", if (has_models) "FDR B/C")

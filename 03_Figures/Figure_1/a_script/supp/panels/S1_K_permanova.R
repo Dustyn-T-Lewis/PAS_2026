@@ -5,7 +5,10 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 inputs <- c(pca = output_path("02_Statistics", "04_PCA", "pca.rds"))
 pca <- readRDS(inputs[["pca"]])
 STATES <- c(design = "Design terms only", sv1 = "sv1 fitted first")
-TERMS <- c(sv1 = "sv1", sex = "Sex", treatment = "Treatment", `sex:treatment` = CONTRAST_SHORT[[3]])
+TERMS <- c(
+  sv1 = "sv1", sex = "Sex", treatment = "Treatment",
+  `sex:treatment` = CONTRAST_SHORT[["treatment_by_sex"]]
+)
 
 terms <- bind_rows(
   mutate(pca$permanova, state = "design"), mutate(pca$sv1_permanova, state = "sv1")

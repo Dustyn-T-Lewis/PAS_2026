@@ -4,6 +4,8 @@
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(quantification = output_path("01_Processing", "02_Quantification", "proteins.rds"))
+# Key order: the method used, the other one allowed, then those that were not.
+STATUS <- c("chosen", "eligible", "changes SEs")
 benchmark <- readRDS(inputs[["quantification"]])$normalization |>
   pivot_longer(c(pcv, pmad, pev), names_to = "measure", values_to = "spread") |>
   mutate(
@@ -16,9 +18,12 @@ benchmark <- readRDS(inputs[["quantification"]])$normalization |>
 plot <- ggplot(benchmark, aes(spread, method)) +
   geom_point(aes(shape = status, colour = status), size = 1.4, stroke = 0.5) +
   facet_grid(universe ~ measure, scales = "free_x") +
-  scale_shape_manual(values = c(chosen = 16, eligible = 1, `changes SEs` = 4), name = NULL) +
+  scale_shape_manual(
+    values = c(chosen = 16, eligible = 1, `changes SEs` = 4), breaks = STATUS, name = NULL
+  ) +
   scale_colour_manual(
-    values = c(chosen = "black", eligible = "black", `changes SEs` = "grey60"), name = NULL
+    values = c(chosen = "black", eligible = "black", `changes SEs` = "grey60"), breaks = STATUS,
+    name = NULL
   ) +
   scale_x_continuous(breaks = scales::breaks_pretty(2), expand = expansion(mult = 0.3)) +
   labs(

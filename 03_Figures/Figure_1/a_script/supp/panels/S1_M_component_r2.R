@@ -14,7 +14,7 @@ plot <- ggplot(r2, aes(pc, factor)) +
   geom_tile(aes(fill = r2), colour = "white", linewidth = 0.4) +
   geom_text(aes(label = sprintf("%.2f", r2), colour = r2 > 0.5), size = text_mm("dense")) +
   scale_fill_gradient(
-    low = "grey97", high = "grey25", limits = c(0, 1), breaks = c(0, 0.5, 1), name = "R²",
+    low = "grey97", high = "grey25", limits = c(0, 1), breaks = c(0, 0.5, 1), name = "R²"
   ) +
   scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
   scale_x_discrete(
@@ -22,8 +22,8 @@ plot <- ggplot(r2, aes(pc, factor)) +
   ) +
   scale_y_discrete(expand = expansion(0)) +
   labs(
-    x = NULL, y = NULL, title = "What the Proteome Components Track",
-    subtitle = "R² of each factor on each component (its % of variance)"
+    x = NULL, y = NULL, title = "What Each Component Tracks",
+    subtitle = "R² of each factor on PC1 to PC4"
   ) +
   theme_figure() +
   theme(panel.grid = element_blank())

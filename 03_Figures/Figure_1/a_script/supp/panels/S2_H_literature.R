@@ -17,6 +17,8 @@ rows <- literature |>
   mutate(
     block = hypothesis |>
       str_replace("named in advance", "prespecified") |>
+      # One row cannot hold a two-line strip.
+      str_replace("Pipecolate handling", "Pipecolate") |>
       str_wrap(12) |>
       factor()
   ) |>
@@ -40,7 +42,7 @@ grid <- dot_grid(
     ),
   columns, "Literature-Informed and ROS Sets",
   paste0(
-    "By hypothesis; arrow: the direction it expected; ring: FDR ≤ 0.05<br>",
+    "By hypothesis; arrow: the direction it expected; ring: ", SIG_LABEL, "<br>",
     database_key(intersect(names(DATABASE_COLOURS), rows$collection))
   ),
   "NES", 3, "FDR",
