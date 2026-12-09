@@ -19,7 +19,7 @@ The draws and the over-representation shuffle proteins, not mice. Proteins of on
 
 ## Results
 
-- 21 complexes pass, 10 after folding. Three hold at FDR ≤ 0.05 in females, all lower with PAS: DDB2-COP9 signalosome, the 26S proteasome and MITRAC. The DDB2-COP9 complex also holds for treatment × sex. None holds at FDR in males.
+- 21 complexes pass, 10 after folding. Three hold at FDR ≤ 0.05 in females, all lower with PAS: DDB2-COP9 signalosome, the 26S proteasome and MITRAC. The DDB2-COP9 complex also passes for treatment × sex, but its members were detected in at most one of ten male pellets, so that comparison is not interpretable. None holds at FDR in males.
 - STRING maps 1,864 of 1,931 detected genes, with 6,537 physical links among them.
 - Females: the 90 lower proteins share 26 links against 7.3 expected (p 0.0005); the 79 higher share 2 against 2.9 (p 0.80). Six modules: COP9 signalosome with Hsp90 co-chaperones, proteasome, importins, dynein, integrin adhesion, RNA-binding proteins.
 - Males: the 113 lower proteins share 43 links against 13.8 (p 0.0005); the 71 higher share 11 against 1.4 (p 0.0005). Eight modules: spectrin-ankyrin skeleton, VCP-Ufd1-Npl4 with ribosomal proteins, lipid uptake, neurofilaments, dystrophin complex, troponin and thin filament, all lower; the calcium release unit, higher.
