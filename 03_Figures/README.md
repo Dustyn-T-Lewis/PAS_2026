@@ -19,6 +19,7 @@ Figure_n/
 |---|---|---|---|
 | [`Figure_1`](Figure_1/README.md) | Pathways PAS shifts (A) and pathways that track the traits (B) | 1, study, data and model; 2, proteins, sensitivity and named hypotheses; 3, the full trait grid | 1 |
 | [`Figure_2`](Figure_2/README.md) | Proteins behind the main pathway calls | 4, the other leading edges | 2 |
+| [`Figure_3`](Figure_3/README.md) | Protein complexes (A), network modules (B) and the female and male networks (C, D) | none | 3 |
 
 A panel script reads saved step outputs, draws one panel and returns `list(plot, data)`, some also its size or its parts; it saves nothing. `data` is the table the panel draws, or a named list of tables; a panel whose numbers are already in another sheet returns none. A composite runs its panels with `run_panels()`, letters them with `letter_titles()`, lays them out and saves with `save_figure()`. A main figure's composite then runs its supplements' composites (`run_supplements()`) and writes the table from all their panels with `write_figure_table()`. Shared figure code is in `00_Setup/Shared_functions/figures.R` and `tables.R`.
 

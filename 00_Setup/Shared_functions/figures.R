@@ -920,6 +920,104 @@ leading_edge_panel <- function(sets, data, width_mm, title, subtitle = NULL, col
 # is filed with the main figure it supports, under its a_script/supp/ and b_reports/supp/; any other
 # name is a folder of 04_Exploratory. Panel scripts are a_script/[supp/]panels/<letter>_<what>.R,
 # a supplement's prefixed S<m>_.
+# Networks (02_Statistics/06_Networks). A module's hand name is keyed by one of its proteins, so
+# the name follows the module wherever the clustering numbers it.
+MODULE_NAMES <- c(
+  Tln1 = "Integrin adhesion", Kpnb1 = "Importins", Cops8 = "COP9 signalosome, Hsp90 co-chaperones",
+  Psma5 = "Proteasome", Pcbp1 = "RNA-binding proteins", Dync1h1 = "Dynein",
+  Vcp = "VCP-Ufd1-Npl4, ribosome", Ryr1 = "Calcium release unit", Cd36 = "Lipid uptake",
+  Ank1 = "Spectrin-ankyrin skeleton", Nefl = "Neurofilaments", Dmd = "Dystrophin complex",
+  Tnnt3 = "Troponin", Tpm1 = "Thin filament"
+)
+module_names <- function(nodes) {
+  nodes |>
+    filter(!is.na(module)) |>
+    summarise(name = unname(MODULE_NAMES[intersect(names(MODULE_NAMES), gene)][1]), .by = module) |>
+    mutate(name = coalesce(name, ""), tag = str_squish(paste(module, name)))
+}
+# Each linked group laid out alone (Kamada-Kawai), scaled to its size, and the groups shelved in
+# rows from the largest, so none stretches to fill the panel.
+packed_layout <- function(net, gap = 1.3) {
+  groups <- igraph::components(net)
+  side <- pmax(sqrt(groups$csize), 1.6)
+  shelf_width <- 1.3 * sqrt(sum((side + gap)^2))
+  xy <- matrix(0, igraph::vcount(net), 2)
+  at <- c(x = 0, y = 0, height = 0)
+  for (k in order(-groups$csize)) {
+    own <- igraph::layout_with_kk(igraph::induced_subgraph(net, which(groups$membership == k)))
+    own <- apply(own, 2, \(v) (v - min(v)) / max(diff(range(v)), 1e-9))
+    if (at[["x"]] + side[k] > shelf_width) {
+      at <- c(x = 0, y = at[["y"]] - at[["height"]] - gap, height = 0)
+    }
+    xy[groups$membership == k, ] <- cbind(
+      at[["x"]] + own[, 1] * side[k], at[["y"]] - own[, 2] * side[k]
+    )
+    at <- c(x = at[["x"]] + side[k] + gap, y = at[["y"]], height = max(at[["height"]], side[k]))
+  }
+  xy
+}
+# One sex's network: node fill log2 FC, area -log10 of the Pi score, ring and bold name at
+# FDR <= FDR_LOOSE, a hull around each module tagged with its hand name. density is that sex's
+# rows of 06_Networks' density table, quoted in the subtitle.
+PI_CAP <- 6
+network_plot <- function(nodes, edges, density, title) {
+  # ggforce draws the hulls with concaveman and fails without it.
+  stopifnot(requireNamespace("concaveman", quietly = TRUE))
+  names <- module_names(nodes)
+  nodes <- nodes |>
+    left_join(select(names, module, tag), by = "module") |>
+    mutate(size = pmin(-log10(pi_score), PI_CAP), strong = adj.P.Val <= FDR_LOOSE)
+  net <- igraph::graph_from_data_frame(
+    edges[c("from", "to", "score")],
+    directed = FALSE, vertices = relocate(nodes, gene)
+  )
+  xy <- packed_layout(net)
+  tags <- tibble(tag = igraph::V(net)$tag, x = xy[, 1], y = xy[, 2]) |>
+    filter(!is.na(tag)) |>
+    summarise(x = mean(range(x)), y = max(y) + 0.45, .by = tag)
+  told <- \(d) {
+    with(filter(density, proteins_tested == d), sprintf(
+      "%s with PAS: %d links, %.0f expected (p = %s)", d, links, links_expected,
+      format(signif(p, 1), scientific = FALSE)
+    ))
+  }
+  ggraph::ggraph(net, layout = "manual", x = xy[, 1], y = xy[, 2]) +
+    ggforce::geom_mark_hull(
+      aes(x, y, group = tag, filter = !is.na(tag)),
+      fill = "grey85", colour = NA, alpha = 0.5, concavity = 4, expand = unit(2, "mm"),
+      radius = unit(1.5, "mm")
+    ) +
+    geom_text(
+      aes(x, y, label = str_wrap(tag, 18)), tags,
+      size = text_mm("dense"), fontface = "bold", lineheight = 0.9, vjust = 0
+    ) +
+    ggraph::geom_edge_link(aes(edge_alpha = score), edge_colour = "grey35", edge_width = 0.25) +
+    ggraph::geom_node_point(
+      aes(fill = logFC, size = size),
+      shape = 21, colour = "grey25", stroke = 0.2
+    ) +
+    ggraph::geom_node_point(
+      aes(size = size, filter = strong),
+      shape = 21, fill = NA, stroke = 0.8
+    ) +
+    ggraph::geom_node_text(
+      aes(label = name, fontface = if_else(strong, "bold.italic", "italic")),
+      size = text_mm("dense") * 0.9, repel = TRUE, max.overlaps = 40, segment.size = 0.12,
+      min.segment.length = 0.3, seed = SEED, bg.colour = "white", bg.r = 0.12, box.padding = 0.12
+    ) +
+    scale_fill_change(1.5, "log2 FC") +
+    ggraph::scale_edge_alpha(range = c(0.3, 0.8), guide = "none") +
+    scale_size(range = c(0.8, 4), limits = c(0, PI_CAP), name = "−log10 Π") +
+    scale_x_continuous(expand = expansion(mult = 0.12)) +
+    scale_y_continuous(expand = expansion(mult = 0.1)) +
+    labs(title = title, subtitle = paste0(told("lower"), "<br>", told("higher"))) +
+    theme_figure() +
+    theme(
+      axis.text = element_blank(), axis.title = element_blank(), axis.ticks = element_blank(),
+      panel.grid = element_blank(), panel.border = element_blank()
+    )
+}
+
 FIGURE_OF <- c(
   Supplementary_Figure_1 = "Figure_1", Supplementary_Figure_2 = "Figure_1",
   Supplementary_Figure_3 = "Figure_1", Supplementary_Figure_4 = "Figure_2"
