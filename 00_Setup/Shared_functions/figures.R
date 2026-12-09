@@ -1105,7 +1105,8 @@ figure_legend <- function(name, values = list()) {
   if (at$kind != "exploratory") {
     copy <- here("Manuscript", basename(at$legends))
     paragraphs <- if (file.exists(copy)) paragraphs_of(copy) else template
-    paragraphs[is_this(paragraphs)] <- legend
+    at_copy <- if (any(is_this(paragraphs))) which(is_this(paragraphs)) else length(paragraphs) + 1
+    paragraphs[at_copy] <- legend
     writeLines(paste(paragraphs, collapse = "\n\n"), copy)
   }
   invisible(legend)
