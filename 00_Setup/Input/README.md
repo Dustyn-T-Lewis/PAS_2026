@@ -16,7 +16,7 @@ Study data and reference files. The pipeline reads them from here, with two netw
 |---|---|---|
 | `mouse_mitocarta_3.0.xls` | one mouse gene (1,140 mitochondrial) | `01_Processing/02_Quantification`, `01_Processing/04_Gene_Sets` |
 | `corum_5.3.txt` | one CORUM 5.3 complex (release 2026-04-14), all organisms | `01_Processing/04_Gene_Sets` |
-| `string_v12/` | STRING v12 mouse aliases, protein info and links at score ≥ 400, under the file names STRINGdb expects | `01_Processing/04_Gene_Sets` |
+| `string_v12/` | STRING v12 mouse aliases, protein info and links at score ≥ 400, under the file names STRINGdb expects, and the physical links (every score) | `01_Processing/04_Gene_Sets`, `02_Statistics/06_Networks` |
 
 `delivered/`: files as received. No script reads them.
 
