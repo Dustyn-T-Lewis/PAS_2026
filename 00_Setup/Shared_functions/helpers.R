@@ -50,6 +50,42 @@ stage_paths <- function(stage, step, reports = TRUE) {
   )
 }
 
+# Sets that repeat one another, folded: sets come strongest first, and a set sharing at least
+# `shared` of the smaller set's members with a set already kept joins the first such set. Returns
+# the kept set each set belongs to, named by set.
+fold_overlapping <- function(sets, shared = 0.5) {
+  kept <- character()
+  into <- set_names(names(sets))
+  for (set in names(sets)) {
+    overlap <- map_dbl(sets[kept], \(k) {
+      length(intersect(k, sets[[set]])) / min(length(k), length(sets[[set]]))
+    })
+    if (any(overlap >= shared)) into[[set]] <- kept[[which(overlap >= shared)[1]]]
+    if (into[[set]] == set) kept <- c(kept, set)
+  }
+  into
+}
+
+# Links (from, to) with both ends among genes, and that count against draws of as many genes from
+# the universe matched on degree: each gene is replaced by one from its own tenth of the
+# universe's link counts, so a set of well-connected proteins cannot look connected for that
+# reason alone. p is the share of draws with at least as many links. Seed before calling.
+links_among <- \(links, genes) sum(links$from %in% genes & links$to %in% genes)
+degree_matched_links <- function(genes, universe, links, draws, bins = 10) {
+  degree <- table(factor(c(links$from, links$to), levels = universe))
+  bin <- set_names(dplyr::ntile(as.numeric(degree), bins), universe)
+  pools <- split(universe, bin)
+  need <- table(bin[genes])
+  observed <- links_among(links, genes)
+  null <- replicate(draws, {
+    links_among(links, unlist(imap(need, \(n, b) pools[[b]][sample.int(length(pools[[b]]), n)])))
+  })
+  tibble(
+    proteins = length(genes), links = observed, expected = mean(null),
+    p = (sum(null >= observed) + 1) / (draws + 1)
+  )
+}
+
 # A set is tested when this many of its genes are detected in the universe (fgsea's minSize and
 # maxSize); 04_Gene_Sets trims the lists to it and 03_Enrichment passes it to fgsea.
 TEST_WINDOW <- list(full = c(15, 500), mito = c(10, 500))

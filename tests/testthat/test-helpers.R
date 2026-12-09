@@ -95,3 +95,30 @@ test_that("fgsea_of drops a set a stronger set explains and shows an unrelated o
   expect_equal(res$direction[res$term == "high"], "up")
   expect_equal(res, fgsea_of(ranks, collections, c(15, 500)))
 })
+
+test_that("fold_overlapping joins a set to the first kept set it half overlaps", {
+  sets <- list(a = 1:4, b = 3:4, c = 5:6, d = 4:7)
+  expect_equal(fold_overlapping(sets), c(a = "a", b = "a", c = "c", d = "c"))
+  expect_equal(fold_overlapping(sets, shared = 1.1), set_names(names(sets)))
+})
+
+test_that("degree_matched_links counts links and compares them with matched draws", {
+  universe <- letters[1:8]
+  clique <- as_tibble(t(combn(letters[1:4], 2)), .name_repair = \(x) c("from", "to"))
+  links <- bind_rows(clique, tibble(from = "e", to = "f"))
+  expect_equal(links_among(links, letters[1:4]), 6)
+  expect_equal(links_among(links, c("a", "e", "f")), 1)
+
+  set.seed(1)
+  whole <- degree_matched_links(universe, universe, links, draws = 20)
+  expect_equal(whole$links, 7)
+  expect_equal(whole$expected, 7)
+  expect_equal(whole$p, 1)
+
+  set.seed(1)
+  dense <- degree_matched_links(letters[1:4], universe, links, draws = 500, bins = 1)
+  expect_equal(dense$proteins, 4)
+  expect_equal(dense$links, 6)
+  expect_lt(dense$expected, 2)
+  expect_lt(dense$p, 0.1)
+})
