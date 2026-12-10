@@ -80,39 +80,31 @@ tests <- pellet |>
   ) |>
   mutate(sex = unname(SEX_NAMES[sex]), label = MEASURES[measure], .after = measure)
 
-plot_index <- preview_pdf(file.path(out$reports, "02_composition.pdf"), list(
-  "composition measures by group" = \() {
-    par(mfrow = c(2, 4), mar = c(5, 4, 3, 1))
-    iwalk(MEASURES, \(label, measure) {
-      group <- factor(pellet$group, FIGURE_GROUPS)
-      boxplot(pellet[[measure]] ~ group,
-        las = 2, xlab = "", ylab = "", main = label, cex.main = 0.8
-      )
-      stripchart(pellet[[measure]] ~ group, vertical = TRUE, add = TRUE, pch = 16)
-    })
-  }
-))
+grDevices::cairo_pdf(
+  file.path(out$reports, "02_composition.pdf"),
+  width = 7, height = 5, onefile = TRUE
+)
+par(mfrow = c(2, 4), mar = c(5, 4, 3, 1))
+iwalk(MEASURES, \(label, measure) {
+  group <- factor(pellet$group, FIGURE_GROUPS)
+  boxplot(pellet[[measure]] ~ group, las = 2, xlab = "", ylab = "", main = label, cex.main = 0.8)
+  stripchart(pellet[[measure]] ~ group, vertical = TRUE, add = TRUE, pch = 16)
+})
+invisible(dev.off())
 
 saveRDS(
   list(pellet = pellet, tests = tests, members = members, measures = MEASURES),
   file.path(out$data, "composition.rds")
 )
 write_workbook(
-  list(
-    tests = tests, pellet = mutate(pellet, sex = SEX_NAMES[sex]),
-    members = members, plot_index = plot_index
-  ),
+  list(tests = tests, pellet = mutate(pellet, sex = SEX_NAMES[sex]), members = members),
   c(
     "Per measure and sex: PAS and vehicle means, difference with 95% CI, Welch p.",
     paste(
       "Per mouse: MitoCarta, contractile and haemoglobin share of signal (%), and each GO:CC",
       "score (mean scaled log2 abundance)."
     ),
-    str_glue("Proteins scored per GO:CC set (detected in at least {MIN_MICE_DETECTED} mice)."),
-    "Which PDF page shows what."
+    str_glue("Proteins scored per GO:CC set (detected in at least {MIN_MICE_DETECTED} mice).")
   ),
   out$workbook
 )
-
-count(members, measure, name = "proteins")
-tests

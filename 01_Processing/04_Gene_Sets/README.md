@@ -4,7 +4,7 @@ Builds every protein grouping the later steps test, from annotation alone, and a
 
 | | |
 |---|---|
-| Reads | `00_Setup/Input/Mouse.MitoCarta3.0.xls`, `00_Setup/Input/corum_complete.txt`, `00_Setup/Input/STRING_v12/`, `01_Processing/02_Quantification/c_data/proteins.rds` |
+| Reads | `00_Setup/Input/references/mouse_mitocarta_3.0.xls`, `00_Setup/Input/references/corum_5.3.txt`, `00_Setup/Input/references/string_v12/`, `01_Processing/02_Quantification/c_data/proteins.rds` |
 | Writes | `c_data/04_gene_sets.xlsx`, `c_data/gene_sets.rds`; no PDF |
 | Run | `Rscript 01_Processing/04_Gene_Sets/a_script/04_gene_sets.R` |
 

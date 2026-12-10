@@ -19,16 +19,16 @@ COMPOSITION_SETS <- c(
 # Set names in MSigDB style: upper case, runs of other characters as one underscore.
 set_id <- \(x) str_to_upper(str_replace_all(x, "[^A-Za-z0-9]+", "_"))
 inputs <- c(
-  mitocarta = input_path("Mouse.MitoCarta3.0.xls"),
-  corum = input_path("corum_complete.txt"),
+  mitocarta = input_path("references", "mouse_mitocarta_3.0.xls"),
+  corum = input_path("references", "corum_5.3.txt"),
   proteins = output_path("01_Processing", "02_Quantification", "proteins.rds")
 )
 
 quant <- readRDS(inputs[["proteins"]])
 proteins <- quant$proteins
 gene <- first_symbol(proteins$genes$Genes)
-detected <- setdiff(unique(gene), c("", NA))
 detected_in <- map(quant$universes, \(keep) setdiff(unique(gene[keep]), c("", NA)))
+detected <- detected_in$full
 
 full <- enrichVolcano::load_gene_sets(c("Hallmark", "Reactome", "GO:BP"), species = "Mus musculus")
 # KEGG LEGACY is human-only in MSigDB; msigdbr maps it to mouse orthologs, as it does every other
@@ -68,13 +68,10 @@ tested <- list(
 slim <- GSEABase::ids(GSEABase::getOBOCollection(
   system.file("extdata", "goslim_generic.obo.gz", package = "enrichVolcano")
 ))
-slim_ontology <- AnnotationDbi::Ontology(slim)
-slim_bp <- slim[slim_ontology %in% "BP"]
-slim_name <- AnnotationDbi::Term(slim_bp)
 
 # Each compartment holds the genes annotated to it or any descendant.
 cc <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
-  keys = slim[slim_ontology %in% "CC"], columns = "SYMBOL", keytype = "GOALL"
+  keys = slim[AnnotationDbi::Ontology(slim) %in% "CC"], columns = "SYMBOL", keytype = "GOALL"
 )) |>
   distinct(go_id = GOALL, gene = SYMBOL) |>
   filter(!is.na(gene)) |>
@@ -84,16 +81,6 @@ compartments <- list(Compartments = split(cc$gene, cc$set))
 go_cc <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:CC") |>
   filter(gs_name %in% COMPOSITION_SETS)
 composition <- map(COMPOSITION_SETS, \(s) sort(unique(go_cc$gene_symbol[go_cc$gs_name == s])))
-
-go_ids <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:BP") |>
-  distinct(term = gs_name, go_id = gs_exact_source)
-ancestors <- as.list(GO.db::GOBPANCESTOR)
-goslim <- go_ids |>
-  filter(term %in% names(full[["GO:BP"]])) |>
-  mutate(slim = map_chr(go_id, \(id) {
-    hit <- intersect(c(id, ancestors[[id]]), slim_bp)
-    paste(sort(slim_name[hit]), collapse = "; ")
-  }))
 
 # CORUM 5.3 (Tsitsiridis et al. 2023, NAR; release 2026-04-14), every mammalian complex. Mouse
 # subunits are used as named; rat, bovine, dog and pig subunits go to their human orthologs and
@@ -142,10 +129,10 @@ complexes <- list(CORUM = set_names(complex_members$members, complex_members$set
 
 # STRING v12 network among the detected proteins (mouse, score >= 400), clustered by walktrap;
 # clusters of at least five proteins. map() and get_clusters() read the copies in
-# 00_Setup/Input/STRING_v12, but STRINGdb$new() contacts string-db.org every time it is built.
+# 00_Setup/Input/references/string_v12, but STRINGdb$new() contacts string-db.org every time it is built.
 stringdb <- STRINGdb::STRINGdb$new(
   version = "12.0", species = 10090, score_threshold = 400, network_type = "full",
-  input_directory = input_path("STRING_v12")
+  input_directory = input_path("references", "string_v12")
 )
 string_map <- stringdb$map(data.frame(gene = detected), "gene", removeUnmappedRows = TRUE)
 string_clusters <- stringdb$get_clusters(unique(string_map$STRING_id), algorithm = "walktrap") |>
@@ -215,7 +202,7 @@ literature_sets <- all_sets[intersect(LITERATURE_SETS$set, names(all_sets))]
 collections <- c(full, list(KEGG = kegg), mito, compartments, complexes, clusters)
 # Compartments are tested as a side list in 03_Enrichment, on its window; every kept complex and
 # cluster is scored and tested in 01_Fit.
-side_window <- side_list_size(length(detected_in$full))$compartments
+side_window <- side_list_size(length(detected))$compartments
 tested_names <- c(
   unlist(map(tested, \(u) map(u, names))), names(literature_sets),
   names(in_window(compartments$Compartments, "full", side_window))
@@ -228,8 +215,7 @@ catalog <- collections |>
       tested = set %in% tested_names | db %in% c("CORUM", "STRING")
     )
   }) |>
-  list_rbind() |>
-  left_join(select(goslim, set = term, go_id, slim), by = "set")
+  list_rbind()
 
 # Every detected protein and each tested group it belongs to; a protein inherits its first gene
 # symbol's memberships. Long for filtering, wide for reading.
@@ -271,8 +257,7 @@ versions <- c(
 
 saveRDS(
   list(
-    full = full, tested = tested, compartments = compartments, complexes = complexes,
-    clusters = clusters, goslim = goslim,
+    tested = tested, compartments = compartments, complexes = complexes, clusters = clusters,
     literature = LITERATURE_SETS, literature_sets = literature_sets, composition = composition
   ),
   file.path(out$data, "gene_sets.rds")
@@ -289,10 +274,7 @@ write_workbook(
     versions = enframe(versions, "source", "version")
   ),
   c(
-    paste(
-      "Every set: collection, size (genes listed), detected, whether tested, GO ID and GO Slim",
-      "ancestors."
-    ),
+    "Every set: collection, size (genes listed), detected, whether tested.",
     "Every detected protein: count and names of the tested groups it belongs to, per collection.",
     "CORUM complexes with at least five detected subunits, and those subunits.",
     "STRING clusters: size, best over-represented term (FDR <= 0.05) and members.",
@@ -304,5 +286,3 @@ write_workbook(
   ),
   out$workbook
 )
-
-count(catalog, collection, tested)

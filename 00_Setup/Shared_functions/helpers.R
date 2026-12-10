@@ -15,10 +15,7 @@ FDR_LOOSE <- 0.10
 # DIA-NN precursor and library q-value cutoff, applied in 01_Filtering and again when
 # 02_Composition reads the report for haemoglobin.
 Q_CUTOFF <- 0.01
-CONTRASTS <- c(
-  "PAS_vs_VEH_female", "PAS_vs_VEH_male", "treatment_by_sex", "sex_in_VEH", "sex_in_PAS"
-)
-# The three questions; the two baseline sex contrasts are context.
+# The three questions: PAS against vehicle in females, in males, and the difference between them.
 COMPARISON_CONTRASTS <- c(
   female = "PAS_vs_VEH_female", male = "PAS_vs_VEH_male", sex_difference = "treatment_by_sex"
 )
@@ -37,7 +34,7 @@ SEX_SHAPES <- c(F = 16, M = 17)
 # Long contrast names for the workbooks and the step reports.
 CONTRAST_LABELS <- c(
   PAS_vs_VEH_female = "PAS vs VEH, female", PAS_vs_VEH_male = "PAS vs VEH, male",
-  treatment_by_sex = "Treatment × sex", sex_in_VEH = "Sex in VEH", sex_in_PAS = "Sex in PAS"
+  treatment_by_sex = "Treatment × sex"
 )
 
 input_path <- \(...) here("00_Setup", "Input", ...)
@@ -53,6 +50,42 @@ stage_paths <- function(stage, step, reports = TRUE) {
   )
 }
 
+# Sets that repeat one another, folded: sets come strongest first, and a set sharing at least
+# `shared` of the smaller set's members with a set already kept joins the first such set. Returns
+# the kept set each set belongs to, named by set.
+fold_overlapping <- function(sets, shared = 0.5) {
+  kept <- character()
+  into <- set_names(names(sets))
+  for (set in names(sets)) {
+    overlap <- map_dbl(sets[kept], \(k) {
+      length(intersect(k, sets[[set]])) / min(length(k), length(sets[[set]]))
+    })
+    if (any(overlap >= shared)) into[[set]] <- kept[[which(overlap >= shared)[1]]]
+    if (into[[set]] == set) kept <- c(kept, set)
+  }
+  into
+}
+
+# Links (from, to) with both ends among genes, and that count against draws of as many genes from
+# the universe matched on degree: each gene is replaced by one from its own tenth of the
+# universe's link counts, so a set of well-connected proteins cannot look connected for that
+# reason alone. p is the share of draws with at least as many links. Seed before calling.
+links_among <- \(links, genes) sum(links$from %in% genes & links$to %in% genes)
+degree_matched_links <- function(genes, universe, links, draws, bins = 10) {
+  degree <- table(factor(c(links$from, links$to), levels = universe))
+  bin <- set_names(dplyr::ntile(as.numeric(degree), bins), universe)
+  pools <- split(universe, bin)
+  need <- table(bin[genes])
+  observed <- links_among(links, genes)
+  null <- replicate(draws, {
+    links_among(links, unlist(imap(need, \(n, b) pools[[b]][sample.int(length(pools[[b]]), n)])))
+  })
+  tibble(
+    proteins = length(genes), links = observed, expected = mean(null),
+    p = (sum(null >= observed) + 1) / (draws + 1)
+  )
+}
+
 # A set is tested when this many of its genes are detected in the universe (fgsea's minSize and
 # maxSize); 04_Gene_Sets trims the lists to it and 03_Enrichment passes it to fgsea.
 TEST_WINDOW <- list(full = c(15, 500), mito = c(10, 500))
@@ -61,29 +94,6 @@ TEST_WINDOW <- list(full = c(15, 500), mito = c(10, 500))
 # 03_Enrichment tests with these windows and 04_Gene_Sets marks those sets tested.
 side_list_size <- function(n_ranked) {
   list(compartments = c(15, n_ranked / 2), literature = c(5, Inf))
-}
-
-# Sets called in one test are grouped by the proteins they share, as EnrichmentMap and DAVID group
-# them (Merico et al. 2010, PLoS One, doi:10.1371/journal.pone.0013984; Huang et al. 2007, Genome
-# Biol, doi:10.1186/gb-2007-8-9-r183), on HRvLR's average-linkage Jaccard tree of the tested genes,
-# or of each set's leading edge when one is given (the genes that carry its enrichment score;
-# Subramanian et al. 2005, PNAS, doi:10.1073/pnas.0506580102). Cut at OVERLAP_CUT, a group's sets
-# share on average at least 30% of their proteins. Each group shows the smallest set (tested genes)
-# with p within NEAR_BEST_FOLD of the group's best, ties to the smaller p. Returns one row per set:
-# overlap_group and shown.
-OVERLAP_CUT <- 0.70
-NEAR_BEST_FOLD <- 10
-representative_sets <- function(sets, p, leading_edge = NULL) {
-  size <- lengths(sets)
-  # hclust needs two sets; a lone set is its own group.
-  group <- if (length(p) > 1) {
-    cutree(hclust(as.dist(1 - jaccard(leading_edge %||% sets)), "average"), h = OVERLAP_CUT)
-  } else {
-    1L
-  }
-  near_best <- p <= NEAR_BEST_FOLD * ave(p, group, FUN = min)
-  pick <- order(group, !near_best, size, p)
-  tibble(overlap_group = unname(group), shown = seq_along(p) %in% pick[!duplicated(group[pick])])
 }
 
 # Jaccard index (shared / union) between every set of a and every set of b, each a list of members.
@@ -132,17 +142,34 @@ fgsea_ranked <- function(sets, ranks, size) {
   }
   as_tibble(res)
 }
-# fgsea on one ranking for each collection of a named list, BH within collection.
-fgsea_of <- function(ranks, collections, size) {
-  imap(collections, \(sets, database) {
-    fgsea_ranked(sets, ranks, size) |>
-      transmute(
-        database,
-        term = pathway, NES, p = pval, padj, size,
-        direction = if_else(NES > 0, "up", "down"), leading_edge = leadingEdge
-      )
+# fgsea on one ranking for each collection of a named list, BH within collection. shown marks the
+# sets the figures show: of those at FDR <= ALPHA, the ones fgsea::collapsePathways() keeps
+# (Korotkevich et al. 2021), taken in order of p. A set is dropped when a more significant set
+# explains it: it is no longer enriched (p > ALPHA) among that set's genes, or among the genes
+# outside it. The collections are collapsed together, so one set can stand for its near-copies in
+# another database. Seeded, since the conditional tests permute. collapse = FALSE skips the step
+# for lists whose shown sets nobody reads.
+fgsea_of <- function(ranks, collections, size, collapse = TRUE) {
+  tests <- imap(collections, \(sets, database) {
+    mutate(fgsea_ranked(sets, ranks, size), database = database)
   }) |>
     list_rbind()
+  called <- arrange(filter(tests, padj <= ALPHA), pval)
+  set.seed(SEED)
+  main <- if (collapse && nrow(called) > 1) {
+    fgsea::collapsePathways(
+      data.table::as.data.table(called), unlist(unname(collections), recursive = FALSE), ranks,
+      pval.threshold = ALPHA
+    )$mainPathways
+  } else {
+    called$pathway
+  }
+  transmute(tests,
+    database,
+    term = pathway, NES, p = pval, padj, size,
+    direction = if_else(NES > 0, "up", "down"), leading_edge = leadingEdge,
+    shown = pathway %in% main
+  )
 }
 
 # One universe's proteins as an EList, its values the universe's normalised log2 abundance.
@@ -161,7 +188,7 @@ within_group <- function(x, group) {
 }
 # Two-sided p of a Pearson r with df residual degrees of freedom; a partial r after removing the
 # group means and fitting one slope has n - groups - 1.
-partial_r_p <- \(r, df) 2 * pt(-abs(r * sqrt(df / (1 - r^2))), df)
+partial_r_p <- \(r, df) 2 * stats::pt(-abs(r * sqrt(df / (1 - r^2))), df)
 
 # Each set's collection, from a named list of collections (named lists of sets).
 collection_of <- function(collections) {
@@ -171,6 +198,8 @@ collection_of <- function(collections) {
 }
 
 MIN_MICE_DETECTED <- 15
+# A protein counts as measured in a sex when detected in this many of its ten pellets.
+MIN_PELLETS <- 3
 # A composition score per mouse: over the set's proteins detected in at least MIN_MICE_DETECTED
 # mice, the mean of each protein's log2 abundance centred and scaled across mice. Returns the
 # proteins scored and the score, in targets order.
@@ -183,19 +212,20 @@ composition_score <- function(quant, symbols) {
   list(proteins = proteins, score = colMeans(t(scale(t(E[proteins, , drop = FALSE])))))
 }
 
-# dpcQuant takes about two and a half minutes per detection slope, so each fit is kept in dir
-# and refitted when the filtered precursors change or REFIT_DPCQUANT=TRUE.
+# dpcQuant takes about two and a half minutes per detection slope, so each fit is kept in dir;
+# delete the file to refit.
 dpcquant_cached <- function(y, slope, dir) {
   file <- file.path(dir, sprintf("dpcquant_slope_%s.rds", slope))
-  fingerprint <- c(dim(y), sum(y$E, na.rm = TRUE))
-  refit <- isTRUE(as.logical(Sys.getenv("REFIT_DPCQUANT", "FALSE")))
-  cached <- if (file.exists(file) && !refit) readRDS(file)
-  if (is.null(cached) || !identical(attr(cached, "fingerprint"), fingerprint)) {
-    cached <- limpa::dpcQuant(y, "Protein.Group", dpc.slope = slope, verbose = FALSE)
-    attr(cached, "fingerprint") <- fingerprint
-    saveRDS(cached, file)
+  if (!file.exists(file)) {
+    saveRDS(limpa::dpcQuant(y, "Protein.Group", dpc.slope = slope, verbose = FALSE), file)
   }
-  cached
+  readRDS(file)
+}
+
+# Values with the surrogate variable removed and the group means kept, for the views that are not
+# models (06_Modules, 04_PCA).
+sv1_removed <- function(E, sv1, group) {
+  limma::removeBatchEffect(E, covariates = sv1, design = model.matrix(~ 0 + group))
 }
 
 # Median centring is written out: limma's "scale" divides by column medians, which suits unlogged
@@ -226,11 +256,10 @@ collapse_members <- \(x) map_chr(x, \(m) paste(m, collapse = ";"))
 # it controls no error rate, and Π <= 0.05 can include proteins with p > 0.05.
 pi_score <- \(p, logfc) p^abs(logfc)
 
-tier_counts <- function(p, fdr, pi = NULL) {
+tier_counts <- function(p, fdr) {
   tibble(
-    tests = length(p), p_le_0.05 = sum(p <= ALPHA),
-    pi_le_0.05 = if (!is.null(pi)) sum(pi <= ALPHA),
-    fdr_le_0.10 = sum(fdr <= FDR_LOOSE), fdr_le_0.05 = sum(fdr <= ALPHA)
+    tests = length(p), p_le_0.05 = sum(p <= ALPHA), fdr_le_0.10 = sum(fdr <= FDR_LOOSE),
+    fdr_le_0.05 = sum(fdr <= ALPHA)
   )
 }
 
@@ -246,19 +275,6 @@ one_per_gene <- function(protein, gene, abundance) {
   keep & !is.na(gene) & gene != ""
 }
 
-# A step's preview PDF: one landscape page per named function, each drawing with a package's own
-# plot or base graphics; cairo, so Π and ≤ render. Returns the rows of the workbook's plot_index.
-preview_pdf <- function(file, pages) {
-  cairo_pdf(file, width = 7, height = 5, onefile = TRUE)
-  on.exit(dev.off())
-  defaults <- par(no.readonly = TRUE)
-  walk(pages, \(draw) {
-    draw()
-    par(defaults)
-  })
-  tibble(file = basename(file), page = seq_along(pages), shows = names(pages))
-}
-
 # Workbooks name a column the same way whichever package computed it: p and its BH FDR fdr, logFC,
 # NES, set, protein, abundance and pi_score. The rds files keep the packages' names, which the
 # figures read; house_names() renames the ones that differ as a workbook is written, so a table
@@ -269,7 +285,7 @@ HOUSE_NAMES <- c(
 )
 house_names <- \(x) rename(x, any_of(HOUSE_NAMES))
 
-# Every workbook opens on read_me; run_all.R records the package versions once.
+# Every workbook opens on read_me, which says what each sheet holds.
 write_workbook <- function(sheets, holds, file) {
   sheets <- map(sheets, house_names)
   read_me <- tibble(sheet = names(sheets), holds = holds)

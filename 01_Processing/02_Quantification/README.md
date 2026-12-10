@@ -4,9 +4,9 @@ Rolls precursors up to proteins with limpa's detection probability curve, so eve
 
 | | |
 |---|---|
-| Reads | `01_Processing/01_Filtering/c_data/precursors_filtered.rds`, `00_Setup/Input/Mouse.MitoCarta3.0.xls` |
+| Reads | `01_Processing/01_Filtering/c_data/precursors_filtered.rds`, `00_Setup/Input/references/mouse_mitocarta_3.0.xls` |
 | Writes | `c_data/02_quantification.xlsx`, `c_data/proteins.rds`, `c_data/dpcquant_slope_0.7.rds` (checkpoint), `b_reports/02_quantification.pdf` |
-| Run | `Rscript 01_Processing/02_Quantification/a_script/02_quantification.R`; loads the checkpoint. `REFIT_DPCQUANT=TRUE` refits (about 2.5 min), as does any change to the filtered precursors. |
+| Run | `Rscript 01_Processing/02_Quantification/a_script/02_quantification.R`; loads the checkpoint; delete it to refit (about 2.5 min). |
 
 ## Method
 

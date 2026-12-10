@@ -59,33 +59,9 @@ test_that("normalize centres column medians on their mean and passes other metho
   expect_equal(normalize(E, "quantile"), limma::normalizeBetweenArrays(E, "quantile"))
 })
 
-test_that("representative_sets shows the smallest near-best set of each overlap group", {
-  sets <- list(big = letters[1:10], small = letters[1:9], apart = letters[11:20])
-  near <- representative_sets(sets, p = c(0.001, 0.002, 0.01))
-  expect_equal(near$overlap_group[1], near$overlap_group[2])
-  expect_false(near$overlap_group[3] == near$overlap_group[1])
-  expect_equal(near$shown, c(FALSE, TRUE, TRUE))
-  far <- representative_sets(sets, p = c(0.0001, 0.01, 0.01))
-  expect_equal(far$shown, c(TRUE, FALSE, TRUE))
-})
-
-test_that("representative_sets groups by leading edge when one is given, and keeps a lone set", {
-  sets <- list(x = letters[1:10], y = letters[1:10])
-  edges <- list(x = c("a", "b"), y = c("i", "j"))
-  expect_equal(representative_sets(sets, c(0.01, 0.02), edges)$shown, c(TRUE, TRUE))
-  lone <- representative_sets(sets["x"], 0.03)
-  expect_equal(lone$overlap_group, 1L)
-  expect_true(lone$shown)
-})
-
-test_that("tier_counts counts each threshold, with Π only when given", {
-  p <- c(0.001, 0.04, 0.2)
-  fdr <- c(0.03, 0.08, 0.3)
-  counts <- tier_counts(p, fdr, pi = c(0.0001, 0.2, 0.5))
-  expect_equal(
-    unlist(counts), c(tests = 3, p_le_0.05 = 2, pi_le_0.05 = 1, fdr_le_0.10 = 2, fdr_le_0.05 = 1)
-  )
-  expect_false("pi_le_0.05" %in% names(tier_counts(p, fdr)))
+test_that("tier_counts counts each threshold", {
+  counts <- tier_counts(p = c(0.001, 0.04, 0.2), fdr = c(0.03, 0.08, 0.3))
+  expect_equal(unlist(counts), c(tests = 3, p_le_0.05 = 2, fdr_le_0.10 = 2, fdr_le_0.05 = 1))
 })
 
 test_that("collection_of maps each set to its collection", {
@@ -101,4 +77,48 @@ test_that("fgsea_ranked is seeded and stops when a set in the window has no p-va
   expect_equal(first, fgsea_ranked(sets, ranks, c(15, 500)))
   expect_lt(first$NES[first$pathway == "low"], 0)
   expect_equal(nrow(fgsea_ranked(sets, ranks, c(25, 500))), 0)
+})
+
+test_that("fgsea_of drops a set a stronger set explains and shows an unrelated one", {
+  set.seed(1)
+  ranks <- set_names(sort(rnorm(400)), paste0("g", 1:400))
+  collections <- list(
+    first = list(low = paste0("g", 1:30), high = paste0("g", 371:400)),
+    # Half of low, spread evenly through it, diluted with five genes from the middle.
+    second = list(low_part = paste0("g", c(seq(1, 30, 2), 196:200)))
+  )
+  res <- fgsea_of(ranks, collections, c(15, 500))
+  expect_true(all(res$padj <= ALPHA))
+  expect_true(res$shown[res$term == "low"])
+  expect_false(res$shown[res$term == "low_part"])
+  expect_true(res$shown[res$term == "high"])
+  expect_equal(res$direction[res$term == "high"], "up")
+  expect_equal(res, fgsea_of(ranks, collections, c(15, 500)))
+})
+
+test_that("fold_overlapping joins a set to the first kept set it half overlaps", {
+  sets <- list(a = 1:4, b = 3:4, c = 5:6, d = 4:7)
+  expect_equal(fold_overlapping(sets), c(a = "a", b = "a", c = "c", d = "c"))
+  expect_equal(fold_overlapping(sets, shared = 1.1), set_names(names(sets)))
+})
+
+test_that("degree_matched_links counts links and compares them with matched draws", {
+  universe <- letters[1:8]
+  clique <- as_tibble(t(combn(letters[1:4], 2)), .name_repair = \(x) c("from", "to"))
+  links <- bind_rows(clique, tibble(from = "e", to = "f"))
+  expect_equal(links_among(links, letters[1:4]), 6)
+  expect_equal(links_among(links, c("a", "e", "f")), 1)
+
+  set.seed(1)
+  whole <- degree_matched_links(universe, universe, links, draws = 20)
+  expect_equal(whole$links, 7)
+  expect_equal(whole$expected, 7)
+  expect_equal(whole$p, 1)
+
+  set.seed(1)
+  dense <- degree_matched_links(letters[1:4], universe, links, draws = 500, bins = 1)
+  expect_equal(dense$proteins, 4)
+  expect_equal(dense$links, 6)
+  expect_lt(dense$expected, 2)
+  expect_lt(dense$p, 0.1)
 })

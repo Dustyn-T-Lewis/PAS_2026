@@ -14,6 +14,7 @@ inputs <- c(
 quant <- readRDS(inputs[["proteins"]])
 gs <- readRDS(inputs[["gene_sets"]])
 targets <- quant$proteins$targets
+grDevices::cairo_pdf(file.path(out$reports, "05_scores.pdf"), width = 7, height = 5, onefile = TRUE)
 
 # One protein per gene by average abundance, named by its first symbol, as fgsea ranks them.
 symbol <- set_names(first_symbol(quant$proteins$genes$Genes), rownames(quant$proteins))
@@ -41,30 +42,18 @@ catalog <- imap(scores, \(s, universe) {
 }) |>
   list_rbind()
 
-collections <- distinct(catalog, universe, collection)
-plot_index <- preview_pdf(
-  file.path(out$reports, "05_scores.pdf"),
-  pmap(collections, \(universe, collection) {
-    \() {
-      rows <- catalog$set[catalog$universe == universe & catalog$collection == collection]
-      heatmap(scores[[universe]][rows, , drop = FALSE],
-        scale = "row", labRow = NA, cexCol = 0.6, main = collection,
-        col = hcl.colors(50, "Blue-Red 3"),
-        ColSideColors = unname(GROUP_COLOURS[targets$group])
-      )
-    }
-  }) |>
-    set_names(str_glue("singscore heatmap, {collections$collection}"))
-)
+pwalk(distinct(catalog, universe, collection), \(universe, collection) {
+  rows <- catalog$set[catalog$universe == universe & catalog$collection == collection]
+  heatmap(scores[[universe]][rows, , drop = FALSE],
+    scale = "row", labRow = NA, cexCol = 0.6, main = collection,
+    col = hcl.colors(50, "Blue-Red 3"), ColSideColors = unname(GROUP_COLOURS[targets$group])
+  )
+})
+invisible(dev.off())
 
 saveRDS(list(scores = scores, collection = set_collection), file.path(out$data, "scores.rds"))
 write_workbook(
-  list(catalog = catalog, plot_index = plot_index),
-  c(
-    "Every scored set, complex and cluster: universe, collection, mean score.",
-    "Which PDF page shows what."
-  ),
+  list(catalog = catalog),
+  "Every scored set, complex and cluster: universe, collection, mean score.",
   out$workbook
 )
-
-count(catalog, universe, collection)

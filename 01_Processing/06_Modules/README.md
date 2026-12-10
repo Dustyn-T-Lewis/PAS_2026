@@ -13,7 +13,7 @@ Co-abundance modules by WGCNA on the full proteome with sv1 removed. `02_Statist
 - Input: all 1,962 proteins after `limma::removeBatchEffect(covariates = sv1, design = ~0 + group)`.
 - Modules are built on that matrix centred within each group, so group differences cannot define a module. Eigengenes come from the uncentred matrix, so group differences stay testable.
 - Network: signed, bicor (maxPOutliers 0.05), `blockwiseModules` with minModuleSize 30, mergeCutHeight 0.25, deepSplit 2 and the PAM stage. Power is the first at which the signed scale-free fit reaches 0.85, else 16 (WGCNA FAQ for 20 to 30 samples).
-- Checks: each eigengene's Pearson r with sv1 (before and after removal), log2 run depth, the MitoCarta share and the contractile muscle fibre score, both sides centred on their group means.
+- Checks: each eigengene's Pearson r with sv1 before its removal, log2 run depth, the MitoCarta share and the contractile muscle fibre score, both sides centred on their group means.
 - Content: `fgsea::fora` of each module against every detected gene, on the tested Hallmark, Reactome, GO:BP and MitoCarta sets.
 - Stability: 50 rebuilds on four mice per group; per module, the best-match Jaccard and the share of draws with Jaccard ≥ 0.5.
 

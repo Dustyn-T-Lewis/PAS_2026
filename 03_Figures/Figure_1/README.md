@@ -4,15 +4,12 @@ Which pathways PAS shifts in females, in males and differently by sex.
 
 | Output | Shows | Reads |
 |---|---|---|
-| Figure 1 | fgsea sets at FDR ≤ 0.05 per comparison contrast, one per group sharing a leading edge, up to six per contrast, drawn in every contrast and at every trait, with each row's fibre r and model B/C FDR on the left and its leading-edge share on the right; set counts by direction and database, one scale for every column | 03_Enrichment, 05_Sensitivity |
-| Supplementary Figure 1 (4 pages) | design and phenotypes (A to E), quality control (F to I), what drives the proteome (J to M), pellet composition and protein-level results (N, O) | 01_Filtering, 02_Quantification, 03_Design, 01_Fit, 02_Composition, 04_PCA |
-| Supplementary Figure 2 (4 pages) | top proteins by Π, female against male, and set calls under models A, B and C (A to C); Figure 1 rows under each model (D); processing variants (E, F); compartments and named hypotheses (G, H) | 01_Fit, 03_Enrichment, 05_Sensitivity |
-| Supplementary Table 1 | one sheet per panel with data, then every protein in the three comparison contrasts (both universes) and every contrast fgsea | |
-
-`assets/design.png` is the image in Supplementary Figure 1A; see [`assets/README.md`](assets/README.md).
+| Figure 1 | (A) per comparison contrast, the five fgsea sets with the smallest FDR in each direction (FDR ≤ 0.05, kept by `fgsea::collapsePathways`), sorted by NES, then six MitoCarta sets, each drawn in all three contrasts. A set is passed over when two thirds of its leading edge is a stronger set's in the same block. (B) per trait, the three sets that rise with it and the three that fall, over both sexes (fgsea on the association t), none from A, each drawn at every trait in both sexes. Names on the left of each grid; set counts by direction and database under both, on one scale | 03_Enrichment, 05_Sensitivity |
+| Supplementary Figure 1 (10 pages) | data quality (A to D); what drives the proteome (E to G); protein-level results (H to J); protein calls under each processing variant and model (K, L); pathway calls under models A, B and C (M, N); compartments and named hypotheses (O, P); every leading-edge protein of the panel A pathways in every mouse, one page per block (Q) | 01_Filtering, 02_Quantification, 03_Design, 01_Fit, 02_Composition, 03_Enrichment, 04_PCA, 05_Sensitivity |
+| Supplementary Table 1 | one sheet per panel with data, then every protein in the three comparison contrasts (both universes), every contrast fgsea, every trait fgsea and the protein-trait associations at FDR ≤ 0.10. `S_Q_leading_edge` lists the proteins panel Q draws, with their pathways | |
 
 | Folder | Holds |
 |---|---|
-| `a_script/` | `Figure_1.R`, `panels/A_pathways.R`; `supp/Supplementary_Figure_1.R` and `_2.R`, `supp/panels/S1_A_design.R` to `S1_O_volcanoes.R`, `S2_A_top_proteins.R` to `S2_H_literature.R` |
-| `b_reports/` | `Figure_1.pdf`, `.png`; `supp/Supplementary_Figure_1.pdf`, `_2.pdf` and a PNG per page |
+| `a_script/` | `Figure_1.R`, `panels/A_pathways.R` and `B_trait_pathways.R`; `pathway_rows.R`, the row and grid functions Figure 1 and its supplement share; `supp/Supplementary_Figure_1.R`, `supp/panels/A_filtering.R` to `Q_leading_edge.R` |
+| `b_reports/` | `Figure_1.pdf`, `.png`; `supp/Supplementary_Figure_1.pdf` and a PNG per page |
 | `c_data/` | `Supplementary_Table_1.xlsx`, written by `Figure_1.R` |

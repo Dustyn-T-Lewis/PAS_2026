@@ -14,10 +14,14 @@ NORMALIZATIONS <- c(none = TRUE, median = TRUE, quantile = FALSE, cyclicloess = 
 out <- stage_paths("01_Processing", "02_Quantification")
 inputs <- c(
   precursors = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"),
-  mitocarta = input_path("Mouse.MitoCarta3.0.xls")
+  mitocarta = input_path("references", "mouse_mitocarta_3.0.xls")
 )
 y <- readRDS(inputs[["precursors"]])$y
 quantified <- dpcquant_cached(y, DPC_SLOPE, out$data)
+grDevices::cairo_pdf(
+  file.path(out$reports, "02_quantification.pdf"),
+  width = 7, height = 5, onefile = TRUE
+)
 
 dpc_cn <- dpcCN(y$E)
 dpc_on <- dpcON(y$E, robust = TRUE)
@@ -27,6 +31,10 @@ dpc_parameters <- tibble(
   intercept = c(dpc_cn$dpc[1], dpc_on$dpc[1]),
   slope = c(dpc_cn$dpc[2], dpc_on$dpc[2])
 )
+# plotDPC jitters its points.
+set.seed(SEED)
+plotDPC(dpc_cn)
+plotAveVsMis(y)
 
 # The detection bar sits at the smallest group size, derived from the targets so dropping a
 # mouse cannot leave the code and the stated rule disagreeing.
@@ -47,6 +55,10 @@ mito_share <- tibble(
   sample_id = colnames(proteins), treatment = proteins$targets$treatment,
   sex = proteins$targets$sex, group = proteins$targets$group, pct_mito_signal = pct_mito
 )
+boxplot(pct_mito_signal ~ group,
+  data = mito_share, outline = FALSE, ylab = "% signal from MitoCarta proteins"
+)
+stripchart(pct_mito_signal ~ group, data = mito_share, vertical = TRUE, add = TRUE, pch = 16)
 
 mito_share_tests <- tibble(
   factor = c("treatment", "sex"),
@@ -75,54 +87,29 @@ replicate_spread <- function(E, group) {
 # is used in each universe, the first listed on a tie.
 universes <- list(full = rep(TRUE, nrow(proteins)), mito = proteins$genes$is_mito)
 candidates <- expand_grid(universe = names(universes), method = names(NORMALIZATIONS)) |>
-  mutate(E = map2(universe, method, \(u, m) normalize(proteins$E[universes[[u]], ], m)))
-normalization <- candidates |>
   mutate(
+    E = map2(universe, method, \(u, m) normalize(proteins$E[universes[[u]], ], m)),
     eligible = NORMALIZATIONS[method],
     spread = map(E, replicate_spread, group = proteins$targets$group)
   ) |>
-  select(-E) |>
   unnest(spread) |>
   mutate(chosen = eligible & method == method[eligible][which.min(pmad[eligible])], .by = universe)
-chosen <- filter(normalization, chosen)
-normalised <- set_names(
-  map2(chosen$universe, chosen$method, \(u, m) normalize(proteins$E[universes[[u]], ], m)),
-  chosen$universe
-)[names(universes)]
+normalization <- select(candidates, -E)
+normalised <- with(filter(candidates, chosen), set_names(E, universe))[names(universes)]
 
 group <- factor(proteins$targets$group, FIGURE_GROUPS)
-plot_index <- preview_pdf(file.path(out$reports, "02_quantification.pdf"), list(
-  # plotDPC jitters its points.
-  "detection probability curve" = \() {
-    set.seed(SEED)
-    plotDPC(dpc_cn)
-  },
-  "detection against average intensity" = \() plotAveVsMis(y),
-  "MitoCarta share by group" = \() {
-    boxplot(pct_mito_signal ~ group,
-      data = mito_share, outline = FALSE, ylab = "% signal from MitoCarta proteins"
-    )
-    stripchart(pct_mito_signal ~ group, data = mito_share, vertical = TRUE, add = TRUE, pch = 16)
-  },
-  "protein abundance per mouse, before normalisation" = \() {
-    limma::plotDensities(proteins$E,
-      group = group, col = GROUP_COLOURS[levels(group)], main = "before normalisation"
-    )
-  },
-  "protein abundance per mouse, chosen normalisation" = \() {
-    limma::plotDensities(normalised$full,
-      group = group, col = GROUP_COLOURS[levels(group)], main = "full proteome, as used"
-    )
-  },
-  "normalisation benchmark" = \() {
-    pmad <- xtabs(pmad ~ universe + method, normalization)
-    barplot(pmad, beside = TRUE, legend.text = TRUE, ylab = "PMAD (mean within-group MAD)")
-  },
-  "MDS using standard errors" = \() {
-    plotMDSUsingSEs(proteins, pch = 16, col = GROUP_COLOURS[as.character(group)])
-    legend("bottomleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
-  }
-))
+limma::plotDensities(proteins$E,
+  group = group, col = GROUP_COLOURS[levels(group)], main = "before normalisation"
+)
+limma::plotDensities(normalised$full,
+  group = group, col = GROUP_COLOURS[levels(group)], main = "full proteome, as used"
+)
+barplot(xtabs(pmad ~ universe + method, normalization),
+  beside = TRUE, legend.text = TRUE, ylab = "PMAD (mean within-group MAD)"
+)
+plotMDSUsingSEs(proteins, pch = 16, col = GROUP_COLOURS[as.character(group)])
+legend("bottomleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
+invisible(dev.off())
 
 saveRDS(
   list(
@@ -135,7 +122,7 @@ write_workbook(
   list(
     dpc_parameters = dpc_parameters, mito_share = mutate(mito_share, sex = SEX_NAMES[sex]),
     mito_share_tests = rename(mito_share_tests, p = p_value),
-    normalization = normalization, plot_index = plot_index
+    normalization = normalization
   ),
   c(
     "Detection-probability curve intercept and slope, by estimator.",
@@ -144,14 +131,7 @@ write_workbook(
     paste(
       "Normalisation benchmark per universe: PMAD, PEV, PCV within groups; eligible = keeps",
       "limpa's standard errors valid; chosen = lowest PMAD among eligible."
-    ),
-    "Which PDF page shows what."
+    )
   ),
   out$workbook
 )
-
-tibble(
-  n_proteins = nrow(proteins), samples = ncol(proteins), mitocarta = sum(proteins$genes$is_mito),
-  median_spread_log2 = diff(range(apply(proteins$E, 2, median)))
-)
-select(chosen, universe, method, pmad)

@@ -9,13 +9,13 @@ Gastrocnemius proteomics of pipecolic acid plus succinate (PAS) against vehicle 
 | [`00_Setup`](00_Setup/README.md) | input data, reference files, shared R helpers, package versions |
 | [`01_Processing`](01_Processing/README.md) | precursors to protein values, the design, gene sets, set scores, co-abundance modules |
 | [`02_Statistics`](02_Statistics/README.md) | every model and test, run once on all 20 mice |
-| [`03_Figures`](03_Figures/README.md) | Figures 1 to 3, each with its supplementary figures (1 to 4 in all) and its supplementary table |
+| [`03_Figures`](03_Figures/README.md) | Figures 1 and 2, each with its supplementary figures (1 to 4 in all) and its supplementary table |
 | [`04_Exploratory`](04_Exploratory/README.md) | protein complexes and co-abundance modules; exploratory, not in the manuscript |
 | [`Manuscript`](Manuscript/README.md) | copies of the figures, tables and legends the paper uses, written on every run |
 
 ## Conventions
 
-- Each step folder holds `a_script/` (the script), `b_reports/` (a preview PDF or the figure files) and `c_data/` (one workbook plus any `.rds` a later step reads). Step workbooks open on `read_me`; `run_all.R` records package versions once, in `00_Setup/package_versions.csv`.
+- Each step folder holds `a_script/` (the script), `b_reports/` (a preview PDF or the figure files) and `c_data/` (one workbook plus any `.rds` a later step reads). Step workbooks open on `read_me`; `renv.lock` pins the version of every package.
 - Figures follow HRvLR's layout: `03_Figures/Figure_n/` holds the main figure's script and one script per panel in `a_script/`, its supplementary figures under `a_script/supp/`, the rendered figures in `b_reports/` and `Supplementary_Table_n.xlsx` in `c_data/`. Every run copies the paper's figures, tables and legends to `Manuscript/`.
 - Data flows one way: processing, statistics, figures. Each step reads only saved outputs of earlier steps.
 - One limpa/limma fit on all 20 mice: four group means plus one `sva` surrogate variable, which tracks run depth (r = 0.85) and not treatment.
@@ -24,7 +24,7 @@ Gastrocnemius proteomics of pipecolic acid plus succinate (PAS) against vehicle 
 - Gene-level steps (fgsea, singscore, the leading-edge heatmaps) name each protein by the first gene symbol DIA-NN lists and keep one protein per gene, the most abundant.
 - Π = p^|log2 FC| (Xiao et al. 2014) ranks proteins and controls no error rate.
 - Phenotype effect: what PAS did to a phenotype, as % change against the same sex's vehicle. Phenotype association: a feature moving with a phenotype among mice of one sex given the same treatment (group means fitted); the PAS effect is the contrast.
-- Baseline female against male differences are reported as context and are not one of the three questions. They dominate the proteome (PERMANOVA R² 0.39).
+- Baseline female against male differences are not tested: sex and pellet composition coincide (MitoCarta share differs by sex), so every comparison is PAS against vehicle within a sex, or the difference between those two effects. Sex explains 39% of proteome variance (PERMANOVA).
 - Seed 20260910 for every stochastic step.
 
 ## Run

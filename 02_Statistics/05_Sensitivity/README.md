@@ -1,6 +1,6 @@
 # 05_Sensitivity
 
-Tests how much the protein results depend on choices made once. Each variant changes one choice and refits the three comparison contrasts in the full proteome as 01_Fit does. Models B and C also rerun fgsea, so each shown set's FDR can be read under models A, B and C.
+Tests how much the protein results depend on choices made once. The baseline is 01_Fit's full-proteome result; each variant changes one choice and refits the three comparison contrasts as 01_Fit does. Models B and C also rerun fgsea, so each shown set's FDR can be read under models A, B and C.
 
 | | |
 |---|---|
@@ -21,7 +21,7 @@ Tests how much the protein results depend on choices made once. Each variant cha
 | model B | group means, run depth, MitoCarta share and contractile share, no sv1 (covariates z-scored) |
 | model C | the baseline design plus MitoCarta share and contractile share (z-scored) |
 
-- Models B and C are fitted in both universes and run through the same fgsea as 03_Enrichment (`fgsea_of()`, nPermSimple 10000); model A's fgsea is 03_Enrichment's. `set_fdr` gives each shown set's FDR under A, B and C. Figure 1's FDR B/C column is the larger of a row's B and C FDRs.
+- Models B and C are fitted in both universes and run through the same fgsea as 03_Enrichment (`fgsea_of()`, nPermSimple 10000, without the shown step); model A's fgsea is 03_Enrichment's. `set_fdr` gives each set 03_Enrichment shows its FDR under A, B and C.
 - The rows "run depth instead of sv1" and "no adjustment" are the check on using one surrogate variable (03_Design).
 - Per variant and contrast: proteins at p ≤ 0.05, FDR ≤ 0.10 and FDR ≤ 0.05, and how many of the baseline's 50 smallest p stay among the variant's 50 smallest. Every baseline protein at FDR ≤ 0.10 is followed across variants.
 
@@ -32,4 +32,4 @@ Tests how much the protein results depend on choices made once. Each variant cha
 - Only models B and C give an interaction protein at FDR ≤ 0.10 (one each). No baseline protein changes sign.
 - Counts at p ≤ 0.05 move little except in males without adjustment (135) or sample weights (132), against 193 at baseline.
 - Models B and C, proteins at FDR ≤ 0.05: female 3 and 2 (baseline 3), male 4 and 13 (baseline 0), interaction 0 and 0.
-- Shown sets (both universes) losing FDR ≤ 0.05 under B or C: 20 of 31 female, 6 of 33 male, 18 of 31 interaction.
+- Shown sets (both universes) losing FDR ≤ 0.05 under B or C: 19 of 35 female, 4 of 30 male, 19 of 32 interaction.

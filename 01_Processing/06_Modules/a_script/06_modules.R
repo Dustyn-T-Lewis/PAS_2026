@@ -1,5 +1,5 @@
-# Co-abundance modules by WGCNA on the full proteome with sv1 removed (limma::removeBatchEffect,
-# group means kept), so run depth cannot build a module. Modules are found on that matrix centred
+# Co-abundance modules by WGCNA on the full proteome with sv1 removed (sv1_removed(), group means
+# kept), so run depth cannot build a module. Modules are found on that matrix centred
 # within each group, so co-variation between mice of one group defines them and no group
 # difference can; eigengenes are scored on the uncentred matrix, so 02_Statistics/01_Fit can test
 # group differences on them. Signed network, bicor, minimum module size 30, merge at 0.25,
@@ -43,10 +43,13 @@ stopifnot(
   identical(d$surrogate$sample_id, targets$sample_id)
 )
 
-sv1 <- d$design[, "sv1"]
-adjusted <- limma::removeBatchEffect(E,
-  covariates = sv1, design = model.matrix(~ 0 + group, targets)
+grDevices::cairo_pdf(
+  file.path(out$reports, "06_modules.pdf"),
+  width = 7, height = 5, onefile = TRUE
 )
+
+sv1 <- d$design[, "sv1"]
+adjusted <- sv1_removed(E, sv1, targets$group)
 # WGCNA takes mice in rows.
 centred <- t(within_group(adjusted, targets$group))
 
@@ -83,6 +86,12 @@ soft <- fit_indices(centred) |>
 reached <- soft$power[soft$signed_r2 >= RSQ_CUT]
 power <- if (length(reached) > 0) min(reached) else FAQ_POWER
 soft <- mutate(soft, chosen = power == !!power)
+plot(soft$power, soft$signed_r2,
+  type = "b", pch = 16, ylim = range(soft$signed_r2, soft$signed_r2_noise),
+  xlab = "Soft-threshold power", ylab = "Signed scale-free R²"
+)
+lines(soft$power, soft$signed_r2_noise, type = "b", pch = 1, col = "grey50")
+abline(h = RSQ_CUT, v = power, lty = 2)
 
 colours <- build(centred, power)
 modules <- setdiff(names(sort(table(colours), decreasing = TRUE)), "grey")
@@ -97,6 +106,10 @@ eigengenes_of <- function(x) {
 }
 eigengenes <- eigengenes_of(t(adjusted))
 eigengenes_before <- eigengenes_of(t(E))
+plotEigengeneNetworks(orderMEs(as.data.frame(eigengenes)), "",
+  marDendro = c(0, 4, 1, 2), marHeatmap = c(3, 4, 1, 2), xLabelsAngle = 90
+)
+invisible(dev.off())
 centred_eigengenes <- moduleEigengenes(centred, colours, excludeGrey = TRUE)$eigengenes
 kme <- as.matrix(signedKME(centred, centred_eigengenes,
   corFnc = "bicor", corOptions = BICOR_TEXT
@@ -129,12 +142,12 @@ content <- map(set_names(modules), \(m) {
 }) |>
   list_rbind(names_to = "module")
 
-# Each eigengene against sv1 (before removal and after), log2 run depth, the MitoCarta share and
+# Each eigengene against sv1 before its removal, log2 run depth, the MitoCarta share and
 # the contractile score: Pearson r with both sides centred on their group means, so a group
 # difference cannot make or hide one. df: n - 4 group means - 1 slope, and one more for the
 # sv1-adjusted eigengenes.
 nuisance <- list(
-  sv1_before = list(x = sv1, me = eigengenes_before), sv1 = list(x = sv1, me = eigengenes),
+  sv1_before = list(x = sv1, me = eigengenes_before),
   run_depth = list(x = d$surrogate$run_depth_log2, me = eigengenes),
   mito_share = list(x = quant$pct_mito[targets$sample_id], me = eigengenes),
   contractile = list(
@@ -189,22 +202,6 @@ summary <- membership |>
   ) |>
   arrange(match(module, modules))
 
-plot_index <- preview_pdf(file.path(out$reports, "06_modules.pdf"), list(
-  "soft threshold: signed scale-free fit, centred data and noise" = \() {
-    plot(soft$power, soft$signed_r2,
-      type = "b", pch = 16, ylim = range(soft$signed_r2, soft$signed_r2_noise),
-      xlab = "Soft-threshold power", ylab = "Signed scale-free R²"
-    )
-    lines(soft$power, soft$signed_r2_noise, type = "b", pch = 1, col = "grey50")
-    abline(h = RSQ_CUT, v = power, lty = 2)
-  },
-  "module eigengene network" = \() {
-    plotEigengeneNetworks(orderMEs(as.data.frame(eigengenes)), "",
-      marDendro = c(0, 4, 1, 2), marHeatmap = c(3, 4, 1, 2), xLabelsAngle = 90
-    )
-  }
-))
-
 saveRDS(
   list(
     settings = list(
@@ -212,9 +209,9 @@ saveRDS(
       merge = MERGE, n_draws = N_DRAWS, per_group = PER_GROUP, reform = REFORM,
       wgcna = as.character(packageVersion("WGCNA"))
     ),
-    soft = soft, colours = colours, modules = modules, membership = membership,
-    eigengenes = eigengenes, eigengenes_before = eigengenes_before, content = content,
-    guards = guards, stability = stability, stability_draws = stability_draws, summary = summary
+    soft = soft, modules = modules, membership = membership, eigengenes = eigengenes,
+    content = content, guards = guards, stability = stability,
+    stability_draws = stability_draws, summary = summary
   ),
   file.path(out$data, "modules.rds")
 )
@@ -222,7 +219,7 @@ saveRDS(
 write_workbook(
   list(
     summary = summary, content = content, guards = guards,
-    eigengenes = as_tibble(eigengenes, rownames = "sample_id"), plot_index = plot_index
+    eigengenes = as_tibble(eigengenes, rownames = "sample_id")
   ),
   c(
     paste(
@@ -231,14 +228,10 @@ write_workbook(
     ),
     "fgsea::fora of each module against every detected gene: overlap, size, p, BH FDR.",
     paste(
-      "Each eigengene against sv1 (before and after removal), run depth, MitoCarta share and",
-      "contractile score, within group: r, p."
+      "Each eigengene against sv1 before its removal, run depth, MitoCarta share and contractile",
+      "score, within group: r, p."
     ),
-    "Module eigengenes by mouse, sv1 removed.",
-    "Which PDF page shows what."
+    "Module eigengenes by mouse, sv1 removed."
   ),
   out$workbook
 )
-
-tibble(power = power, modules = length(modules), grey = sum(colours == "grey"))
-select(summary, module, size, mito_share, median_jaccard, reform_share, top_set)
