@@ -1,8 +1,8 @@
-# Figure 1 B: the pathway sets that follow each trait within each sex: fgsea on the protein-trait
-# association t (group means and sv1 fitted), FDR <= 0.05 and kept by fgsea::collapsePathways, up
-# to three per sex per trait by FDR, sets panel A lists passed over. Every row is drawn at every
-# trait in both sexes, ringed at FDR <= 0.05 and boxed at the trait that chose it. A name is bold
-# where the set's singscore follows that trait across mice (01_Fit, p <= 0.05). Bars under the
+# Figure 1 B: the pathway sets that follow each trait within a sex: fgsea on the protein-trait
+# association t (group means and sv1 fitted), FDR <= 0.05 and kept by fgsea::collapsePathways, per
+# trait the three that rise with it and the three that fall, by FDR over both sexes, sets panel A
+# lists passed over. Every row is drawn at every trait in both sexes, ringed at FDR <= 0.05 and
+# boxed at the trait and sex that chose it. Bars under the
 # grid count each trait's distinct significant sets, on panel A's scale. An association is
 # co-movement across mice of one group and says nothing about what PAS did.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
@@ -10,12 +10,12 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 enr <- readRDS(inputs[["enrichment"]])
 
-rows <- bold_confirmed(trait_rows(enr, skip = contrast_rows(enr)$term))
+rows <- trait_rows(enr, skip = contrast_rows(enr)$term)
 drawn <- contrast_trait_grid(
   enr, rows, "Pathways That Track the Traits",
   sprintf(
-    "≤ %d per sex per trait, none from A<br>bold: singscore p ≤ %s; box: chosen in",
-    TRAIT_ROWS, ALPHA
+    "%d up, %d down per trait, none from A<br>box: the trait and sex that chose the row",
+    TRAIT_ROWS, TRAIT_ROWS
   ),
   blocks = TRAIT_BLOCKS
 )
@@ -40,5 +40,5 @@ list(
     counts = semi_join(counts, drawn$columns, by = c(column = "key"))
   ),
   rows = nrow(rows),
-  rows_per_sex = TRAIT_ROWS
+  rows_each_way = TRAIT_ROWS
 )

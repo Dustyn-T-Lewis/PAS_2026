@@ -5,9 +5,10 @@
 # links (score >= SCORE) among the detected proteins, and whether they share more links than
 # degree-matched draws (degree_matched_links()), for all, higher and lower proteins. Modules:
 # Louvain clusters of each network's linked groups of GROUP_MIN or more, each tested for
-# over-representation of the GO:BP and Reactome sets among the detected proteins (fgsea::fora, BH
-# within sex). The draws and the over-representation shuffle proteins, not mice, so they describe
-# how the changed proteins are arranged and add no evidence that PAS changed them.
+# over-representation of the GO:BP sets among the detected proteins (fgsea::fora, BH within sex);
+# a module is named by its strongest set. The draws and the over-representation shuffle proteins,
+# not mice, so they describe how the changed proteins are arranged and add no evidence that PAS
+# changed them.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
@@ -28,7 +29,11 @@ grDevices::cairo_pdf(
 proteins <- fit$protein_contrasts |>
   filter(universe == "full", contrast %in% SEX_CONTRASTS, !is.na(gene), gene != "") |>
   slice_min(P.Value, n = 1, by = c(contrast, gene), with_ties = FALSE) |>
-  select(contrast, gene, logFC, P.Value, adj.P.Val, pi_score)
+  mutate(pellets = if_else(
+    contrast == SEX_CONTRASTS[["female"]], detected_VEH_F + detected_PAS_F,
+    detected_VEH_M + detected_PAS_M
+  )) |>
+  select(contrast, gene, logFC, ci_low, ci_high, P.Value, adj.P.Val, pi_score, pellets)
 
 members <- map(gene_sets$complexes$CORUM, unique)
 scores <- filter(fit$score_contrasts, level == "complex", contrast %in% COMPARISON_CONTRASTS)
@@ -39,7 +44,7 @@ strongest <- scores |>
 complexes <- strongest |>
   transmute(set = feature, folded_into = fold_overlapping(members[set], SHARED)[set]) |>
   left_join(
-    select(scores, set = feature, contrast, members, r_equiv, P.Value, adj.P.Val),
+    select(scores, set = feature, contrast, members, logFC, ci_low, ci_high, P.Value, adj.P.Val),
     by = "set"
   )
 complex_members <- enframe(members[unique(complexes$folded_into)], "set", "gene") |>
@@ -105,7 +110,7 @@ nodes <- map(networks, "nodes") |>
   left_join(proteins, by = c("contrast", "gene"))
 edges <- list_rbind(map(networks, "edges"), names_to = "sex")
 
-pathways <- list_flatten(gene_sets$tested$full[c("GO:BP", "Reactome")], name_spec = "{inner}")
+pathways <- gene_sets$tested$full[["GO:BP"]]
 module_pathways <- nodes |>
   filter(!is.na(module)) |>
   reframe(
@@ -152,9 +157,12 @@ write_workbook(
     str_glue(
       "CORUM complexes with mouse-level score p ≤ {ALPHA} in a comparison contrast (01_Fit), the ",
       "complex each folds into (sharing ≥ {SHARED} of the smaller one's members) and its score ",
-      "result in each contrast."
+      "difference (logFC, with its 95% interval) in each contrast."
     ),
-    "Every measured member of each kept complex with its protein result in each sex.",
+    paste(
+      "Every measured member of each kept complex with its protein result in each sex; pellets,",
+      "those of that sex (of ten) in which it was detected."
+    ),
     str_glue(
       "STRING v12 physical links (score ≥ {SCORE}) among the proteins at p ≤ {ALPHA} per sex, ",
       "against {DRAWS} degree-matched draws from the detected proteins."
@@ -164,7 +172,7 @@ write_workbook(
     ),
     "The physical links drawn, per sex.",
     str_glue(
-      "Over-representation of GO:BP and Reactome sets in each module among the detected ",
+      "Over-representation of GO:BP sets in each module among the detected ",
       "proteins (fgsea::fora, BH within sex, sets with two or more module proteins); top marks ",
       "each module's strongest set."
     )

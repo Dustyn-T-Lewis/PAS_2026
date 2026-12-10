@@ -2,19 +2,19 @@
 # sex) lists the five sets with the smallest fgsea FDR in each direction (FDR <= 0.05 and kept by
 # fgsea::collapsePathways), sorted by NES; the last block lists six MitoCarta sets, grouped by the
 # contrast that chose them. Every row is drawn in all three contrasts: fill NES, area FDR, ringed
-# at FDR <= 0.05 and boxed in the contrast that chose it. A name is bold where the set's singscore
-# differs across mice at that contrast (01_Fit, p <= 0.05). Bars under the grid count each
+# at FDR <= 0.05 and boxed in the contrast that chose it. Bars under the grid count each
 # contrast's distinct significant sets by direction and database. The sheet also carries each
-# row's fibre r, which Supplementary Figure 2D draws.
+# row's mouse-level singscore p (the rows Figure 2 draws pass it) and its fibre r, which
+# Supplementary Figure 2D draws.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 enr <- readRDS(inputs[["enrichment"]])
 
-rows <- bold_confirmed(contrast_rows(enr))
+rows <- contrast_rows(enr)
 drawn <- contrast_trait_grid(
   enr, rows, "Pathways Shifted by PAS",
-  sprintf("5 up, 5 down per contrast<br>bold: singscore p ≤ %s; box: chosen in", ALPHA),
+  "5 up, 5 down per contrast<br>box: the contrast that chose the row",
   blocks = "Contrast"
 )
 counts <- column_counts(enr)

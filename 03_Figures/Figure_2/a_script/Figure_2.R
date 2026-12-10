@@ -1,17 +1,18 @@
-# Figure 2, the proteins behind the main pathway calls: panel A, the leading-edge heatmaps under
-# their title row, at their own size; its legend (03_Figures/figure_legends.txt). Then
-# Supplementary Figure 4, and Supplementary Table 2: every leading-edge protein of every Figure 1
-# row, panels A and B, flagged where Figure 2 or Supplementary Figure 4 draws it.
+# Figure 2, the proteins behind the pathway calls at the group level: one row per Figure 1A
+# pathway that holds at the mouse level, one box per leading-edge protein, split by sex; its
+# legend (03_Figures/figure_legends.txt). Then Supplementary Figure 4, the same proteins mouse by
+# mouse for every Figure 1 row, and Supplementary Table 2: every leading-edge protein of every
+# Figure 1 row, panels A and B, flagged where Figure 2 or Supplementary Figure 4 draws it.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
 panels <- run_panels("Figure_2")
-panel <- panels$A_leading_edge
+panel <- panels$A_pathway_proteins
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 save_figure(panel$plot, "Figure_2", panel$width_mm, panel$height_mm)
 figure_legend("Figure_2", values = list(
-  rows = panel$rows, alpha = ALPHA, max_proteins = LE_MAX_PROTEINS,
-  clip = LE_CLIP, per_group = max(table(fit$targets$group))
+  rows = panel$rows, alpha = ALPHA, fdr_loose = FDR_LOOSE, max_proteins = LE_MAX_PROTEINS,
+  clip = LE_CLIP
 ))
 
 supplements <- run_supplements("Figure_2")

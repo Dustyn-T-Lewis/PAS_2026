@@ -13,7 +13,7 @@ Asks whether the proteins PAS changes sit in the same complexes. It describes ho
 - **Complexes.** The CORUM complexes whose mouse-level score (singscore, limma, 01_Fit) differs at p ≤ 0.05 in a comparison contrast. CORUM lists one assembly many times, so complexes are taken strongest first and one sharing half the smaller one's measured members with a complex already kept is folded into it (`fold_overlapping()`).
 - **Networks.** Per sex, the proteins at p ≤ 0.05 joined by STRING v12 physical links at score ≥ 700, among the detected proteins STRING maps by gene symbol. Linked groups of three or more are kept.
 - **Link density.** Links among the changed proteins against 2,000 draws of as many detected proteins matched on their number of links (`degree_matched_links()`, ten bins, seeded), for all, higher and lower proteins. Unmatched draws would mislead: the detected proteome is full of ribosomal and respiratory-chain hubs.
-- **Modules.** `igraph::cluster_louvain` on each network (seeded). Each module of three or more is tested for over-representation of the GO:BP and Reactome sets against the detected proteins (`fgsea::fora`, BH within sex).
+- **Modules.** `igraph::cluster_louvain` on each network (seeded). Each module of three or more is tested for over-representation of the GO:BP sets against the detected proteins (`fgsea::fora`, BH within sex) and named by its strongest set.
 
 The draws and the over-representation shuffle proteins, not mice. Proteins of one complex rise and fall together, so their p-values are optimistic, and proteins that bind share annotations by construction.
 

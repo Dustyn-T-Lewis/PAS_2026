@@ -273,10 +273,9 @@ set_database <- \(set) unname(SET_DATABASES[str_extract(set, "^[A-Z]+")])
 # ggtext::element_markdown(), and the matching key for a subtitle. Names that repeat within set
 # carry the database.
 set_label <- function(set, name = short_name(set)) {
-  repeated <- name %in% name[duplicated(name)]
   database <- set_database(set)
   paste0(
-    if_else(repeated & !is.na(database), paste0(name, " (", database, ")"), name),
+    name,
     if_else(
       is.na(database), "",
       paste0(" <span style='color:", DATABASE_COLOURS[database], ";font-size:9pt'>■</span>")
@@ -444,7 +443,7 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
       axis.text.x = element_text(
         angle = 90, hjust = 1, vjust = 0.5, face = "bold", colour = "black"
       ),
-      axis.text.y = ggtext::element_markdown(size = pt("dense"), colour = "grey10"),
+      axis.text.y = ggtext::element_markdown(size = pt("dense"), colour = "grey10", face = "bold"),
       axis.ticks = element_blank(), panel.spacing = unit(0.8, "mm"), legend.position = "right"
     )
 }
@@ -471,14 +470,6 @@ fibre_column <- function(rows, header = "Fibre r") {
       axis.text = element_blank(), axis.ticks = element_blank(),
       panel.spacing = unit(0.8, "mm"), plot.margin = margin(1.5, 0, 0, 1.5)
     )
-}
-
-# Row names in bold where the set's singscore, one value per mouse, differs across mice at the
-# test that chose the row (rows$score_p <= ALPHA, from 01_Fit): a test that permutes no genes.
-bold_confirmed <- function(rows) {
-  name <- as.character(rows$row)
-  name <- if_else(rows$score_p <= ALPHA, str_replace(name, "^(.*?)( <span|$)", "**\\1**\\2"), name)
-  mutate(rows, row = factor(name, rev(name)))
 }
 
 # Sets per column under a dot grid, HRvLR's set_count_bars(), rising above zero and falling below,
@@ -550,13 +541,20 @@ contrast_trait_columns <- function(cells) {
 }
 
 # Each set once per figure: block by block in factor order, the first n candidates (already in
-# display order) that no earlier block lists.
+# display order) that no earlier block lists. Within a block a set is passed over when two thirds
+# of its leading edge is that of a stronger candidate (fold_overlapping()), so two databases'
+# names for the same proteins take one row. Candidates without a leading edge are proteins.
+LEADING_EDGE_SHARED <- 2 / 3
 list_once <- function(candidates, n) {
   reduce(levels(candidates$block), \(listed, b) {
     new <- candidates |>
       filter(block == b, !term %in% listed$term) |>
-      slice_head(n = n)
-    bind_rows(listed, new)
+      distinct(term, .keep_all = TRUE)
+    if (has_name(new, "leading_edge")) {
+      edges <- set_names(str_split(new$leading_edge, ";"), new$term)
+      new <- new[fold_overlapping(edges, LEADING_EDGE_SHARED) == new$term, ]
+    }
+    bind_rows(listed, slice_head(new, n = n))
   }, .init = candidates[0, ])
 }
 
@@ -599,24 +597,29 @@ contrast_rows <- function(enr) {
   mutate(rows, row = factor(row, rev(row)))
 }
 
-# The rows the protein heatmap draws: the Figure 1 panel A rows confirmed at the mouse level, the
-# ones bold_confirmed() prints in bold.
+# The rows Figure 2 draws: the Figure 1 panel A rows confirmed at the mouse level, where the set's
+# singscore, one value per mouse, differs at the contrast that chose the row (01_Fit).
 confirmed_rows <- \(rows) filter(rows, score_p <= ALPHA)
 
 # Figure 1 panel B's rows (and, with skip empty, Supplementary Figure 3's): the sets each trait
-# shows within each sex (fgsea on the association t, FDR <= 0.05, kept by collapsePathways), per
-# trait the first per_sex a sex shows, female then male, by FDR then p; sets in skip and sets
-# listed earlier are passed over. Each row carries the test that chose it (with its leading edge
-# and set size), the mouse-level p of its singscore there and its fibre r.
+# shows in either sex (fgsea on the association t, FDR <= 0.05, kept by collapsePathways), per
+# trait the each_way with the smallest FDR (then p) that rise with the trait and the each_way that
+# fall, sorted by NES; sets in skip and sets listed earlier are passed over. Each row carries the
+# test that chose it (its sex, leading edge and set size), the mouse-level p of its singscore
+# there and its fibre r.
 TRAIT_ROWS <- 3
-trait_rows <- function(enr, per_sex = TRAIT_ROWS, skip = character()) {
+trait_rows <- function(enr, each_way = TRAIT_ROWS, skip = character()) {
   assoc <- enr$association_fgsea |>
-    mutate(trait = factor(TRAIT_SHORT[phenotype], TRAIT_SHORT))
+    mutate(
+      trait = factor(TRAIT_SHORT[phenotype], TRAIT_SHORT),
+      direction = if_else(NES > 0, "up", "down")
+    )
   rows <- assoc |>
     filter(shown, !term %in% skip) |>
-    arrange(trait, sex, fgsea_fdr, fgsea_p) |>
-    mutate(block = factor(paste(trait, sex), unique(paste(trait, sex)))) |>
-    list_once(per_sex) |>
+    arrange(trait, desc(direction), fgsea_fdr, fgsea_p) |>
+    mutate(block = factor(paste(trait, direction), unique(paste(trait, direction)))) |>
+    list_once(each_way) |>
+    arrange(trait, desc(NES)) |>
     transmute(
       block = trait, term, collection, sex, phenotype, universe, NES, padj = fgsea_fdr, size,
       leading_edge, score_p, key = paste(sex, phenotype),
@@ -920,48 +923,41 @@ leading_edge_panel <- function(sets, data, width_mm, title, subtitle = NULL, col
 # is filed with the main figure it supports, under its a_script/supp/ and b_reports/supp/; any other
 # name is a folder of 04_Exploratory. Panel scripts are a_script/[supp/]panels/<letter>_<what>.R,
 # a supplement's prefixed S<m>_.
-# Networks (02_Statistics/06_Networks). A module's hand name is keyed by one of its proteins, so
-# the name follows the module wherever the clustering numbers it.
-MODULE_NAMES <- c(
-  Tln1 = "Integrin adhesion", Kpnb1 = "Importins", Cops8 = "COP9 signalosome, Hsp90 chaperones",
-  Psma5 = "Proteasome", Pcbp1 = "RNA-binding proteins", Dync1h1 = "Dynein",
-  Vcp = "VCP-Ufd1-Npl4, ribosome", Ryr1 = "Calcium release unit", Cd36 = "Lipid uptake",
-  Ank1 = "Spectrin-ankyrin skeleton", Nefl = "Neurofilaments", Dmd = "Dystrophin complex",
-  Tnnt3 = "Troponin", Tpm1 = "Thin filament"
-)
-module_names <- function(nodes) {
-  nodes |>
-    filter(!is.na(module)) |>
-    summarise(name = unname(MODULE_NAMES[intersect(names(MODULE_NAMES), gene)][1]), .by = module) |>
-    mutate(name = coalesce(name, ""))
-}
 # Each linked group laid out alone (Kamada-Kawai) in its own cell of a grid, largest group first,
 # so groups never overlap and a small group reads as well as a large one. Returns the node
 # positions and each cell's top centre, where its name goes.
 grid_layout <- function(net, columns) {
   groups <- igraph::components(net)
-  xy <- matrix(0, igraph::vcount(net), 2)
-  cells <- map(seq_along(groups$csize), \(i) {
+  placed <- map(seq_along(groups$csize), \(i) {
     k <- order(-groups$csize)[i]
-    own <- igraph::layout_with_kk(igraph::induced_subgraph(net, which(groups$membership == k)))
+    nodes <- which(groups$membership == k)
+    own <- igraph::layout_with_kk(igraph::induced_subgraph(net, nodes))
     own <- apply(own, 2, \(v) (v - min(v)) / max(diff(range(v)), 1e-9))
     left <- (i - 1) %% columns
     top <- -1.2 * ((i - 1) %/% columns)
-    xy[groups$membership == k, ] <<- cbind(left + 0.14 + 0.72 * own[, 1], top - 0.3 - 0.7 * own[, 2])
-    tibble(group = k, x = left + 0.5, y = top - 0.02)
+    list(
+      nodes = tibble(
+        node = nodes, x = left + 0.14 + 0.72 * own[, 1], y = top - 0.3 - 0.7 * own[, 2]
+      ),
+      cell = tibble(group = k, x = left + 0.5, y = top - 0.02)
+    )
   })
-  list(xy = xy, cells = list_rbind(cells), group = groups$membership)
+  nodes <- arrange(list_rbind(map(placed, "nodes")), node)
+  list(
+    xy = cbind(nodes$x, nodes$y), cells = list_rbind(map(placed, "cell")),
+    group = groups$membership
+  )
 }
 # One sex's network: node fill log2 FC, area -log10 of the Pi score, ring and bold name at
-# FDR <= FDR_LOOSE; each linked group in its own cell under its modules' hand names, hulls tinted
-# by the direction of the module's mean log2 FC.
+# FDR <= FDR_LOOSE; each linked group in its own cell under its modules' names (names: module,
+# name), hulls tinted by the direction of the module's mean log2 FC.
 PI_CAP <- 6
 HULL_TINT <- c(Down = "#F6E4EE", Up = "#E7F1DD")
-network_plot <- function(nodes, edges, title, subtitle) {
+network_plot <- function(nodes, edges, names, title, subtitle) {
   # ggforce draws the hulls with concaveman and fails without it.
   stopifnot(requireNamespace("concaveman", quietly = TRUE))
   nodes <- nodes |>
-    left_join(select(module_names(nodes), module, module_name = name), by = "module") |>
+    left_join(select(names, module, module_name = name), by = "module") |>
     mutate(
       size = pmin(-log10(pi_score), PI_CAP), strong = adj.P.Val <= FDR_LOOSE,
       tint = HULL_TINT[if_else(mean(logFC) > 0, "Up", "Down")], .by = module
@@ -981,8 +977,8 @@ network_plot <- function(nodes, edges, title, subtitle) {
       colour = NA, alpha = 1, concavity = 4, expand = unit(2.2, "mm"), radius = unit(1.6, "mm")
     ) +
     geom_text(
-      aes(x, y, label = str_wrap(label, 15)), titles,
-      size = text_mm("body"), fontface = "bold", lineheight = 0.9, vjust = 0
+      aes(x, y, label = str_wrap(label, 20)), titles,
+      size = text_mm("dense"), fontface = "bold", lineheight = 0.9, vjust = 0
     ) +
     ggraph::geom_edge_link(edge_colour = "grey45", edge_width = 0.3) +
     ggraph::geom_node_point(
@@ -1001,7 +997,7 @@ network_plot <- function(nodes, edges, title, subtitle) {
     scale_fill_change(1.5, "log2 FC") +
     scale_size(range = c(1, 4.2), limits = c(0, PI_CAP), name = "−log10 Π") +
     scale_x_continuous(expand = expansion(mult = 0.04)) +
-    scale_y_continuous(expand = expansion(mult = c(0.04, 0.16))) +
+    scale_y_continuous(expand = expansion(mult = c(0.04, 0.14))) +
     labs(title = title, subtitle = subtitle) +
     theme_figure() +
     theme(

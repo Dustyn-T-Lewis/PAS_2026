@@ -32,12 +32,12 @@ grid_and_bars <- wrap_plots(
 )
 # The keys go under each grid's row names, left of its bars, as fractions of the whole figure.
 figure <- wrap_elements(full = grid_and_bars) +
-  inset_element(keys_a, left = 0.03, bottom = 0.03, right = 0.22, top = 0.2) +
-  inset_element(keys_b, left = 0.41, bottom = 0.03, right = 0.59, top = 0.2)
+  inset_element(keys_a, left = 0.03, bottom = 0.035, right = 0.22, top = 0.2) +
+  inset_element(keys_b, left = 0.42, bottom = 0.035, right = 0.585, top = 0.2)
 save_figure(figure, "Figure_1", 200, 215)
 figure_legend("Figure_1", values = list(
   alpha = ALPHA,
-  rows_per_sex = panels$B_trait_pathways$rows_per_sex
+  rows_each_way = panels$B_trait_pathways$rows_each_way
 ))
 write_figure_table(c(list(Figure_1 = panels), run_supplements("Figure_1")),
   full = list(

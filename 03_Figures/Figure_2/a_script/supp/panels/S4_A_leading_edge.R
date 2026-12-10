@@ -1,6 +1,6 @@
-# Supplementary Figure 4: the proteins behind the Figure 1 panel A rows that Figure 2 does not draw
-# and behind every panel B row, one leading-edge heatmap slice per row at the contrast or trait
-# that chose it, at most twelve slices to an A4 page, a panel's rows never sharing a page. Pages of
+# Supplementary Figure 4: the proteins behind every Figure 1 row, panels A and B, mouse by mouse:
+# one leading-edge heatmap slice per row at the contrast or trait that chose it, at most twelve
+# slices to an A4 page, a panel's rows never sharing a page. Pages of
 # panel B rows carry a top bar for each trait on the page. The composite reads which panel each
 # page shows; Figure_2.R reads the proteins drawn and every leading-edge protein for Supplementary
 # Table 2, so the panel writes no sheet of its own.
@@ -27,7 +27,7 @@ data <- heatmap_data(
 )
 # The left strip: panel A's block, or for panel B the sex that chose the row.
 sets <- list(
-  `Figure 1A` = filter(panel_a, !term %in% confirmed_rows(panel_a)$term),
+  `Figure 1A` = panel_a,
   `Figure 1B` = mutate(panel_b,
     block = str_to_title(sex), tone = strong(block)
   )
@@ -40,8 +40,8 @@ pages <- sets |>
   list_flatten()
 figure <- str_remove(names(pages), "_\\d+$")
 titles <- c(
-  `Figure 1A` = "Leading-Edge Proteins, Figure 1A Rows Not in Figure 2",
-  `Figure 1B` = "Leading-Edge Proteins, Figure 1B Rows"
+  `Figure 1A` = "Leading-Edge Proteins per Mouse, Figure 1A Rows",
+  `Figure 1B` = "Leading-Edge Proteins per Mouse, Figure 1B Rows"
 )
 drawn <- map2(pages, figure, \(s, f) {
   leading_edge_panel(s, data, WIDTH_MM,
@@ -63,7 +63,7 @@ list(
     transmute(leading_edge_proteins(s, data$stats), figure = f, term, feature)
   }) |>
     list_rbind(),
-  leading_edges = imap(c(list(`Figure 1A` = panel_a), sets["Figure 1B"]), \(s, f) {
+  leading_edges = imap(sets, \(s, f) {
     leading_edge_proteins(s, data$stats, n = Inf) |>
       left_join(select(s, term, block), by = "term") |>
       transmute(

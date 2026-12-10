@@ -6,7 +6,7 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 panels <- run_panels("Supplementary_Figure_3")
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 legend <- legend_of("Supplementary_Figure_3", values = list(
-  alpha = ALPHA, rows_per_sex = panels$A_trait_pathways$rows_per_sex,
+  alpha = ALPHA, rows_each_way = panels$A_trait_pathways$rows_each_way,
   mice_per_sex = max(table(fit$targets$sex))
 ))
 save_figure(
