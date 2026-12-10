@@ -56,19 +56,11 @@ tidy <- function(fit, coefs) {
     list_rbind()
 }
 
-# Proteins: one dpcDE fit per universe, design and contrast. contrasts.fit() takes the correlation
-# between coefficients as common to all proteins, which is exact only for an orthogonal design or
-# equal weights (limma's help page); limpa's weights differ by protein and the surrogate variable
-# makes the design non-orthogonal. So each contrast is refitted as the first coefficient of an
-# equivalent design (limma::contrastAsCoef): the fitted values and weights are unchanged and the
-# contrast's standard error is exact.
+# Proteins: one dpcDE fit per universe, design and contrast (fit_contrast()).
 fit_proteins <- function(design, contrasts) {
   map(set_names(names(quant$universes)), \(universe) {
     y <- protein_elist(quant, universe)
-    map(set_names(colnames(contrasts)), \(cn) {
-      reparametrised <- limma::contrastAsCoef(design, contrasts[, cn])$design
-      limma::eBayes(dpcDE(y, reparametrised, sample.weights = TRUE, plot = FALSE))
-    })
+    map(set_names(colnames(contrasts)), \(cn) fit_contrast(y, design, contrasts[, cn]))
   })
 }
 tidy_proteins <- function(fits) {
@@ -235,15 +227,12 @@ phenotype_long <- ph |>
   mutate(treatment = factor(treatment, c("VEH", "PAS")), sex = factor(sex, c("F", "M")))
 phenotype_effects <- phenotype_long |>
   reframe(
-    {
-      w <- t.test(log(value[treatment == "PAS"]), log(value[treatment == "VEH"]))
-      tibble(
+    broom::tidy(t.test(log(value[treatment == "PAS"]), log(value[treatment == "VEH"]))) |>
+      transmute(
         n_pas = sum(treatment == "PAS"), n_veh = sum(treatment == "VEH"),
-        pct_change = 100 * (exp(unname(diff(rev(w$estimate)))) - 1),
-        ci_low = 100 * (exp(w$conf.int[1]) - 1), ci_high = 100 * (exp(w$conf.int[2]) - 1),
-        P.Value = w$p.value
-      )
-    },
+        pct_change = 100 * (exp(estimate) - 1), ci_low = 100 * (exp(conf.low) - 1),
+        ci_high = 100 * (exp(conf.high) - 1), P.Value = p.value
+      ),
     .by = c(phenotype, sex)
   )
 phenotype_interaction <- phenotype_long |>

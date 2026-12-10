@@ -63,14 +63,11 @@ stopifnot(!anyNA(pellet))
 tests <- pellet |>
   pivot_longer(all_of(names(MEASURES)), names_to = "measure", values_to = "score") |>
   reframe(
-    {
-      w <- t.test(score[treatment == "PAS"], score[treatment == "VEH"])
-      tibble(
-        mean_pas = mean(score[treatment == "PAS"]), mean_veh = mean(score[treatment == "VEH"]),
-        difference = unname(w$estimate[1] - w$estimate[2]),
-        ci_low = w$conf.int[1], ci_high = w$conf.int[2], p = w$p.value
-      )
-    },
+    broom::tidy(t.test(score[treatment == "PAS"], score[treatment == "VEH"])) |>
+      transmute(
+        mean_pas = estimate1, mean_veh = estimate2, difference = estimate, ci_low = conf.low,
+        ci_high = conf.high, p = p.value
+      ),
     .by = c(measure, sex)
   ) |>
   mutate(sex = unname(SEX_NAMES[sex]), label = MEASURES[measure], .after = measure)

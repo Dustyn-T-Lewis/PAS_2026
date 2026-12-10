@@ -176,6 +176,16 @@ fgsea_of <- function(ranks, collections, size, collapse = TRUE) {
   )
 }
 
+# One contrast of a protein fit: limpa dpcDE with sample weights, then limma eBayes, the contrast
+# refitted as the first coefficient of an equivalent design (limma::contrastAsCoef). contrasts.fit()
+# takes the correlation between coefficients as common to all proteins, which is exact only for an
+# orthogonal design or equal weights (limma's help page); limpa's weights differ by protein and sv1
+# makes the design non-orthogonal, so this keeps the contrast's standard error exact.
+fit_contrast <- function(y, design, contrast, weights = TRUE) {
+  reparametrised <- limma::contrastAsCoef(design, contrast)$design
+  limma::eBayes(limpa::dpcDE(y, reparametrised, sample.weights = weights, plot = FALSE))
+}
+
 # One universe's proteins as an EList, its values the universe's normalised log2 abundance.
 protein_elist <- function(quant, universe) {
   y <- quant$proteins[quant$universes[[universe]], ]

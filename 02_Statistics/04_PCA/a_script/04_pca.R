@@ -37,9 +37,7 @@ permanova_of <- function(distances, terms = "sex * treatment") {
   vegan::adonis2(as.formula(paste("distances ~", terms)),
     data = samples, permutations = PERMUTATIONS, by = "terms"
   ) |>
-    as.data.frame() |>
-    rownames_to_column("term") |>
-    as_tibble() |>
+    as_tibble(rownames = "term") |>
     select(term, df = Df, r2 = R2, f = `F`, p = `Pr(>F)`)
 }
 ordinate <- function(x, scale) {

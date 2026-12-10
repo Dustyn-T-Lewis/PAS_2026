@@ -80,11 +80,14 @@ fit_variant <- function(v) {
   map(set_names(COMPARISON_CONTRASTS), \(cn) {
     contrast <- set_names(rep(0, ncol(v$design)), colnames(v$design))
     contrast[group_cols] <- d$contrasts[group_cols, cn]
-    reparametrised <- limma::contrastAsCoef(v$design, contrast)$design
-    f <- limma::eBayes(dpcDE(v$y, reparametrised, sample.weights = v$weights, plot = FALSE))
+    f <- fit_contrast(v$y, v$design, contrast, v$weights)
     limma::topTable(f, coef = 1, number = Inf, sort.by = "none") |>
       as_tibble(rownames = "feature") |>
-      transmute(feature, contrast = cn, logFC, t, P.Value, adj.P.Val, AveExpr)
+      transmute(
+        feature,
+        contrast = cn, logFC, se = sqrt(f$s2.post) * f$stdev.unscaled[, 1], t, P.Value,
+        adj.P.Val, AveExpr
+      )
   }) |>
     list_rbind()
 }
@@ -98,14 +101,35 @@ model_proteins <- imap(models, \(design, m) {
 }) |>
   list_rbind() |>
   left_join(genes, by = "feature")
-results <- bind_rows(
-  mutate(filter(fit$protein_contrasts, universe == "full"), variant = "baseline"),
+# The baseline's standard error from its 95% interval (limma's t-based confint).
+proteins <- bind_rows(
+  filter(fit$protein_contrasts, universe == "full") |>
+    mutate(variant = "baseline", se = (ci_high - logFC) / qt(0.975, df)),
   imap(variants, \(v, name) mutate(fit_variant(v), variant = name)) |>
     list_rbind() |>
     left_join(genes, by = "feature"),
   mutate(filter(model_proteins, universe == "full"), variant = paste("model", model))
 ) |>
-  select(variant, feature, contrast, gene, logFC, P.Value, adj.P.Val)
+  select(variant, feature, contrast, gene, logFC, se, P.Value, adj.P.Val)
+results <- select(proteins, -se)
+
+# The models that change the covariates, for the page that shows what adjusting does: every
+# protein under each, and each design's terms, columns, rank and residual df.
+COVARIATE_MODELS <- c(
+  "baseline", "no adjustment", "run depth instead of sv1", "pellet share covariate", "model B",
+  "model C"
+)
+designs <- c(
+  list(baseline = d$design), map(variants, "design"), set_names(models, paste("model", names(models)))
+)[COVARIATE_MODELS]
+model_designs <- imap(designs, \(x, name) {
+  tibble(
+    variant = name, terms = paste(colnames(x), collapse = " + "), columns = ncol(x),
+    rank = qr(x)$rank, residual_df = nrow(x) - qr(x)$rank
+  )
+}) |>
+  list_rbind()
+covariate_proteins <- filter(proteins, variant %in% COVARIATE_MODELS)
 
 # Model A's fgsea is 03_Enrichment's; B and C rerun it on their own moderated t.
 model_fgsea <- model_proteins |>
@@ -161,12 +185,16 @@ invisible(dev.off())
 saveRDS(
   list(
     counts = counts, named = named, top_n = TOP_N,
-    model_fgsea = model_fgsea, set_fdr = set_fdr, set_counts = set_counts
+    model_fgsea = model_fgsea, set_fdr = set_fdr, set_counts = set_counts,
+    model_designs = model_designs, covariate_proteins = covariate_proteins
   ),
   file.path(out$data, "sensitivity.rds")
 )
 write_workbook(
-  list(counts = select(counts, -tests), named = named, set_fdr = set_fdr, set_counts = set_counts),
+  list(
+    counts = select(counts, -tests), named = named, set_fdr = set_fdr, set_counts = set_counts,
+    model_designs = model_designs, covariate_proteins = covariate_proteins
+  ),
   c(
     str_glue(
       "Per variant and contrast, of the {nrow(baseline_y)} full-proteome proteins: proteins at ",
@@ -175,7 +203,9 @@ write_workbook(
     ),
     "Every protein at FDR <= 0.10 in the baseline: log2 FC, p and FDR under each variant.",
     "Every set 03_Enrichment shows: fgsea FDR under models A, B and C.",
-    "Per model, contrast and universe: sets at FDR <= 0.05."
+    "Per model, contrast and universe: sets at FDR <= 0.05.",
+    "Each model that changes the covariates: its terms, columns, rank and residual df.",
+    "Every full-proteome protein under each of those models: log2 FC, standard error, p and FDR."
   ),
   out$workbook
 )
