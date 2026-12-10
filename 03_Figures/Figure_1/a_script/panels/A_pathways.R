@@ -4,8 +4,8 @@
 # contrast that chose them. Every row is drawn in all three contrasts: fill NES, area FDR, ringed
 # at FDR <= 0.05 and boxed in the contrast that chose it. Bars under the grid count each
 # contrast's distinct significant sets by direction and database. The sheet also carries each
-# row's mouse-level singscore p and its fibre r, which Supplementary Figure 2D draws.
-source(here::here("00_Setup", "Shared_functions", "figures.R"))
+# row's mouse-level singscore p and its fibre r, which Supplementary Figure 1N draws.
+source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 enr <- readRDS(inputs[["enrichment"]])

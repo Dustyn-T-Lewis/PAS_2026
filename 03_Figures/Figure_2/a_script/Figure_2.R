@@ -1,6 +1,6 @@
 # Figure 2, protein complexes and networks: the complexes PAS shifts, in each sex and for the
 # treatment-by-sex interaction (A), and the female (B) and male (C) networks of physically linked
-# proteins; its legend (03_Figures/figure_legends.txt). Then Supplementary Figure 5 and
+# proteins; its legend (03_Figures/figure_legends.txt). Then Supplementary Figure 2 and
 # Supplementary Table 2 with the panels' tables and every result of 02_Statistics/06_Networks
 # behind them.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
@@ -21,7 +21,7 @@ figure_legend("Figure_2", values = list(
   in_string = networks$mapped[["in_string"]],
   detected = networks$mapped[["detected"]]
 ))
-write_figure_table(c(list(Figure_2 = panels), run_supplements("Figure_2")),
+write_figure_table(c(list(Figure_2 = panels), run_supplement("Figure_2")),
   full = list(
     link_density = networks$density, network_edges = networks$edges,
     module_pathways = networks$module_pathways

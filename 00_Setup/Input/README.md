@@ -9,6 +9,7 @@ Study data and reference files. The pipeline reads them from here, with two netw
 | `metadata.csv` | one MS run (21 rows) | `01_Processing/01_Filtering` |
 | `phenotypes.xlsx` | one mouse, 41 measures, plus `dictionary` and `notes` sheets | `02_Statistics/01_Fit` |
 | `set_short_names.csv` | one gene set whose name is too long for a figure row, with the short name the figures print, keyed by the set without its database prefix | `00_Setup/Shared_functions/figures.R` (`short_name()`) |
+| `column_meanings.csv` | one column of a supplementary table, with what it holds; a column missing here stops the table build | `00_Setup/Shared_functions/tables.R` |
 
 `references/`: published resources, as downloaded.
 

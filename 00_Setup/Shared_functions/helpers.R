@@ -198,6 +198,8 @@ collection_of <- function(collections) {
 }
 
 MIN_MICE_DETECTED <- 15
+# A protein counts as measured in a sex when detected in this many of its ten pellets.
+MIN_PELLETS <- 3
 # A composition score per mouse: over the set's proteins detected in at least MIN_MICE_DETECTED
 # mice, the mean of each protein's log2 abundance centred and scaled across mice. Returns the
 # proteins scored and the score, in targets order.

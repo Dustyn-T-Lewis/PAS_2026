@@ -4,7 +4,7 @@
 # GO:BP set (fgsea::fora against the detected proteins, BH within sex). Fill, log2 fold change;
 # area, -log10 of the Pi score (p raised to the absolute log2 fold change); ring and bold name,
 # protein FDR <= 0.1; hulls, Louvain modules, pink where the module's mean is lower, green higher.
-source(here::here("00_Setup", "Shared_functions", "figures.R"))
+source(here::here("03_Figures", "Figure_2", "a_script", "network_plot.R"))
 
 networks <- readRDS(output_path("02_Statistics", "06_Networks", "networks.rds"))
 nodes <- filter(networks$nodes, sex == "female")

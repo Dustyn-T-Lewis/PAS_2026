@@ -5,7 +5,7 @@
 # boxed at the trait and sex that chose it. Bars under the
 # grid count each trait's distinct significant sets, on panel A's scale. An association is
 # co-movement across mice of one group and says nothing about what PAS did.
-source(here::here("00_Setup", "Shared_functions", "figures.R"))
+source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 enr <- readRDS(inputs[["enrichment"]])
