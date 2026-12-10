@@ -120,7 +120,8 @@ COVARIATE_MODELS <- c(
   "model C"
 )
 designs <- c(
-  list(baseline = d$design), map(variants, "design"), set_names(models, paste("model", names(models)))
+  list(baseline = d$design), map(variants, "design"),
+  set_names(models, paste("model", names(models)))
 )[COVARIATE_MODELS]
 model_designs <- imap(designs, \(x, name) {
   tibble(

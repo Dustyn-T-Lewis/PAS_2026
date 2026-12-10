@@ -1,4 +1,4 @@
-# Supplementary Figure 1N: the Figure 1 panel A rows under models A, B and C: each set's fgsea NES
+# Supplementary Figure 1S: the Figure 1 panel A rows under models A, B and C: each set's fgsea NES
 # and FDR in each contrast and model (05_Sensitivity), FDR <= 0.05 ringed. Right of the grid, each
 # row's r with the pellet's contractile content (03_Enrichment's fibre r); a contraction set
 # follows it by construction.
