@@ -8,17 +8,18 @@
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-BLOCKS <- c(complex = "CORUM", MitoCarta = "MitoCarta")
-
 in_scope <- \(x) filter(x, level == "complex" | collection == "MitoCarta")
 contrasts <- in_scope(fit$score_contrasts)
 shown <- contrasts |>
   filter(any(P.Value <= ALPHA), .by = feature) |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
-  mutate(key = if_else(level == "complex", "complex", "MitoCarta")) |>
-  arrange(match(key, names(BLOCKS)), r_equiv)
+  mutate(
+    block = factor(if_else(level == "complex", "CORUM", "MitoCarta"), c("CORUM", "MitoCarta"))
+  ) |>
+  arrange(block, r_equiv)
 rows <- transmute(shown,
-  block = factor(BLOCKS[key], BLOCKS), term = feature,
+  block,
+  term = feature,
   label = sprintf("%s (%d)", short_name(str_remove(feature, "_\\d+$")), members),
   shade = row_shade(block)
 ) |>
@@ -29,7 +30,6 @@ rows <- transmute(shown,
 
 cells <- bind_rows(
   contrasts |>
-    filter(contrast %in% COMPARISON_CONTRASTS) |>
     transmute(
       feature,
       section = "Contrast", column = CONTRAST_SHORT[contrast], r_equiv, P.Value, adj.P.Val
@@ -48,8 +48,8 @@ cells <- bind_rows(
   inner_join(select(rows, feature = term, block, label), by = "feature") |>
   arrange(match(feature, rows$term), section, column) |>
   mutate(column_block = as.character(section), id = paste(section, column))
-columns <- distinct(cells, key = id, label = as.character(column), column_block) |>
-  mutate(column_block = factor(column_block, COLUMN_BLOCKS), column = factor(key, key))
+columns <- distinct(cells, id, column, column_block)
+columns <- grid_columns(set_names(columns$id, columns$column), columns$column_block)
 grid <- dot_grid(
   cells |>
     left_join(select(rows, feature = term, shade), by = "feature") |>

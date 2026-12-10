@@ -23,14 +23,10 @@ plot <- ggplot(guards, aes(nuisance, module)) +
     linetype = "22", width = 0.92, height = 0.86
   ) +
   geom_text(
-    aes(label = str_replace(sprintf("%.2f", r), "^(-?)0\\.", "\\1."), colour = abs(r) > 0.75),
+    aes(label = drop_zero(r), colour = I(if_else(abs(r) > 0.75, "white", "grey15"))),
     size = text_mm("dense")
   ) +
-  scale_fill_distiller(
-    palette = "PiYG", direction = 1, limits = c(-1, 1), breaks = c(-1, 0, 1),
-    name = "r within group"
-  ) +
-  scale_colour_manual(values = c(`FALSE` = "grey15", `TRUE` = "white"), guide = "none") +
+  scale_fill_change(1, "r within group") +
   scale_x_discrete(position = "top") +
   labs(
     x = NULL, y = NULL, title = "Eigengenes Against Nuisance Variables",

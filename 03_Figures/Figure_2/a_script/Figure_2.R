@@ -11,7 +11,7 @@ networks <- readRDS(output_path("02_Statistics", "06_Networks", "networks.rds"))
 plots <- letter_titles(map(panels, "plot"))
 networks_row <- (plots$B_female_network | plots$C_male_network) +
   plot_layout(guides = "collect") &
-  theme(legend.position = "bottom", legend.box = "horizontal")
+  theme(legend.position = "bottom")
 figure <- plots$A_complexes / networks_row + plot_layout(heights = c(1, 1.9))
 save_figure(figure, "Figure_2", 200, 215)
 figure_legend("Figure_2", values = list(

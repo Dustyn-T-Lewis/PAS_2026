@@ -37,10 +37,7 @@ heatmap <- ComplexHeatmap::Heatmap(z,
   row_gap = unit(1.2, "mm"), row_names_gp = le_gp("dense"), row_names_side = "left",
   column_labels = str_sub(mice$sample_id, -1), column_names_gp = le_gp("dense"),
   column_names_rot = 0, column_names_centered = TRUE,
-  top_annotation = ComplexHeatmap::HeatmapAnnotation(
-    group = mice$group, col = list(group = GROUP_COLOURS), show_legend = FALSE,
-    show_annotation_name = FALSE, simple_anno_size = unit(1.6, "mm")
-  ),
+  top_annotation = group_bar(mice$group, 1.6),
   rect_gp = grid::gpar(col = "white", lwd = 0.3 * .pt),
   cell_fun = \(j, i, x, y, width, height, fill) {
     if (names(MEASURES)[i] %in% SHARES) {

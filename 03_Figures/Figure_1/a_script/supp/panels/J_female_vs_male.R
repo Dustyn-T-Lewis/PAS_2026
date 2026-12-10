@@ -58,7 +58,6 @@ plot <- ggplot(both, aes(logFC_female, logFC_male)) +
     title = "Female and Male Responses",
     subtitle = sprintf("%s proteins; dashed: equal change", format(nrow(both), big.mark = ","))
   ) +
-  theme_figure() +
-  theme(legend.direction = "vertical")
+  theme_figure()
 
 list(plot = plot, data = filter(both, class != "Neither"))

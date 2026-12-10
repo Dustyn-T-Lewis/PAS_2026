@@ -77,10 +77,7 @@ half_of <- function(at, row_mm) {
     ),
     column_split = mice$group, column_title = GROUP_LABELS[levels(mice$group)],
     column_title_gp = le_gp("dense", fontface = "bold"), show_column_names = FALSE,
-    top_annotation = HeatmapAnnotation(
-      group = mice$group, col = list(group = GROUP_COLOURS), show_legend = FALSE,
-      show_annotation_name = FALSE, simple_anno_size = unit(1.4, "mm")
-    ),
+    top_annotation = group_bar(mice$group, 1.4),
     rect_gp = grid::gpar(col = "white", lwd = 0.25), row_gap = unit(GAP_MM, "mm"),
     column_gap = unit(0.6, "mm"),
     width = unit(COLUMN_MM * ncol(values), "mm"), height = unit(row_mm * length(at), "mm")

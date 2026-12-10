@@ -30,34 +30,19 @@ rows <- literature |>
     shade = row_shade(block)
   ) |>
   mutate(row = factor(row, rev(row)))
-columns <- grid_columns(set_names(COMPARISON_CONTRASTS, CONTRAST_SHORT), "Contrast")
 
-grid <- dot_grid(
+grid <- contrast_grid(
   literature |>
     inner_join(select(rows, set = term, row, block, shade), by = "set") |>
-    transmute(
-      column = factor(contrast, columns$key), column_block = factor("Contrast"), row, block,
-      shade, value = NES, p = list_fdr, sig = list_fdr <= ALPHA
-    ),
-  columns, "Literature-Informed and ROS Sets",
+    transmute(contrast, row, block, shade, value = NES, p = list_fdr, sig = list_fdr <= ALPHA),
+  "Literature-Informed and ROS Sets",
   paste0(
     "By hypothesis; arrow: the direction it expected; ring: ", SIG_LABEL, "<br>",
     database_key(intersect(names(DATABASE_COLOURS), rows$collection))
   ),
   "NES", 3, "FDR",
-  # The hypotheses' names read across, in grey boxes.
-  strip = ggh4x::strip_themed(
-    background_x = ggh4x::elem_list_rect(
-      fill = light(strong("Contrast")), colour = strong("Contrast"), linewidth = 0.3
-    ),
-    text_x = ggh4x::elem_list_text(face = "bold", colour = strong("Contrast")),
-    background_y = ggh4x::elem_list_rect(
-      fill = light("grey45"), colour = "grey45", linewidth = 0.3
-    ),
-    text_y = ggh4x::elem_list_text(
-      face = "bold", colour = "grey45", angle = 0, hjust = 0, size = pt("dense")
-    )
-  )
+  # The hypotheses' names read across.
+  y_text = list(angle = 0, hjust = 0, size = pt("dense"))
 )
 
 list(

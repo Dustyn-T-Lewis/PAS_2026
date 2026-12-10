@@ -84,3 +84,32 @@ network_plot <- function(nodes, edges, names, title, subtitle) {
       panel.grid = element_blank(), panel.border = element_blank()
     )
 }
+
+# Figure 2B or C, one sex's panel: its network, each module named by its strongest
+# over-represented GO:BP set, and the subtitle's links among the lower proteins against chance.
+network_panel <- function(sex, title) {
+  networks <- readRDS(output_path("02_Statistics", "06_Networks", "networks.rds"))
+  nodes <- filter(networks$nodes, .data$sex == .env$sex)
+  names <- networks$module_pathways |>
+    filter(top, padj <= ALPHA) |>
+    transmute(module, name = short_name(set))
+  density <- networks$density |>
+    filter(contrast == SEX_CONTRASTS[[sex]], proteins_tested == "lower")
+  plot <- network_plot(
+    nodes, filter(networks$edges, .data$sex == .env$sex), names, title,
+    sprintf(
+      paste0(
+        "proteins at p ≤ %s joined by physical links; lower with PAS:<br>",
+        "%d links, %.0f expected by chance"
+      ),
+      ALPHA, density$links, density$links_expected
+    )
+  )
+  list(
+    plot = plot,
+    modules = n_distinct(nodes$module, na.rm = TRUE),
+    data = nodes |>
+      left_join(names, by = "module") |>
+      select(gene, module, name, logFC, P.Value, adj.P.Val, pi_score)
+  )
+}

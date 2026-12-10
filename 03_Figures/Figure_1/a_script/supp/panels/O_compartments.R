@@ -12,16 +12,12 @@ rows <- compartments |>
     block = factor("GO Slim"), term = set, label = short_name(set), row = factor(label, rev(label)),
     shade = row_shade(block)
   )
-columns <- grid_columns(set_names(COMPARISON_CONTRASTS, CONTRAST_SHORT), "Contrast")
 
-grid <- dot_grid(
+grid <- contrast_grid(
   compartments |>
     inner_join(select(rows, set = term, row, block, shade), by = "set") |>
-    transmute(
-      column = factor(contrast, columns$key), column_block = factor("Contrast"), row, block,
-      shade, value = NES, p = padj, sig = padj <= ALPHA
-    ),
-  columns, "Cellular Compartments", paste("GO Slim, fgsea, full proteome; ring:", SIG_LABEL),
+    transmute(contrast, row, block, shade, value = NES, p = padj, sig = padj <= ALPHA),
+  "Cellular Compartments", paste("GO Slim, fgsea, full proteome; ring:", SIG_LABEL),
   "NES", 3, "FDR"
 )
 

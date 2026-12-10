@@ -20,10 +20,13 @@ genes <- set_names(order$gene, paste(order$contrast, order$feature))
 
 plot <- ggplot(cells, aes(variant, row, fill = fdr)) +
   geom_tile(colour = "white", linewidth = 0.5) +
-  geom_text(aes(label = minus_sign(sprintf("%.1f", logFC)), colour = fdr == FDR_BINS[1]),
+  geom_text(
+    aes(
+      label = minus_sign(sprintf("%.1f", logFC)),
+      colour = I(if_else(fdr == FDR_BINS[1], "white", "black"))
+    ),
     size = text_mm("dense")
   ) +
-  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
   ggh4x::facet_grid2(contrast ~ .,
     scales = "free_y", space = "free_y", labeller = as_labeller(CONTRAST_SHORT), switch = "y",
     strip = block_strips(y = strong(CONTRAST_SHORT[levels(droplevels(cells$contrast))]))

@@ -26,8 +26,10 @@ cells <- sensitivity$counts |>
 
 plot <- ggplot(cells, aes(metric, variant, fill = ratio)) +
   geom_tile(colour = "white", linewidth = 0.5) +
-  geom_text(aes(label = n, colour = abs(ratio) > RATIO_CAP / 2), size = text_mm("dense")) +
-  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
+  geom_text(
+    aes(label = n, colour = I(if_else(abs(ratio) > RATIO_CAP / 2, "white", "black"))),
+    size = text_mm("dense")
+  ) +
   ggh4x::facet_wrap2(~contrast,
     nrow = 1, labeller = as_labeller(CONTRAST_SHORT),
     strip = block_strips(strong(CONTRAST_SHORT[COMPARISON_CONTRASTS]))
