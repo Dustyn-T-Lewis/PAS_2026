@@ -29,7 +29,7 @@ variants <- p$K_variant_counts / p$L_variant_proteins + plot_layout(heights = c(
 # N carries the models' colours for the page.
 covariates <- p$M_covariate_models / (p$N_covariate_counts | p$O_covariate_se) /
   p$P_covariate_fc / p$Q_covariate_p +
-  plot_layout(heights = c(0.45, 0.7, 2.2, 0.45), guides = "collect") & bottom_keys
+  plot_layout(heights = c(0.6, 0.7, 2.1, 0.45), guides = "collect") & bottom_keys
 models <- p$R_model_counts / p$S_model_rows + plot_layout(heights = c(0.22, 1)) & bottom_keys
 # One above the other, each row as tall as the other's, with one key for both grids.
 rows_of <- \(plot) nrow(distinct(plot$data, row))
