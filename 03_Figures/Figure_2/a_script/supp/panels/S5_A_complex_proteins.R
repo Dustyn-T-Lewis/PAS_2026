@@ -1,4 +1,4 @@
-# Supplementary Figure 6: every measured protein of every complex in Figure 2A, one protein per
+# Supplementary Figure 5: every measured protein of every complex in Figure 2A, one protein per
 # column within its complex, a bar per sex: log2 fold change, PAS against VEH, with its 95%
 # confidence interval (limpa and limma). * protein p <= 0.05, ** FDR <= 0.1. A sex's bar is left
 # out where the protein was detected in fewer than MIN_PELLETS of that sex's ten pellets, since
