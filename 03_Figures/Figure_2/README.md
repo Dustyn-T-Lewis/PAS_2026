@@ -1,15 +1,15 @@
 # Figure 2
 
-The proteins behind the pathway calls: at the group level in the figure, mouse by mouse in its supplement.
+Protein complexes and networks: whether the proteins PAS changes sit together.
 
 | Output | Shows | Reads |
 |---|---|---|
-| Figure 2 | one row per Figure 1 panel A pathway confirmed at the mouse level (singscore p ≤ 0.05), one box per leading-edge protein (up to eight), split female and male and filled by log2 fold change | 01_Fit, 02_Composition, 03_Enrichment, 05_Sensitivity, 02_Quantification |
-| Supplementary Figure 4 (6 pages) | per-mouse heatmaps of the leading-edge proteins of every panel A and panel B row, the panel B pages with a bar per trait | same inputs |
-| Supplementary Table 2 | every leading-edge protein of every Figure 1 row with its fibre r, flagged `in_figure_2` and `in_supp_4` where a figure draws it | |
+| Figure 2 | A, the complexes PAS shifts: one bar per contrast (female, male, treatment × sex) with its 95% interval, the male and interaction bars pale where the complex was not detected in males; B and C, the female and male networks of physically linked proteins, one cell per linked group, each module named by its strongest GO:BP set | 06_Networks |
+| Supplementary Figure 6 | every measured protein of every complex in panel A: log2 fold change per sex with its 95% interval | 06_Networks |
+| Supplementary Table 2 | the panels' tables, then link density against degree-matched draws, every link drawn and every module's over-represented sets | |
 
 | Folder | Holds |
 |---|---|
-| `a_script/` | `Figure_2.R`, `panels/A_pathway_proteins.R`; `supp/Supplementary_Figure_4.R`, `supp/panels/S4_A_leading_edge.R` |
-| `b_reports/` | `Figure_2.pdf`, `.png`; `supp/Supplementary_Figure_4.pdf` and a PNG per page |
+| `a_script/` | `Figure_2.R`, `panels/A_complexes.R`, `B_female_network.R`, `C_male_network.R`; `supp/Supplementary_Figure_6.R`, `supp/panels/S6_A_complex_proteins.R` |
+| `b_reports/` | `Figure_2.pdf`, `.png`; `supp/Supplementary_Figure_6.pdf`, `.png` |
 | `c_data/` | `Supplementary_Table_2.xlsx`, written by `Figure_2.R` |

@@ -1,9 +1,10 @@
 # Figure 1, the pathways PAS shifts (A) and the pathways that track each trait (B): two dot grids
 # with their row names on the left, count bars under each on one scale, and the keys stacked in
 # the space left of the bars, under the names; its legend (03_Figures/figure_legends.txt). Then
-# Supplementary Figures 1 to 3, and Supplementary Table 1 with their panels' tables and the full
+# Supplementary Figures 1 to 5, and Supplementary Table 1 with their panels' tables and the full
 # results behind them: every protein in the three comparison contrasts, every contrast fgsea,
-# every trait fgsea and the protein-trait associations at FDR <= FDR_LOOSE.
+# every trait fgsea, the protein-trait associations at FDR <= FDR_LOOSE and every leading-edge
+# protein of every Figure 1 row.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
@@ -39,8 +40,10 @@ figure_legend("Figure_1", values = list(
   alpha = ALPHA,
   rows_each_way = panels$B_trait_pathways$rows_each_way
 ))
-write_figure_table(c(list(Figure_1 = panels), run_supplements("Figure_1")),
+supplements <- run_supplements("Figure_1")
+write_figure_table(c(list(Figure_1 = panels), supplements),
   full = list(
+    leading_edges = supplements$Supplementary_Figure_5$A_leading_edge$leading_edges,
     protein_contrasts = filter(fit$protein_contrasts, contrast %in% COMPARISON_CONTRASTS),
     contrast_fgsea = enr$results, association_fgsea = enr$association_fgsea,
     protein_associations = fit$protein_associations |>
@@ -51,6 +54,11 @@ write_figure_table(c(list(Figure_1 = panels), run_supplements("Figure_1")),
       )
   ),
   holds = c(
+    leading_edges = paste(
+      "Every leading-edge protein of every Figure 1 row (panels A and B), at the contrast or trait",
+      "that chose the row (effect: log2 FC or slope there), with its fibre r; Supplementary",
+      "Figures 4 and 5 draw them."
+    ),
     protein_contrasts = paste(
       "Every protein in the three comparison contrasts, full proteome and MitoCarta (01_Fit)."
     ),

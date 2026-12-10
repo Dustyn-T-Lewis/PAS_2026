@@ -1,6 +1,6 @@
 # Runs the pipeline end to end, each script in its own R session so no step inherits objects or
 # masked functions from the one before. Every script also runs alone; this file is a convenience.
-# Processing runs first, then statistics, then the three main figures, each of which also runs the
+# Processing runs first, then statistics, then the two main figures, each of which also runs the
 # supplementary figures filed under it, then the exploratory figures. The figure scripts copy the
 # paper's figures and tables to Manuscript/. Output from every script goes to run_all.log.
 #
@@ -23,7 +23,7 @@ statistics <- file.path("02_Statistics", c(
   "06_Networks/a_script/06_networks.R"
 ))
 figures <- c(
-  file.path("03_Figures", paste0("Figure_", 1:3), "a_script", paste0("Figure_", 1:3, ".R")),
+  file.path("03_Figures", paste0("Figure_", 1:2), "a_script", paste0("Figure_", 1:2, ".R")),
   file.path("04_Exploratory", c("Complexes", "Modules"), "a_script", c("Complexes.R", "Modules.R"))
 )
 

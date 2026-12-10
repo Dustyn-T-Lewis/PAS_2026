@@ -4,8 +4,7 @@
 # contrast that chose them. Every row is drawn in all three contrasts: fill NES, area FDR, ringed
 # at FDR <= 0.05 and boxed in the contrast that chose it. Bars under the grid count each
 # contrast's distinct significant sets by direction and database. The sheet also carries each
-# row's mouse-level singscore p (the rows Figure 2 draws pass it) and its fibre r, which
-# Supplementary Figure 2D draws.
+# row's mouse-level singscore p and its fibre r, which Supplementary Figure 2D draws.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
@@ -29,8 +28,7 @@ list(
   data = list(
     rows = transmute(rows,
       block = as.character(block), set = term, collection, label, chosen_in = contrast,
-      universe, NES, fdr = padj, score_p, fibre_r, fibre_p = p_fibre,
-      in_figure_2 = term %in% confirmed_rows(rows)$term
+      universe, NES, fdr = padj, score_p, fibre_r, fibre_p = p_fibre
     ),
     cells = transmute(drawn$cells,
       block = as.character(block), set = term, collection, universe, contrast, NES, fdr, shown,

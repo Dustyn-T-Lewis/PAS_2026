@@ -597,10 +597,6 @@ contrast_rows <- function(enr) {
   mutate(rows, row = factor(row, rev(row)))
 }
 
-# The rows Figure 2 draws: the Figure 1 panel A rows confirmed at the mouse level, where the set's
-# singscore, one value per mouse, differs at the contrast that chose the row (01_Fit).
-confirmed_rows <- \(rows) filter(rows, score_p <= ALPHA)
-
 # Figure 1 panel B's rows (and, with skip empty, Supplementary Figure 3's): the sets each trait
 # shows in either sex (fgsea on the association t, FDR <= 0.05, kept by collapsePathways), per
 # trait the each_way with the smallest FDR (then p) that rise with the trait and the each_way that
@@ -737,7 +733,6 @@ LE_FIBRE_R_COLOURS <- circlize::colorRamp2(c(0, 1), c("grey97", "grey25"))
 LE_MITO_COLOURS <- \(mice) circlize::colorRamp2(range(mice$mito_share), c("#F3EADF", "#7F5A2A"))
 LE_TRAIT_COLOURS <- circlize::colorRamp2(c(-1.8, 0, 1.8), c("white", "#80CDC1", "#01665E"))
 LE_CLIP <- 1.5
-LE_MAX_PROTEINS <- 8
 LE_SLICE_GAP_MM <- 0.9
 # The group bar, and the fibre, MitoCarta and trait bars twice its height so their shades read.
 LE_ANNOTATION_MM <- c(1.6, 3.2, 3.2)
@@ -753,13 +748,12 @@ le_undetected <- \(x, y, size = 0.7) {
   )
 }
 
-# Each set's leading-edge proteins with the largest |effect| at its key, at most n (Inf for all).
-leading_edge_proteins <- function(sets, stats, n = LE_MAX_PROTEINS) {
+# Every leading-edge protein of each set, with its effect at the set's key.
+leading_edge_proteins <- function(sets, stats) {
   sets |>
     transmute(term, key, universe, gene = str_split(leading_edge, ";")) |>
     unnest(gene) |>
-    inner_join(stats, by = c("key", "universe", "gene")) |>
-    slice_max(abs(effect), n = n, by = term, with_ties = FALSE)
+    inner_join(stats, by = c("key", "universe", "gene"))
 }
 
 # Leading-edge heatmap: one slice per set (sets holds term, key, universe, leading_edge, code,
@@ -952,6 +946,8 @@ grid_layout <- function(net, columns) {
 # FDR <= FDR_LOOSE; each linked group in its own cell under its modules' names (names: module,
 # name), hulls tinted by the direction of the module's mean log2 FC.
 PI_CAP <- 6
+# A protein counts as measured in a sex when detected in this many of its ten pellets.
+MIN_PELLETS <- 3
 HULL_TINT <- c(Down = "#F6E4EE", Up = "#E7F1DD")
 network_plot <- function(nodes, edges, names, title, subtitle) {
   # ggforce draws the hulls with concaveman and fails without it.
@@ -1008,7 +1004,8 @@ network_plot <- function(nodes, edges, names, title, subtitle) {
 
 FIGURE_OF <- c(
   Supplementary_Figure_1 = "Figure_1", Supplementary_Figure_2 = "Figure_1",
-  Supplementary_Figure_3 = "Figure_1", Supplementary_Figure_4 = "Figure_2"
+  Supplementary_Figure_3 = "Figure_1", Supplementary_Figure_4 = "Figure_1",
+  Supplementary_Figure_5 = "Figure_1", Supplementary_Figure_6 = "Figure_2"
 )
 path_of <- \(...) do.call(file.path, as.list(c(...)))
 figure_paths <- function(name) {
