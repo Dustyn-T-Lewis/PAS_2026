@@ -113,24 +113,24 @@ proteins <- bind_rows(
   select(variant, feature, contrast, gene, logFC, se, P.Value, adj.P.Val)
 results <- select(proteins, -se)
 
-# The models that change the covariates, for the page that shows what adjusting does: every
-# protein under each, and each design's terms, columns, rank and residual df.
-COVARIATE_MODELS <- c(
+# The models that differ only in their covariates: each design's terms, columns, rank and
+# residual df, and every protein under each.
+COMPARED <- c(
   "baseline", "no adjustment", "run depth instead of sv1", "pellet share covariate", "model B",
   "model C"
 )
 designs <- c(
   list(baseline = d$design), map(variants, "design"),
   set_names(models, paste("model", names(models)))
-)[COVARIATE_MODELS]
-model_designs <- imap(designs, \(x, name) {
+)[COMPARED]
+design_summary <- imap(designs, \(x, name) {
   tibble(
     variant = name, terms = paste(colnames(x), collapse = " + "), columns = ncol(x),
     rank = qr(x)$rank, residual_df = nrow(x) - qr(x)$rank
   )
 }) |>
   list_rbind()
-covariate_proteins <- filter(proteins, variant %in% COVARIATE_MODELS)
+compared <- filter(proteins, variant %in% COMPARED)
 
 # Model A's fgsea is 03_Enrichment's; B and C rerun it on their own moderated t.
 model_fgsea <- model_proteins |>
@@ -187,14 +187,14 @@ saveRDS(
   list(
     counts = counts, named = named, top_n = TOP_N,
     model_fgsea = model_fgsea, set_fdr = set_fdr, set_counts = set_counts,
-    model_designs = model_designs, covariate_proteins = covariate_proteins
+    designs = design_summary, proteins = compared
   ),
   file.path(out$data, "sensitivity.rds")
 )
 write_workbook(
   list(
     counts = select(counts, -tests), named = named, set_fdr = set_fdr, set_counts = set_counts,
-    model_designs = model_designs, covariate_proteins = covariate_proteins
+    designs = design_summary, proteins = compared
   ),
   c(
     str_glue(

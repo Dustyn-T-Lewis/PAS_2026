@@ -1,12 +1,10 @@
-# Supplementary Figure 1M: the models that change the covariates of the protein fit
-# (05_Sensitivity), drawn as YvO's design flow: one column per model, from fewest terms to most,
-# each term a box; a grey line carries a term into the next model, a red line marks run depth and
-# sv1 standing in for each other (r across the 20 mice, 03_Design). Each column is headed by the
-# model, its columns, its rank (equal to the columns: every term is estimable) and its residual
-# degrees of freedom. A second sheet gives each model's results in each comparison contrast:
-# proteins at p <= 0.05, FDR <= 0.10 and FDR <= 0.05, the median standard error of the log2 fold
-# change, and the Spearman correlation of its fold changes with the baseline's.
-source(here::here("03_Figures", "Figure_1", "a_script", "supp", "covariate_models.R"))
+# Supplementary Figure 1M: the covariates of each model of the protein fit (05_Sensitivity), one
+# column per model, each term a box; grey lines join a term kept from one model to the next, red
+# lines join sv1 and run depth where one replaces the other (r across the 20 mice, 03_Design).
+# Column heads give the design's columns, rank and residual df. The summary sheet gives each
+# model's proteins at p <= 0.05, FDR <= 0.10 and FDR <= 0.05, median standard error and Spearman
+# correlation of log2 fold change with the baseline, per comparison contrast.
+source(here::here("03_Figures", "Figure_1", "a_script", "supp", "models.R"))
 
 TERMS <- c(
   groups = "Group means", sv1 = "sv1", depth = "Run depth", mito = "MitoCarta share",
@@ -15,8 +13,8 @@ TERMS <- c(
 surrogate <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))$surrogate
 r_swap <- cor(surrogate$sv1, surrogate$run_depth_log2)
 
-designs <- sens$model_designs |>
-  mutate(x = match(variant, names(COVARIATE_NAMES))) |>
+designs <- sens$designs |>
+  mutate(x = match(variant, names(MODEL_LABELS))) |>
   arrange(x)
 nodes <- designs |>
   mutate(term = str_split(terms, " \\+ ")) |>
@@ -39,7 +37,7 @@ edges <- bind_rows(kept, swaps) |>
   transmute(x, y, y_to, swap = !is.na(term_to))
 header <- with(designs, sprintf(
   "%s\n%d cols, rank %d\n%d resid df",
-  str_wrap(COVARIATE_NAMES[variant], 16), columns, rank, residual_df
+  str_wrap(MODEL_LABELS[variant], 16), columns, rank, residual_df
 ))
 
 plot <- ggplot() +
@@ -54,13 +52,13 @@ plot <- ggplot() +
   ) +
   scale_colour_manual(values = c(`FALSE` = "grey45", `TRUE` = "#C0504D"), guide = "none") +
   scale_x_continuous(
-    breaks = seq_along(COVARIATE_NAMES), labels = header, position = "top",
+    breaks = seq_along(MODEL_LABELS), labels = header, position = "top",
     expand = expansion(add = 0.45)
   ) +
   scale_y_continuous(expand = expansion(add = 0.5)) +
   labs(
-    x = NULL, y = NULL, title = "Models Compared",
-    subtitle = sprintf("red: sv1 and run depth stand in for each other (r = %.2f)", r_swap)
+    x = NULL, y = NULL, title = "Covariates by Model",
+    subtitle = sprintf("all include the group means; sv1 and run depth: r = %.2f", r_swap)
   ) +
   theme_figure() +
   theme(
@@ -68,10 +66,10 @@ plot <- ggplot() +
     axis.text.y = element_blank(), axis.text.x.top = element_text(size = pt("dense"), face = "bold")
   )
 
-baseline <- sens$covariate_proteins |>
+baseline <- sens$proteins |>
   filter(variant == "baseline") |>
   select(feature, contrast, baseline = logFC)
-results <- sens$covariate_proteins |>
+results <- sens$proteins |>
   left_join(baseline, by = c("feature", "contrast")) |>
   summarise(
     median_se = median(se), rho = cor(logFC, baseline, method = "spearman"),
@@ -81,12 +79,12 @@ results <- sens$covariate_proteins |>
     select(mutate(sens$counts, variant = as.character(variant)), -tests, -top_shared),
     by = c("variant", "contrast")
   ) |>
-  arrange(match(variant, names(COVARIATE_NAMES)), match(contrast, COMPARISON_CONTRASTS)) |>
+  arrange(match(variant, names(MODEL_LABELS)), match(contrast, COMPARISON_CONTRASTS)) |>
   relocate(median_se, rho, .after = last_col())
 
 list(
   plot = plot,
   data = list(
-    designs = select(designs, variant, terms, columns, rank, residual_df), results = results
+    designs = select(designs, variant, terms, columns, rank, residual_df), summary = results
   )
 )

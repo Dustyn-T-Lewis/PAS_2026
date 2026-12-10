@@ -26,7 +26,7 @@ proteins <- p$H_volcanoes / (p$I_top_proteins | wrap_elements(full = p$J_female_
   plot_layout(heights = c(0.8, 1)) & theme(legend.position = "bottom", legend.box = "vertical")
 variants <- p$K_variant_counts / p$L_variant_proteins + plot_layout(heights = c(0.55, 1)) &
   bottom_keys
-covariates <- p$M_covariate_models / p$N_covariate_fc + plot_layout(heights = c(0.55, 2.4))
+covariates <- p$M_models / p$N_fold_change + plot_layout(heights = c(0.55, 2.4))
 models <- p$O_model_counts / p$P_model_rows + plot_layout(heights = c(0.22, 1)) & bottom_keys
 # One above the other, each row as tall as the other's, with one key for both grids.
 rows_of <- \(plot) nrow(distinct(plot$data, row))
