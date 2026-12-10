@@ -46,8 +46,13 @@ stage_paths <- function(stage, step, reports = TRUE) {
   walk(dirs, dir.create, recursive = TRUE, showWarnings = FALSE)
   list(
     data = file.path(root, "c_data"), reports = file.path(root, "b_reports"),
-    workbook = file.path(root, "c_data", paste0(tolower(step), ".xlsx"))
+    workbook = file.path(root, "c_data", paste0(tolower(step), ".xlsx")),
+    report = file.path(root, "b_reports", paste0(tolower(step), ".pdf"))
   )
+}
+# A stage's diagnostic plots go to one PDF, b_reports/<step>.pdf; close it with dev.off().
+open_report <- \(out, width = 7, height = 5) {
+  grDevices::cairo_pdf(out$report, width = width, height = height, onefile = TRUE)
 }
 
 # Sets that repeat one another, folded: sets come strongest first, and a set sharing at least
@@ -123,12 +128,11 @@ gene_ranks <- function(x) {
 # advice is 10000. Every pathway test runs through fgsea_ranked(), seeded on every call so a
 # test's result does not depend on which others ran beside it, and stops if a set in the size
 # window comes back without a p-value. Tie warnings are muffled, as enrichVolcano muffles them.
-FGSEA_PERMUTATIONS <- 10000
 fgsea_ranked <- function(sets, ranks, size) {
   set.seed(SEED)
   res <- withCallingHandlers(
     fgsea::fgsea(sets, ranks,
-      minSize = size[1], maxSize = size[2], nPermSimple = FGSEA_PERMUTATIONS
+      minSize = size[1], maxSize = size[2], nPermSimple = 10000
     ),
     warning = \(w) {
       if (str_detect(conditionMessage(w), "ties in the preranked")) invokeRestart("muffleWarning")
@@ -172,6 +176,16 @@ fgsea_of <- function(ranks, collections, size, collapse = TRUE) {
   )
 }
 
+# One contrast of a protein fit: limpa dpcDE with sample weights, then limma eBayes, the contrast
+# refitted as the first coefficient of an equivalent design (limma::contrastAsCoef). contrasts.fit()
+# takes the correlation between coefficients as common to all proteins, which is exact only for an
+# orthogonal design or equal weights (limma's help page); limpa's weights differ by protein and sv1
+# makes the design non-orthogonal, so this keeps the contrast's standard error exact.
+fit_contrast <- function(y, design, contrast, weights = TRUE) {
+  reparametrised <- limma::contrastAsCoef(design, contrast)$design
+  limma::eBayes(limpa::dpcDE(y, reparametrised, sample.weights = weights, plot = FALSE))
+}
+
 # One universe's proteins as an EList, its values the universe's normalised log2 abundance.
 protein_elist <- function(quant, universe) {
   y <- quant$proteins[quant$universes[[universe]], ]
@@ -180,21 +194,14 @@ protein_elist <- function(quant, universe) {
 }
 
 # Values with their group mean removed: a vector, or each row of a matrix.
-within_group <- function(x, group) {
-  if (is.matrix(x)) {
-    return(x - t(apply(x, 1, \(v) ave(v, group))))
-  }
-  x - ave(x, group)
-}
+within_group <- \(x, group) x - if (is.matrix(x)) t(apply(x, 1, ave, group)) else ave(x, group)
 # Two-sided p of a Pearson r with df residual degrees of freedom; a partial r after removing the
 # group means and fitting one slope has n - groups - 1.
 partial_r_p <- \(r, df) 2 * stats::pt(-abs(r * sqrt(df / (1 - r^2))), df)
 
 # Each set's collection, from a named list of collections (named lists of sets).
-collection_of <- function(collections) {
-  imap(collections, \(sets, k) set_names(rep(k, length(sets)), names(sets))) |>
-    unname() |>
-    unlist()
+collection_of <- \(collections) {
+  set_names(rep(names(collections), lengths(collections)), unlist(map(unname(collections), names)))
 }
 
 MIN_MICE_DETECTED <- 15
@@ -279,11 +286,12 @@ one_per_gene <- function(protein, gene, abundance) {
 # NES, set, protein, abundance and pi_score. The rds files keep the packages' names, which the
 # figures read; house_names() renames the ones that differ as a workbook is written, so a table
 # whose feature is not a protein names it set first.
-HOUSE_NAMES <- c(
-  p = "P.Value", fdr = "adj.P.Val", fdr = "padj", abundance = "AveExpr", set = "term",
-  p = "fgsea_p", fdr = "fgsea_fdr", fdr = "list_fdr", pi_score = "pi", protein = "feature"
-)
-house_names <- \(x) rename(x, any_of(HOUSE_NAMES))
+house_names <- \(x) {
+  rename(x, any_of(c(
+    p = "P.Value", fdr = "adj.P.Val", fdr = "padj", abundance = "AveExpr", set = "term",
+    p = "fgsea_p", fdr = "fgsea_fdr", fdr = "list_fdr", pi_score = "pi", protein = "feature"
+  )))
+}
 
 # Every workbook opens on read_me, which says what each sheet holds.
 write_workbook <- function(sheets, holds, file) {

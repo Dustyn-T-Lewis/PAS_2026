@@ -6,28 +6,4 @@
 # protein FDR <= 0.1; hulls, Louvain modules, pink where the module's mean is lower, green higher.
 source(here::here("03_Figures", "Figure_2", "a_script", "network_plot.R"))
 
-networks <- readRDS(output_path("02_Statistics", "06_Networks", "networks.rds"))
-nodes <- filter(networks$nodes, sex == "female")
-names <- networks$module_pathways |>
-  filter(top, padj <= ALPHA) |>
-  transmute(module, name = short_name(set))
-density <- networks$density |>
-  filter(contrast == SEX_CONTRASTS[["female"]], proteins_tested == "lower")
-plot <- network_plot(
-  nodes, filter(networks$edges, sex == "female"), names, "Female Network",
-  sprintf(
-    paste0(
-      "proteins at p ≤ %s joined by physical links; lower with PAS:<br>",
-      "%d links, %.0f expected by chance"
-    ),
-    ALPHA, density$links, density$links_expected
-  )
-)
-
-list(
-  plot = plot,
-  modules = n_distinct(nodes$module, na.rm = TRUE),
-  data = nodes |>
-    left_join(names, by = "module") |>
-    select(gene, module, name, logFC, P.Value, adj.P.Val, pi_score)
-)
+network_panel("female", "Female Network")

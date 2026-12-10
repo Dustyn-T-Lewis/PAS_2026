@@ -1,26 +1,16 @@
-# Figure style, ported from HRvLR's 00_Setup/R/theme.R: one type scale, one theme, coloured block
-# strips, the dot grid with its count bars, the leading-edge heatmaps, panel letters written into
-# the titles, and supplementary pages captioned on A4. Every figure and panel script sources this
-# file, which sources helpers.R; a composite that writes a table also sources tables.R.
+# What more than one figure uses: the style (HRvLR's type scale, theme and block strips), set names,
+# the dot grid, panel letters, and where figures live and how they are saved. Sources helpers.R.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(ggplot2)
 library(patchwork)
 
 SEX_COLOURS <- c(Female = "#D55E00", Male = "#0072B2")
-# Every figure names groups, contrasts and traits by these codes; Supplementary Figure 1E spells
-# them out.
 GROUP_LABELS <- c(VEH_F = "F VEH", PAS_F = "F PAS", VEH_M = "M VEH", PAS_M = "M PAS")
 TRAIT_SHORT <- c(
   csa_mean = "CSA", capillary_density = "Capillaries", satellite_cells_per_fiber = "Sat. cells",
   conductance_sol_pyr = "Sol. pyr", conductance_pla_pyr = "Pla. pyr",
   conductance_sol_oct = "Sol. oct"
-)
-# Units as 00_Setup/Input's dictionary gives them (CSA assumed; capillary density undefined).
-TRAIT_UNITS <- c(
-  csa_mean = "µm²", capillary_density = "as recorded", satellite_cells_per_fiber = "per fibre",
-  conductance_sol_pyr = "JO2 per ΔG_ATP", conductance_pla_pyr = "JO2 per ΔG_ATP",
-  conductance_sol_oct = "JO2 per ΔG_ATP"
 )
 CONTRAST_SHORT <- c(PAS_vs_VEH_female = "F", PAS_vs_VEH_male = "M", treatment_by_sex = "T×S")
 # The same contrasts in full, where a figure has the room.
@@ -30,14 +20,6 @@ CONTRAST_NAMES <- c(
 # Each contrast's colour, as the design image draws it.
 CONTRAST_COLOURS <- c(
   PAS_vs_VEH_female = "#D55E00", PAS_vs_VEH_male = "#0072B2", treatment_by_sex = "#7B3294"
-)
-# Each trait's colour, taken from HRvLR's phenotype colours: the histology traits in its teal size
-# tones (CSA as fCSA, capillaries as mCSA, satellite cells as the composite) and the three
-# respiratory conductances in its brown and grey strength tones (press, extension, volume).
-TRAIT_COLOURS <- c(
-  csa_mean = "#4D7C8A", capillary_density = "#35978F", satellite_cells_per_fiber = "#01665E",
-  conductance_sol_pyr = "#7F5A3A", conductance_pla_pyr = "#B08B4F",
-  conductance_sol_oct = "#666666"
 )
 # HRvLR's database colours, with MitoCarta in a brown away from the up and down green and magenta.
 DATABASE_COLOURS <- c(
@@ -51,20 +33,19 @@ MODEL_NAMES <- c(
   A = "A: groups + sv1", B = "B: groups + run depth + MitoCarta + contractile",
   C = "C: groups + sv1 + MitoCarta + contractile"
 )
-# Greys, so no model reads as a sex.
 # The column blocks of the contrast and trait grids.
 COLUMN_BLOCKS <- c("Contrast", "Female traits", "Male traits")
 TRAIT_BLOCKS <- set_names(COLUMN_BLOCKS[2:3], SEX_NAMES)
 
-# Strip and band colours for blocks of rows or columns, by block name, HRvLR's panel_colours: the
-# contrast codes, the column blocks, the traits, MitoCarta and the other row blocks.
+# Strip and band colours by block name: contrasts, column blocks, sexes, traits (HRvLR's phenotype
+# tones: teal for histology, brown and grey for conductance) and the other row blocks.
 panel_colours <- c(
   set_names(CONTRAST_COLOURS[names(CONTRAST_SHORT)], CONTRAST_SHORT),
   `Treatment × sex` = CONTRAST_COLOURS[["treatment_by_sex"]],
   Contrast = "#5B6770", set_names(SEX_COLOURS, TRAIT_BLOCKS), SEX_COLOURS,
-  set_names(TRAIT_COLOURS[names(TRAIT_SHORT)], TRAIT_SHORT),
-  MitoCarta = DATABASE_COLOURS[["MitoCarta"]], CORUM = "#5B6770", `GO Slim` = "#7A9A3C",
-  `Fibre r` = "grey45"
+  CSA = "#4D7C8A", Capillaries = "#35978F", `Sat. cells` = "#01665E", `Sol. pyr` = "#7F5A3A",
+  `Pla. pyr` = "#B08B4F", `Sol. oct` = "#666666",
+  MitoCarta = DATABASE_COLOURS[["MitoCarta"]], CORUM = "#5B6770", `GO Slim` = "#7A9A3C"
 )
 strong <- \(block) coalesce(unname(panel_colours[as.character(block)]), "grey45")
 light <- \(colour, amount = 0.85) str_sub(scales::col_mix(colour, "white", amount), 1, 7)
@@ -126,8 +107,8 @@ mm_of <- function(f) {
   f()
 }
 # Facet strips for blocks of columns (x) or rows (y), one colour per block in panel order: the
-# colour on a light band.
-block_strips <- function(x = NULL, y = NULL) {
+# colour on a light band. y_text sets the row strips' text (upright by default).
+block_strips <- function(x = NULL, y = NULL, y_text = list(angle = 90)) {
   band <- \(colours) {
     if (length(colours)) {
       ggh4x::elem_list_rect(fill = light(colours), colour = colours, linewidth = 0.3)
@@ -138,14 +119,13 @@ block_strips <- function(x = NULL, y = NULL) {
   }
   ggh4x::strip_themed(
     background_x = band(x), text_x = text(x),
-    background_y = band(y), text_y = text(y, angle = rep(90, length(y)))
+    background_y = band(y),
+    text_y = do.call(text, c(list(y), map(y_text, \(v) rep(v, length(y)))))
   )
 }
 
-# Panel letters written into the titles, so each letter sits on its title's baseline in the same
-# font, hung left of the panel edge so the title text lines up with the subtitle; a patchwork, or a
-# list of pages, takes the letter on its first plot. start gives the first letter's position in the
-# alphabet.
+# Panel letters written into the titles, hung left of the panel edge so the title text lines up
+# with the subtitle; a patchwork, or a list of pages, takes the letter on its first plot.
 letter_titles <- function(plots) {
   hang <- function(prefix) {
     mm_of(\() {
@@ -171,14 +151,14 @@ letter_titles <- function(plots) {
 
 # p as the labels print it, without scientific notation.
 format_p <- \(p) if_else(p < 0.001, "p < 0.001", sprintf("p = %.2g", p))
-# Printed numbers take the minus sign, not the hyphen sprintf() writes.
+# Printed numbers take the minus sign, not the hyphen sprintf() writes; r prints without its
+# leading zero.
 minus_sign <- \(x) str_replace_all(x, "-", "−")
+drop_zero <- \(x, format = "%.2f") str_replace(sprintf(format, x), "^([+-]?)0\\.", "\\1.")
 
-# Readable gene-set names, HRvLR's way. pathway_name() drops the database prefix, puts the name in
-# sentence case and restores acronyms (set_abbreviations, HRvLR's table with the names PAS's sets
-# add); short_name() takes the hand short name from 00_Setup/Input/set_short_names.csv (keyed by
-# the set without its prefix) or else abbreviates the regulation prefixes. Figures show the short
-# name; set_label() adds the database as a coloured square, as markdown.
+# Readable set names: pathway_name() drops the database prefix, puts the name in sentence case and
+# restores acronyms (set_abbreviations, applied in order); short_name() prefers the hand name in
+# 00_Setup/Input/set_short_names.csv; set_label() adds the database as a coloured square.
 set_abbreviations <- c(
   "Nonsense mediated decay( nmd)?" = "NMD",
   "^Oxidative phosphorylation$" = "OXPHOS",
@@ -198,23 +178,17 @@ set_abbreviations <- c(
   "Il2 stat5" = "IL2-STAT5",
   "Il6 jak stat3" = "IL6-JAK-STAT3",
   "\\bnf kb\\b" = "NF-κB", "\\bDectin 1\\b" = "Dectin-1",
-  "\\bdna\\b" = "DNA", "\\brna\\b" = "RNA", "\\bmrna\\b" = "mRNA",
-  "\\btrna\\b" = "tRNA", "\\brrna\\b" = "rRNA", "\\batp\\b" = "ATP",
-  "\\bnadh\\b" = "NADH", "\\bph\\b" = "pH", "\\btca\\b" = "TCA",
-  "\\bppar\\b" = "PPAR", "\\bgtpase\\b" = "GTPase", "\\bmapk\\b" = "MAPK",
-  "\\ber\\b" = "ER", "\\bsrp\\b" = "SRP", "\\bnmd\\b" = "NMD",
-  "\\bmhc\\b" = "MHC", "\\bclass ii\\b" = "class II",
+  "\\b(dna|rna|atp|nadh|tca|ppar|mapk|er|srp|nmd|mhc)\\b" = "\\U\\1",
+  "\\bmrna\\b" = "mRNA", "\\btrna\\b" = "tRNA", "\\brrna\\b" = "rRNA",
+  "\\bph\\b" = "pH", "\\bgtpase\\b" = "GTPase", "\\bclass ii\\b" = "class II",
   "Complex i\\b" = "Complex I",
   "Class i\\b" = "Class I", "\\bG1 s\\b" = "G1/S", "\\bG2 m\\b" = "G2/M",
-  "\\becm\\b" = "ECM",
   "Electron transport chain oxphos system in mitochondria" = "ETC OXPHOS system",
   "Mitochondrial respiratory chain complex" = "Respiratory chain complex",
   "plasma membrane" = "PM",
-  "\\bgolgi\\b" = "Golgi", "\\bcopi\\b" = "COPI", "\\bcopii\\b" = "COPII",
-  "\\bslc\\b" = "SLC", "\\bcoa\\b" = "CoA", "\\bnf kappab\\b" = "NF-κB",
-  "\\bpi3k\\b" = "PI3K", "\\bakt\\b" = "AKT", "\\bmtor\\b" = "mTOR",
-  "\\bp53\\b" = "p53", "\\buv\\b" = "UV", "\\btorc1\\b" = "TORC1",
-  "\\btcr\\b" = "TCR", "\\bca2\\b" = "Ca²⁺",
+  "\\b(ecm|copi|copii|slc|pi3k|akt|uv|torc1|tcr)\\b" = "\\U\\1", "\\bgolgi\\b" = "Golgi",
+  "\\bcoa\\b" = "CoA", "\\bnf kappab\\b" = "NF-κB", "\\bmtor\\b" = "mTOR", "\\bp53\\b" = "p53",
+  "\\bca2\\b" = "Ca²⁺",
   "Protein dna complex" = "Protein-DNA complex",
   "\\bpost translational" = "post-translational",
   "Purine containing" = "Purine-containing",
@@ -254,31 +228,19 @@ short_name <- function(set) {
       str_replace("^Positive regulation of", "Pos. reg. of")
   )
 }
-# A set's database from its prefix; GO Slim and CORUM have no square.
-SET_DATABASES <- c(
-  GOBP = "GO:BP", REACTOME = "Reactome", HALLMARK = "Hallmark", KEGG = "KEGG",
-  MITOCARTA = "MitoCarta"
-)
-set_database <- \(set) unname(SET_DATABASES[str_extract(set, "^[A-Z]+")])
-# Markdown label with the database as a coloured square, for axes drawn with
-# ggtext::element_markdown(), and the matching key for a subtitle. Names that repeat within set
-# carry the database.
+# The database square, as markdown for ggtext; set_label() puts it after a set's name (none for GO
+# Slim and CORUM), database_key() lists the squares for a subtitle.
+square <- \(database) {
+  paste0("<span style='color:", DATABASE_COLOURS[database], ";font-size:9pt'>■</span>")
+}
 set_label <- function(set, name = short_name(set)) {
-  database <- set_database(set)
-  paste0(
-    name,
-    if_else(
-      is.na(database), "",
-      paste0(" <span style='color:", DATABASE_COLOURS[database], ";font-size:9pt'>■</span>")
-    )
-  )
+  database <- c(
+    GOBP = "GO:BP", REACTOME = "Reactome", HALLMARK = "Hallmark", KEGG = "KEGG",
+    MITOCARTA = "MitoCarta"
+  )[str_extract(set, "^[A-Z]+")]
+  paste0(name, if_else(is.na(database), "", paste0(" ", square(database))))
 }
-database_key <- \(databases = names(DATABASE_COLOURS)) {
-  paste0(
-    "<span style='color:", DATABASE_COLOURS[databases], ";font-size:9pt'>■</span> ", databases,
-    collapse = "  "
-  )
-}
+database_key <- \(databases) paste0(square(databases), " ", databases, collapse = "  ")
 
 # Mice as points, fill by group and shape by treatment (circle vehicle, triangle PAS), with one
 # key that shows both; the data need group (as FIGURE_GROUPS codes). position goes to geom_point().
@@ -299,14 +261,6 @@ group_points <- function(position = "identity") {
 # The group codes as upright x ticks, for group_points() on a group axis.
 GROUP_AXIS <- scale_x_discrete(labels = GROUP_LABELS, guide = guide_axis(angle = 90))
 
-
-# Dot area: -log10 of an FDR or p, capped at 4.
-size_scale <- function(name, range = c(0.6, 3.6)) {
-  scale_size(
-    range = range, limits = c(0, 4), breaks = c(1, 1.3, 2, 4),
-    labels = c("0.1", "0.05", "0.01", "≤ 1e-4"), name = name
-  )
-}
 SIG_LABEL <- sprintf("FDR ≤ %s", ALPHA)
 
 # Columns of a dot grid: keys named by their labels, in column blocks block (one, or one per key).
@@ -318,34 +272,30 @@ grid_columns <- function(keys, block) {
 }
 
 # Dot grid, HRvLR's dot_grid(): cells (column, column_block, row, block, shade, value, p, sig)
-# under columns (from grid_columns()). Dot size is -log10 p (P or FDR, named by size_name), capped
-# at 4. A black ring marks sig cells; the other dots keep a faint grey outline. chosen (block, key
-# and row) boxes each run of neighbouring rows in the column that chose them. strip replaces the
-# default strips, one colour per block. Row labels are markdown.
+# under columns (from grid_columns()). Dot area is -log10 p (P or FDR, named by size_name), capped
+# at 4; a black ring marks sig cells. chosen (block, key and row) boxes each run of neighbouring
+# rows in the column that chose them. y_text sets the row strips' text. Row labels are markdown.
 dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, size_name,
-                     chosen = NULL, strip = NULL) {
+                     chosen = NULL, y_text = list(angle = 90)) {
   cells <- mutate(cells, size = pmin(-log10(p), 4))
   col_blocks <- levels(droplevels(factor(cells$column_block)))
   row_blocks <- levels(droplevels(factor(cells$block)))
   columns <- mutate(columns, x = row_number(), .by = column_block)
+  # A block's y runs from 1 at its bottom row.
   boxes <- if (NROW(chosen)) {
-    # A block's y runs from 1 at its bottom row.
-    rows <- distinct(cells, block, row) |>
-      mutate(y = rank(as.integer(row)), .by = block)
     chosen |>
-      inner_join(rows, by = c("block", "row")) |>
+      inner_join(
+        mutate(distinct(cells, block, row), y = rank(as.integer(row)), .by = block),
+        by = c("block", "row")
+      ) |>
       inner_join(select(columns, key, column_block, x), by = "key") |>
       arrange(block, x, y) |>
       mutate(run = cumsum(c(1, diff(y) != 1)), .by = c(block, x)) |>
       summarise(
         xmin = x[1] - 0.44, xmax = x[1] + 0.44, ymin = min(y) - 0.5, ymax = max(y) + 0.5,
         .by = c(block, column_block, x, run)
-      )
-  }
-  boxes <- if (NROW(boxes)) {
-    mutate(boxes,
-      block = factor(block, row_blocks), column_block = factor(column_block, col_blocks)
-    )
+      ) |>
+      mutate(block = factor(block, row_blocks), column_block = factor(column_block, col_blocks))
   }
   ggplot(cells, aes(column, row)) +
     geom_tile(aes(fill = I(shade)), width = 1, height = 0.88) +
@@ -363,11 +313,14 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
     ggh4x::facet_grid2(
       block ~ column_block,
       scales = "free", space = "free", switch = "y",
-      strip = strip %||% block_strips(strong(col_blocks), strong(row_blocks))
+      strip = block_strips(strong(col_blocks), strong(row_blocks), y_text)
     ) +
     scale_x_discrete(labels = set_names(as.character(columns$label), columns$key)) +
     scale_fill_change(fill_limit, fill_name) +
-    size_scale(size_name) +
+    scale_size(
+      range = c(0.6, 3.6), limits = c(0, 4), breaks = c(1, 1.3, 2, 4),
+      labels = c("0.1", "0.05", "0.01", "≤ 1e-4"), name = size_name
+    ) +
     scale_shape_manual(values = 21, name = NULL) +
     guides(
       size = guide_legend(override.aes = list(fill = "grey65")),
@@ -381,14 +334,29 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
         angle = 90, hjust = 1, vjust = 0.5, face = "bold", colour = "black"
       ),
       axis.text.y = ggtext::element_markdown(size = pt("dense"), colour = "grey10", face = "bold"),
-      axis.ticks = element_blank(), panel.spacing = unit(0.8, "mm"), legend.position = "right"
+      axis.ticks = element_blank(), panel.spacing = unit(0.8, "mm")
     )
 }
 
-
+# A dot grid over the three comparison contrasts: cells hold contrast, row, block, shade, value, p
+# and sig; the rest goes to dot_grid().
+CONTRAST_COLUMNS <- grid_columns(set_names(COMPARISON_CONTRASTS, CONTRAST_SHORT), "Contrast")
+contrast_grid <- function(cells, ...) {
+  cells <- mutate(cells,
+    column = factor(contrast, CONTRAST_COLUMNS$key), column_block = factor("Contrast")
+  )
+  dot_grid(cells, CONTRAST_COLUMNS, ...)
+}
 
 # Grid text in the figure type scale, for ComplexHeatmap's *_gp arguments.
 le_gp <- \(level, ...) grid::gpar(fontsize = pt(level), fontfamily = "Helvetica", ...)
+# The coloured group bar over a ComplexHeatmap's columns.
+group_bar <- function(group, mm) {
+  ComplexHeatmap::HeatmapAnnotation(
+    group = group, col = list(group = GROUP_COLOURS), show_legend = FALSE,
+    show_annotation_name = FALSE, simple_anno_size = unit(mm, "mm")
+  )
+}
 
 # Where a figure lives, by its name: Figure_N and its one supplement, Supplementary_Figure_N,
 # under 03_Figures/Figure_N (the supplement's script, panels and reports in supp/); any other name

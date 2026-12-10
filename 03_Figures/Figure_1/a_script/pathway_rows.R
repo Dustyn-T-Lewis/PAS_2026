@@ -196,7 +196,7 @@ column_count_bars <- function(counts, columns) {
       labels = abs, breaks = scales::breaks_pretty(4), expand = expansion(mult = 0.24),
       limits = range(0, summarise(bars, value = sum(value), .by = c(column, up))$value)
     ) +
-    scale_fill_manual(values = DATABASE_COLOURS, name = "Database", drop = TRUE) +
+    scale_fill_manual(values = DATABASE_COLOURS, name = "Database") +
     labs(x = NULL, y = sprintf("Sets, FDR ≤ %s<br>down · up", ALPHA)) +
     theme_figure() +
     theme_key() +
@@ -214,7 +214,7 @@ column_count_bars <- function(counts, columns) {
 # One column beside a dot grid, in its row blocks: each row's fibre r (03_Enrichment's fibre_r, the
 # within-group r of its leading-edge mean with the contractile fibre score), printed on a tile
 # shaded by |r|. rows holds row, block and fibre_r.
-fibre_label <- \(r) minus_sign(str_replace(sprintf("%+.2f", r), "^([+-])0\\.", "\\1."))
+fibre_label <- \(r) minus_sign(drop_zero(r, "%+.2f"))
 fibre_column <- function(rows, header = "Fibre r") {
   ggplot(mutate(rows, header = header), aes(header, row)) +
     geom_tile(aes(fill = abs(fibre_r)), width = 1, height = 0.88) +
@@ -233,4 +233,40 @@ fibre_column <- function(rows, header = "Fibre r") {
       axis.text = element_blank(), axis.ticks = element_blank(),
       panel.spacing = unit(0.8, "mm"), plot.margin = margin(1.5, 0, 0, 1.5)
     )
+}
+
+# Figure 1 panel A or B: the grid of rows in every column of blocks, with the count bars under it,
+# and the panel's tables; chosen names the columns that say which test chose each row.
+pathway_panel <- function(enr, rows, title, subtitle, blocks, chosen) {
+  drawn <- contrast_trait_grid(enr, rows, title, subtitle, blocks = blocks)
+  counts <- column_counts(enr)
+  list(
+    plot = list(
+      grid = drawn$grid + theme_key() + theme(
+        axis.text.x = element_blank(), plot.margin = margin(1.5, 0, 0, 1.5)
+      ),
+      bars = column_count_bars(counts, drawn$columns)
+    ),
+    data = list(
+      rows = rows |>
+        mutate(block = as.character(block)) |>
+        select(
+          block,
+          set = term, collection, label, all_of(chosen), universe, NES, fdr = padj,
+          score_p, fibre_r, fibre_p = p_fibre
+        ),
+      cells = drawn$cells |>
+        mutate(
+          block = as.character(block),
+          selected = paste(term, column) %in% paste(rows$term, rows$key)
+        ) |>
+        select(
+          block,
+          set = term, collection, universe, all_of(unname(chosen)), NES, fdr, shown,
+          selected
+        ),
+      counts = semi_join(counts, drawn$columns, by = c(column = "key"))
+    ),
+    rows = nrow(rows)
+  )
 }

@@ -2,8 +2,7 @@
 # beside the fit on noise of the same shape, and the power used (06_Modules).
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(modules = output_path("01_Processing", "06_Modules", "modules.rds"))
-m <- readRDS(inputs[["modules"]])
+m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 FACETS <- c(fit = "Signed scale-free R²", k = "Mean connectivity")
 soft <- bind_rows(
   transmute(m$soft, power, input = "Proteome", value = signed_r2, facet = FACETS[["fit"]]),

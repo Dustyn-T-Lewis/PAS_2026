@@ -1,15 +1,11 @@
-# Supplementary Figure 1N: the Figure 1 panel A rows under models A, B and C: each set's fgsea NES
+# Supplementary Figure 1P: the Figure 1 panel A rows under models A, B and C: each set's fgsea NES
 # and FDR in each contrast and model (05_Sensitivity), FDR <= 0.05 ringed. Right of the grid, each
 # row's r with the pellet's contractile content (03_Enrichment's fibre r); a contraction set
 # follows it by construction.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-inputs <- c(
-  enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"),
-  sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds")
-)
-sens <- readRDS(inputs[["sensitivity"]])
-rows <- contrast_rows(readRDS(inputs[["enrichment"]]))
+sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
+rows <- contrast_rows(readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds")))
 MODELS <- names(MODEL_NAMES)
 
 cells <- sens$model_fgsea |>

@@ -6,18 +6,10 @@
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 out <- stage_paths("02_Statistics", "03_Enrichment")
-inputs <- c(
-  gene_sets = output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"),
-  fit = output_path("02_Statistics", "01_Fit", "fit.rds"),
-  composition = output_path("02_Statistics", "02_Composition", "composition.rds")
-)
-gs <- readRDS(inputs[["gene_sets"]])
-fit <- readRDS(inputs[["fit"]])
-pellet <- readRDS(inputs[["composition"]])$pellet
-grDevices::cairo_pdf(
-  file.path(out$reports, "03_enrichment.pdf"),
-  width = 7, height = 5, onefile = TRUE
-)
+gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
+pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
+open_report(out)
 
 sets <- map(gs$tested, \(x) unlist(unname(x), recursive = FALSE))
 universes <- set_names(names(gs$tested))

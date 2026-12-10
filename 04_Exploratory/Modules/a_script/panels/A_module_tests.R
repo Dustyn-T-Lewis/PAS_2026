@@ -4,12 +4,8 @@
 # it reaches FDR <= 0.05.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(
-  modules = output_path("01_Processing", "06_Modules", "modules.rds"),
-  fit = output_path("02_Statistics", "01_Fit", "fit.rds")
-)
-m <- readRDS(inputs[["modules"]])
-fit <- readRDS(inputs[["fit"]])
+m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 labels <- with(m$summary, set_names(
   sprintf(
     "%s (%d) · %s", module, size, if_else(top_fdr <= ALPHA, short_name(top_set), "unannotated")
@@ -42,21 +38,14 @@ plot <- ggplot(cells, aes(column, module)) +
     fill = NA, colour = "grey10", linewidth = 0.4, width = 0.92, height = 0.88
   ) +
   geom_text(
-    aes(
-      label = str_replace(sprintf("%.2f", r_equiv), "^(-?)0\\.", "\\1."),
-      colour = abs(r_equiv) > 0.75
-    ),
+    aes(label = drop_zero(r_equiv), colour = I(if_else(abs(r_equiv) > 0.75, "white", "grey15"))),
     size = text_mm("dense")
   ) +
   ggh4x::facet_grid2(~section,
     scales = "free_x", space = "free_x",
     strip = block_strips(strong(COLUMN_BLOCKS))
   ) +
-  scale_fill_distiller(
-    palette = "PiYG", direction = 1, limits = c(-1, 1), breaks = c(-1, 0, 1),
-    name = "r-equivalent"
-  ) +
-  scale_colour_manual(values = c(`FALSE` = "grey15", `TRUE` = "white"), guide = "none") +
+  scale_fill_change(1, "r-equivalent") +
   scale_linetype_manual(
     values = c("FDR ≤ 0.05" = "solid", "p ≤ 0.05" = "22"), na.translate = FALSE, name = NULL
   ) +

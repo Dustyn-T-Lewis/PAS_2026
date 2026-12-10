@@ -3,8 +3,7 @@
 # module's colour a swatch by its name, as in panel F.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(modules = output_path("01_Processing", "06_Modules", "modules.rds"))
-m <- readRDS(inputs[["modules"]])
+m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 draws <- mutate(m$stability_draws, module = factor(module, rev(m$modules)))
 
 plot <- ggplot(draws, aes(jaccard, module)) +

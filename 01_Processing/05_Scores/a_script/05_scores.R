@@ -7,14 +7,10 @@ source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(singscore)
 
 out <- stage_paths("01_Processing", "05_Scores")
-inputs <- c(
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  gene_sets = output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds")
-)
-quant <- readRDS(inputs[["proteins"]])
-gs <- readRDS(inputs[["gene_sets"]])
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- quant$proteins$targets
-grDevices::cairo_pdf(file.path(out$reports, "05_scores.pdf"), width = 7, height = 5, onefile = TRUE)
+open_report(out)
 
 # One protein per gene by average abundance, named by its first symbol, as fgsea ranks them.
 symbol <- set_names(first_symbol(quant$proteins$genes$Genes), rownames(quant$proteins))

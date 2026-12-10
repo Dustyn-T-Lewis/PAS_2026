@@ -5,10 +5,6 @@ source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)
 
 out <- stage_paths("01_Processing", "01_Filtering")
-inputs <- c(
-  report = input_path("report.parquet"), metadata = input_path("metadata.csv"),
-  report_stats = input_path("report_stats.xlsx")
-)
 
 total_signal <- function(m) sum(2^m, na.rm = TRUE)
 
@@ -40,7 +36,7 @@ CONTAMINANT_FAMILIES <- str_c(
 # input"): every Q.Value and Lib.Q.Value in the report is already below Q_CUTOFF, so DIA-NN
 # filtered on the library pass.
 y <- readDIANN(
-  inputs[["report"]],
+  input_path("report.parquet"),
   annotation.columns = c(
     "Protein.Group", "Protein.Ids", "Protein.Names", "Genes", "Proteotypic"
   ),
@@ -48,18 +44,15 @@ y <- readDIANN(
   q.cutoffs = Q_CUTOFF
 )
 
-metadata <- readr::read_csv(inputs[["metadata"]], show_col_types = FALSE) |>
+metadata <- readr::read_csv(input_path("metadata.csv"), show_col_types = FALSE) |>
   filter(include)
-run_qc <- readxl::read_excel(inputs[["report_stats"]]) |>
+run_qc <- readxl::read_excel(input_path("report_stats.xlsx")) |>
   transmute(
     run = str_remove(str_extract(File.Name, "[^\\\\]+$"), "\\.raw$"),
     precursors = Precursors.Identified, proteins = Proteins.Identified
   ) |>
   inner_join(select(metadata, run, sample_id, group), by = "run")
-grDevices::cairo_pdf(
-  file.path(out$reports, "01_filtering.pdf"),
-  width = 7, height = 5, onefile = TRUE
-)
+open_report(out)
 
 y <- y[, match(metadata$run, colnames(y))]
 colnames(y) <- metadata$sample_id
