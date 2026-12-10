@@ -7,20 +7,12 @@ source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)
 
 out <- stage_paths("02_Statistics", "01_Fit")
-inputs <- c(
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  design = output_path("01_Processing", "03_Design", "design.rds"),
-  scores = output_path("01_Processing", "05_Scores", "scores.rds"),
-  modules = output_path("01_Processing", "06_Modules", "modules.rds"),
-  gene_sets = output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"),
-  phenotypes = input_path("phenotypes.xlsx")
-)
-quant <- readRDS(inputs[["proteins"]])
-d <- readRDS(inputs[["design"]])
-sc <- readRDS(inputs[["scores"]])
-gs <- readRDS(inputs[["gene_sets"]])
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+sc <- readRDS(output_path("01_Processing", "05_Scores", "scores.rds"))
+gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- quant$proteins$targets
-ph <- readxl::read_excel(inputs[["phenotypes"]], "phenotypes") |>
+ph <- readxl::read_excel(input_path("phenotypes.xlsx"), "phenotypes") |>
   select(mouse, sample_label, treatment, sex, group, all_of(PHENOTYPES))
 ph <- ph[match(targets$mouse, ph$mouse), ]
 female <- as.numeric(targets$sex == "F")
@@ -39,7 +31,7 @@ detected <- map(set_names(FIGURE_GROUPS, paste0("detected_", FIGURE_GROUPS)), \(
 genes <- as_tibble(quant$proteins$genes, rownames = "feature") |>
   transmute(feature, gene = first_symbol(Genes), genes = Genes, is_mito) |>
   bind_cols(as_tibble(detected))
-grDevices::cairo_pdf(file.path(out$reports, "01_fit.pdf"), width = 7, height = 5, onefile = TRUE)
+open_report(out)
 
 # The phenotype design: a mean per group, the z-scored phenotype's slope within each sex and sv1
 # within each sex.
@@ -144,7 +136,7 @@ score_associations <- map(PHENOTYPES, \(phenotype) {
 # Module eigengenes (01_Processing/06_Modules, sv1 already removed) on the same designs, with
 # ordinary least-squares t on the residual df and no eBayes: fifteen eigengenes cannot inform a
 # prior. BH within each contrast, or each phenotype and sex, over the modules.
-modules <- readRDS(inputs[["modules"]])
+modules <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 stopifnot(identical(rownames(modules$eigengenes), targets$sample_id))
 eigengenes <- t(modules$eigengenes)
 ordinary_t <- function(design, contrasts) {

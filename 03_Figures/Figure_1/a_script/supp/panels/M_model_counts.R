@@ -3,8 +3,7 @@
 # the full proteome and in MitoCarta. Panel K gives the protein calls under each model.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
-sens <- readRDS(inputs[["sensitivity"]])
+sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 UNIVERSES <- c(full = "Full proteome", mito = "MitoCarta")
 
 counts <- sens$set_counts |>

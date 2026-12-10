@@ -4,12 +4,8 @@
 # follows it by construction.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-inputs <- c(
-  enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"),
-  sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds")
-)
-sens <- readRDS(inputs[["sensitivity"]])
-rows <- contrast_rows(readRDS(inputs[["enrichment"]]))
+sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
+rows <- contrast_rows(readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds")))
 MODELS <- names(MODEL_NAMES)
 
 cells <- sens$model_fgsea |>

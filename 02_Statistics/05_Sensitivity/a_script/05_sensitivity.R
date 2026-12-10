@@ -23,22 +23,13 @@ ALT_SLOPES <- c(0.5, 1.0)
 TOP_N <- 50
 
 out <- stage_paths("02_Statistics", "05_Sensitivity")
-inputs <- c(
-  precursors = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"),
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  design = output_path("01_Processing", "03_Design", "design.rds"),
-  gene_sets = output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"),
-  fit = output_path("02_Statistics", "01_Fit", "fit.rds"),
-  composition = output_path("02_Statistics", "02_Composition", "composition.rds"),
-  enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds")
-)
-filtered <- readRDS(inputs[["precursors"]])
-quant <- readRDS(inputs[["proteins"]])
-d <- readRDS(inputs[["design"]])
-gs <- readRDS(inputs[["gene_sets"]])
-fit <- readRDS(inputs[["fit"]])
-pellet <- readRDS(inputs[["composition"]])$pellet
-enr <- readRDS(inputs[["enrichment"]])
+filtered <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
+pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
+enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 targets <- as_tibble(quant$proteins$targets)
 stopifnot(identical(pellet$sample_id, targets$sample_id))
 run_depth <- run_depth_log2(filtered$run_qc, targets$sample_id)
@@ -160,10 +151,7 @@ named <- baseline |>
   inner_join(results, by = c("contrast", "feature")) |>
   select(variant, contrast, feature, gene, logFC, P.Value, adj.P.Val)
 
-grDevices::cairo_pdf(
-  file.path(out$reports, "05_sensitivity.pdf"),
-  width = 7, height = 5, onefile = TRUE
-)
+open_report(out)
 par(mar = c(10, 4, 2, 1))
 barplot(t(xtabs(p_le_0.05 ~ variant + contrast, counts)),
   beside = TRUE, las = 2, legend.text = TRUE, ylab = "p <= 0.05"

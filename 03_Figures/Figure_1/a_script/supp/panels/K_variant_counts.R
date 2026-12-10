@@ -4,8 +4,7 @@
 # finds fewer.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
-sensitivity <- readRDS(inputs[["sensitivity"]])
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 top_n <- sensitivity$top_n
 METRICS <- c(
   p_le_0.05 = paste("p ≤", ALPHA), fdr_le_0.10 = sprintf("FDR ≤ %.2f", FDR_LOOSE),

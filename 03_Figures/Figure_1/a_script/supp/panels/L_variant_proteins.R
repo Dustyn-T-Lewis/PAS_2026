@@ -2,8 +2,7 @@
 # (05_Sensitivity). Tile colour bins the FDR; the text is the log2 FC, so a sign change would show.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
-sensitivity <- readRDS(inputs[["sensitivity"]])
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 named <- sensitivity$named
 FDR_BINS <- c(sprintf("≤ %.2f", c(ALPHA, FDR_LOOSE, 0.25)), "> 0.25")
 

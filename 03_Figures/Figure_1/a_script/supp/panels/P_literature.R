@@ -4,8 +4,7 @@
 # read from its MSigDB or MitoCarta prefix.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-literature <- readRDS(inputs[["enrichment"]])$literature
+literature <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))$literature
 PREFIX_DATABASE <- c(
   GOBP = "GO:BP", HALLMARK = "Hallmark", MITOCARTA = "MitoCarta", REACTOME = "Reactome"
 )

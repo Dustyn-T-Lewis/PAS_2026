@@ -12,16 +12,9 @@ DPC_SLOPE <- 0.7
 NORMALIZATIONS <- c(none = TRUE, median = TRUE, quantile = FALSE, cyclicloess = FALSE)
 
 out <- stage_paths("01_Processing", "02_Quantification")
-inputs <- c(
-  precursors = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"),
-  mitocarta = input_path("references", "mouse_mitocarta_3.0.xls")
-)
-y <- readRDS(inputs[["precursors"]])$y
+y <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$y
 quantified <- dpcquant_cached(y, DPC_SLOPE, out$data)
-grDevices::cairo_pdf(
-  file.path(out$reports, "02_quantification.pdf"),
-  width = 7, height = 5, onefile = TRUE
-)
+open_report(out)
 
 dpc_cn <- dpcCN(y$E)
 dpc_on <- dpcON(y$E, robust = TRUE)
@@ -43,7 +36,7 @@ proteins <- quantified[
 ]
 
 # MitoCarta matched on symbol or UniProt accession: symbol alone misses renamed genes.
-mitocarta <- readxl::read_excel(inputs[["mitocarta"]], sheet = 2) |>
+mitocarta <- readxl::read_excel(input_path("references", "mouse_mitocarta_3.0.xls"), sheet = 2) |>
   transmute(symbol = Symbol, accession = UniProt)
 group_symbols <- str_split(proteins$genes$Genes, ";")
 group_accessions <- str_split(rownames(proteins), ";")

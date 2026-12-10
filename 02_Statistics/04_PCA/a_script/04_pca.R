@@ -23,20 +23,14 @@ COVARIATES <- c(
 )
 
 out <- stage_paths("02_Statistics", "04_PCA")
-inputs <- c(
-  fit = output_path("02_Statistics", "01_Fit", "fit.rds"),
-  filtering = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"),
-  design = output_path("01_Processing", "03_Design", "design.rds"),
-  composition = output_path("02_Statistics", "02_Composition", "composition.rds")
-)
-fit <- readRDS(inputs[["fit"]])
-run_qc <- readRDS(inputs[["filtering"]])$run_qc
-d <- readRDS(inputs[["design"]])
-pellet <- readRDS(inputs[["composition"]])$pellet
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
+run_qc <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$run_qc
+d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
 samples <- as_tibble(fit$targets) |>
   select(sample_id, treatment, sex, group) |>
   mutate(pct_mito = fit$pct_mito[sample_id], run_depth = run_depth_log2(run_qc, sample_id))
-grDevices::cairo_pdf(file.path(out$reports, "04_pca.pdf"), width = 7, height = 5, onefile = TRUE)
+open_report(out)
 
 permanova_of <- function(distances, terms = "sex * treatment") {
   set.seed(SEED)

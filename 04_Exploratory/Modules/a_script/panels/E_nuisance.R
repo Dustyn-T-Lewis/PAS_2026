@@ -4,8 +4,7 @@
 # 0.05.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(modules = output_path("01_Processing", "06_Modules", "modules.rds"))
-m <- readRDS(inputs[["modules"]])
+m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 NUISANCE_LABELS <- c(
   sv1_before = "sv1, before\nremoval", run_depth = "Run depth",
   mito_share = "MitoCarta\nshare", contractile = "Contractile\nscore"

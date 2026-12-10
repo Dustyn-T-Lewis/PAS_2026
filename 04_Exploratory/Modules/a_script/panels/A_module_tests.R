@@ -4,12 +4,8 @@
 # it reaches FDR <= 0.05.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(
-  modules = output_path("01_Processing", "06_Modules", "modules.rds"),
-  fit = output_path("02_Statistics", "01_Fit", "fit.rds")
-)
-m <- readRDS(inputs[["modules"]])
-fit <- readRDS(inputs[["fit"]])
+m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 labels <- with(m$summary, set_names(
   sprintf(
     "%s (%d) · %s", module, size, if_else(top_fdr <= ALPHA, short_name(top_set), "unannotated")

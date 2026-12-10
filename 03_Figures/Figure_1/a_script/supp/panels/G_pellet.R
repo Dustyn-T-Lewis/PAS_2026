@@ -2,11 +2,8 @@
 # each scaled across the 20 mice for colour, with the three shares of signal printed in their cells.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(
-  composition = output_path("02_Statistics", "02_Composition", "composition.rds"),
-  design = output_path("01_Processing", "03_Design", "design.rds")
-)
-comp <- readRDS(inputs[["composition"]])
+design <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+comp <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))
 SHARES <- c("mito_share", "contractile_share", "hb")
 MEASURES <- c(
   str_remove(comp$measures, " \\(% of signal\\)") |> set_names(names(comp$measures)),
@@ -15,7 +12,7 @@ MEASURES <- c(
 WIDTH_MM <- 135
 
 mice <- comp$pellet |>
-  left_join(select(readRDS(inputs[["design"]])$surrogate, sample_id, sv1), by = "sample_id") |>
+  left_join(select(design$surrogate, sample_id, sv1), by = "sample_id") |>
   arrange(factor(group, FIGURE_GROUPS), sample_id)
 z <- t(scale(as.matrix(mice[names(MEASURES)])))
 sizes <- count(comp$members, measure)

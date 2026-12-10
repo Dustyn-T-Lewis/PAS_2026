@@ -18,13 +18,8 @@ MEASURES <- c(
 )
 
 out <- stage_paths("02_Statistics", "02_Composition")
-inputs <- c(
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  gene_sets = output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"),
-  report = input_path("report.parquet")
-)
-quant <- readRDS(inputs[["proteins"]])
-gs <- readRDS(inputs[["gene_sets"]])
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- as_tibble(quant$proteins$targets)
 
 scored <- map(gs$composition, \(symbols) composition_score(quant, symbols))
@@ -41,7 +36,7 @@ contractile <- map_lgl(
   str_split(quant$proteins$genes$Genes, ";"), \(g) any(g %in% gs$composition$go_muscle_fiber)
 )
 
-report <- nanoparquet::read_parquet(inputs[["report"]],
+report <- nanoparquet::read_parquet(input_path("report.parquet"),
   col_select = c("Run", "Genes", "Precursor.Normalised", "Q.Value", "Lib.Q.Value", "Lib.PG.Q.Value")
 ) |>
   filter(
@@ -80,10 +75,7 @@ tests <- pellet |>
   ) |>
   mutate(sex = unname(SEX_NAMES[sex]), label = MEASURES[measure], .after = measure)
 
-grDevices::cairo_pdf(
-  file.path(out$reports, "02_composition.pdf"),
-  width = 7, height = 5, onefile = TRUE
-)
+open_report(out)
 par(mfrow = c(2, 4), mar = c(5, 4, 3, 1))
 iwalk(MEASURES, \(label, measure) {
   group <- factor(pellet$group, FIGURE_GROUPS)

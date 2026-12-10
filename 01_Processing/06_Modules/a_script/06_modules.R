@@ -12,11 +12,6 @@ library(WGCNA)
 disableWGCNAThreads()
 
 out <- stage_paths("01_Processing", "06_Modules")
-inputs <- c(
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  design = output_path("01_Processing", "03_Design", "design.rds"),
-  gene_sets = output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds")
-)
 RSQ_CUT <- 0.85
 # WGCNA FAQ (horvath.genetics.ucla.edu/html/CoexpressionNetwork/Rpackages/WGCNA/faq.html, item 6):
 # when no power reaches the scale-free cut, a signed network of 20 to 30 samples takes 16.
@@ -33,9 +28,9 @@ N_DRAWS <- 50
 PER_GROUP <- 4
 REFORM <- 0.5
 
-quant <- readRDS(inputs[["proteins"]])
-d <- readRDS(inputs[["design"]])
-gs <- readRDS(inputs[["gene_sets"]])
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- quant$proteins$targets
 E <- quant$E_norm$full[, targets$sample_id]
 stopifnot(
@@ -43,10 +38,7 @@ stopifnot(
   identical(d$surrogate$sample_id, targets$sample_id)
 )
 
-grDevices::cairo_pdf(
-  file.path(out$reports, "06_modules.pdf"),
-  width = 7, height = 5, onefile = TRUE
-)
+open_report(out)
 
 sv1 <- d$design[, "sv1"]
 adjusted <- sv1_removed(E, sv1, targets$group)

@@ -7,8 +7,7 @@
 # co-movement across mice of one group and says nothing about what PAS did.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-enr <- readRDS(inputs[["enrichment"]])
+enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 
 rows <- trait_rows(enr, skip = contrast_rows(enr)$term)
 drawn <- contrast_trait_grid(

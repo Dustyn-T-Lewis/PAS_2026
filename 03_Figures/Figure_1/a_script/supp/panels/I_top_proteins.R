@@ -6,8 +6,7 @@
 # its five mice.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
-proteins <- readRDS(inputs[["fit"]])$protein_contrasts |>
+proteins <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))$protein_contrasts |>
   filter(universe == "full", contrast %in% COMPARISON_CONTRASTS)
 ROWS_PER_BLOCK <- 10
 MIN_DETECTED <- 3

@@ -7,8 +7,7 @@
 # r-equivalent; labels give the measured members.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
-fit <- readRDS(inputs[["fit"]])
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 BLOCKS <- c(complex = "CORUM", MitoCarta = "MitoCarta")
 
 in_scope <- \(x) filter(x, level == "complex" | collection == "MitoCarta")

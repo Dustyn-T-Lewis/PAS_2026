@@ -2,8 +2,7 @@
 # against every detected gene), with the overlap, p and FDR, as a table.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(modules = output_path("01_Processing", "06_Modules", "modules.rds"))
-m <- readRDS(inputs[["modules"]])
+m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 N_SETS <- 3
 
 rows <- m$content |>
