@@ -3,13 +3,11 @@
 # each term a box; a grey line carries a term into the next model, a red line marks run depth and
 # sv1 standing in for each other (r across the 20 mice, 03_Design). Each column is headed by the
 # model, its columns, its rank (equal to the columns: every term is estimable) and its residual
-# degrees of freedom.
+# degrees of freedom. A second sheet gives each model's results in each comparison contrast:
+# proteins at p <= 0.05, FDR <= 0.10 and FDR <= 0.05, the median standard error of the log2 fold
+# change, and the Spearman correlation of its fold changes with the baseline's.
 source(here::here("03_Figures", "Figure_1", "a_script", "supp", "covariate_models.R"))
 
-ORDER <- c(
-  "no adjustment", "baseline", "run depth instead of sv1", "pellet share covariate", "model C",
-  "model B"
-)
 TERMS <- c(
   groups = "Group means", sv1 = "sv1", depth = "Run depth", mito = "MitoCarta share",
   contractile = "Contractile share"
@@ -18,7 +16,7 @@ surrogate <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))$su
 r_swap <- cor(surrogate$sv1, surrogate$run_depth_log2)
 
 designs <- sens$model_designs |>
-  mutate(x = match(variant, ORDER)) |>
+  mutate(x = match(variant, names(COVARIATE_NAMES))) |>
   arrange(x)
 nodes <- designs |>
   mutate(term = str_split(terms, " \\+ ")) |>
@@ -56,7 +54,7 @@ plot <- ggplot() +
   ) +
   scale_colour_manual(values = c(`FALSE` = "grey45", `TRUE` = "#C0504D"), guide = "none") +
   scale_x_continuous(
-    breaks = seq_along(ORDER), labels = header, position = "top",
+    breaks = seq_along(COVARIATE_NAMES), labels = header, position = "top",
     expand = expansion(add = 0.45)
   ) +
   scale_y_continuous(expand = expansion(add = 0.5)) +
@@ -70,4 +68,25 @@ plot <- ggplot() +
     axis.text.y = element_blank(), axis.text.x.top = element_text(size = pt("dense"), face = "bold")
   )
 
-list(plot = plot, data = select(designs, variant, terms, columns, rank, residual_df))
+baseline <- sens$covariate_proteins |>
+  filter(variant == "baseline") |>
+  select(feature, contrast, baseline = logFC)
+results <- sens$covariate_proteins |>
+  left_join(baseline, by = c("feature", "contrast")) |>
+  summarise(
+    median_se = median(se), rho = cor(logFC, baseline, method = "spearman"),
+    .by = c(variant, contrast)
+  ) |>
+  left_join(
+    select(mutate(sens$counts, variant = as.character(variant)), -tests, -top_shared),
+    by = c("variant", "contrast")
+  ) |>
+  arrange(match(variant, names(COVARIATE_NAMES)), match(contrast, COMPARISON_CONTRASTS)) |>
+  relocate(median_se, rho, .after = last_col())
+
+list(
+  plot = plot,
+  data = list(
+    designs = select(designs, variant, terms, columns, rank, residual_df), results = results
+  )
+)

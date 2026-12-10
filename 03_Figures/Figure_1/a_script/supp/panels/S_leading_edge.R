@@ -1,4 +1,4 @@
-# Supplementary Figure 1V: every leading-edge protein of the Figure 1 panel A pathways, in every
+# Supplementary Figure 1S: every leading-edge protein of the Figure 1 panel A pathways, in every
 # mouse, one page per Figure 1A block. A standard heatmap (ComplexHeatmap reference, chapters 2.7
 # "Heatmap split", 3 "Heatmap annotations" and 4 "A list of heatmaps"): proteins in rows, each
 # once per block under the first pathway, in Figure 1A order, whose leading edge lists it, rows
@@ -129,7 +129,7 @@ pages <- function(height) {
       ))
     })
     title <- ggplot() +
-      labs(title = sprintf("V   Leading-Edge Proteins, %s Pathways", b)) +
+      labs(title = sprintf("S   Leading-Edge Proteins, %s Pathways", b)) +
       theme_figure() +
       theme(plot.title.position = "plot", panel.border = element_blank())
     wrap_plots(

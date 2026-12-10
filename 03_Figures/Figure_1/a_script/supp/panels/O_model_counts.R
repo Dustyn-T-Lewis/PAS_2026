@@ -1,4 +1,4 @@
-# Supplementary Figure 1R: fgsea sets at FDR <= 0.05 per comparison contrast under the main model A
+# Supplementary Figure 1O: fgsea sets at FDR <= 0.05 per comparison contrast under the main model A
 # and the pellet-content models B and C (05_Sensitivity), all sets (not one per overlap group), in
 # the full proteome and in MitoCarta. Panel K gives the protein calls under each model.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))

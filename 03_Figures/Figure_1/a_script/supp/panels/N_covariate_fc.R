@@ -1,4 +1,4 @@
-# Supplementary Figure 1P: each protein's log2 fold change under each model of panel M against the
+# Supplementary Figure 1N: each protein's log2 fold change under each model of panel M against the
 # baseline's (05_Sensitivity), one point per protein, in each comparison contrast; the line is
 # equal change, and each panel prints the Spearman correlation over all proteins.
 source(here::here("03_Figures", "Figure_1", "a_script", "supp", "covariate_models.R"))

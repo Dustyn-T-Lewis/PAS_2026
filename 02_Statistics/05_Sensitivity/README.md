@@ -8,7 +8,7 @@ Tests how much the protein results depend on choices made once. The baseline is 
 | Writes | `c_data/05_sensitivity.xlsx`, `c_data/sensitivity.rds`, `c_data/dpcquant_slope_0.5.rds`, `c_data/dpcquant_slope_1.rds`, `b_reports/05_sensitivity.pdf` |
 | Run | `Rscript 02_Statistics/05_Sensitivity/a_script/05_sensitivity.R` |
 
-`sensitivity.rds` also keeps, for the models that change the covariates (baseline, no adjustment, run depth instead of sv1, the MitoCarta share added, models B and C), each design's terms, columns, rank and residual df (`model_designs`) and every full-proteome protein's log2 FC, standard error, p and FDR under each (`covariate_proteins`). Supplementary Figure 1M to Q draws them.
+`sensitivity.rds` also keeps, for the models that change the covariates (baseline, no adjustment, run depth instead of sv1, the MitoCarta share added, models B and C), each design's terms, columns, rank and residual df (`model_designs`) and every full-proteome protein's log2 FC, standard error, p and FDR under each (`covariate_proteins`). Supplementary Figure 1M and N draw them; Supplementary Table 1 summarises them.
 
 ## Method
 

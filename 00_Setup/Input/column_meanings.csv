@@ -11,7 +11,7 @@ module,"co-abundance module (WGCNA colour), or network module (sex letter and nu
 folded_into,the stronger complex this one shares half its members with (itself if kept)
 pellets,"pellets of that sex, of ten, in which the protein was detected"
 complex,"the complex, as Supplementary Figure 2 names it"
-page,page of Supplementary Figure 1V that draws the protein
+page,page of Supplementary Figure 1S that draws the protein
 name,"the module's name in Figure 2, its strongest GO:BP set"
 seen_in_males,share of the complex's members detected in 3 or more of the ten male pellets
 module_genes,the module's proteins
@@ -151,7 +151,7 @@ signed_r2_noise,the same fit on noise of the same shape
 mean_k,mean connectivity
 inferred_share,share of mice with no precursor detected for the protein (limpa inferred it)
 kME,correlation with the module eigengene
-pathway,"the pathway the protein is drawn under in Supplementary Figure 1V: the first, in Figure 1A order, whose leading edge lists it"
+pathway,"the pathway the protein is drawn under in Supplementary Figure 1S: the first, in Figure 1A order, whose leading edge lists it"
 pathways,every pathway of the block whose leading edge lists the protein
 terms,"the design's columns: groups, the four group means, and each covariate"
 columns,columns of the design
