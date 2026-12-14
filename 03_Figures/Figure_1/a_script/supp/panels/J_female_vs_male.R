@@ -4,8 +4,7 @@
 # sheet holds the proteins at Π <= 0.05 in either sex.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
-both <- readRDS(inputs[["fit"]])$protein_contrasts |>
+both <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))$protein_contrasts |>
   filter(universe == "full", contrast %in% SEX_CONTRASTS) |>
   select(feature, gene, contrast, logFC, pi_score) |>
   pivot_wider(names_from = contrast, values_from = c(logFC, pi_score)) |>
@@ -59,7 +58,6 @@ plot <- ggplot(both, aes(logFC_female, logFC_male)) +
     title = "Female and Male Responses",
     subtitle = sprintf("%s proteins; dashed: equal change", format(nrow(both), big.mark = ","))
   ) +
-  theme_figure() +
-  theme(legend.direction = "vertical")
+  theme_figure()
 
 list(plot = plot, data = filter(both, class != "Neither"))

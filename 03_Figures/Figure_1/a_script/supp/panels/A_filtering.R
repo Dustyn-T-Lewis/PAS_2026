@@ -12,12 +12,8 @@ STEP_LABELS <- c(
   "contaminants removed" = "keratin, Ig, haemoglobin removed"
 )
 
-inputs <- c(
-  filtering = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"),
-  quantification = output_path("01_Processing", "02_Quantification", "proteins.rds")
-)
-filtered <- readRDS(inputs[["filtering"]])
-proteins <- readRDS(inputs[["quantification"]])$proteins
+filtered <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))
+proteins <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))$proteins
 detected_label <- sprintf("detected in ≥ %d mice", min(table(proteins$targets$group)))
 steps <- filtered$filter_log |>
   mutate(step = STEP_LABELS[step]) |>

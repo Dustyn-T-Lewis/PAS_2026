@@ -5,8 +5,7 @@
 # Table 1's protein_contrasts, so the panel writes no sheet of its own.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
-fit <- readRDS(inputs[["fit"]])
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 pi0 <- fit$contrast_summary |>
   filter(level == "protein", universe == "full") |>
   transmute(contrast, pi0 = 1 - share_true_effects)

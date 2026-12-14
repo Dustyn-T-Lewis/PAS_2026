@@ -4,8 +4,7 @@
 # finds fewer.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(sensitivity = output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
-sensitivity <- readRDS(inputs[["sensitivity"]])
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 top_n <- sensitivity$top_n
 METRICS <- c(
   p_le_0.05 = paste("p ≤", ALPHA), fdr_le_0.10 = sprintf("FDR ≤ %.2f", FDR_LOOSE),
@@ -27,8 +26,10 @@ cells <- sensitivity$counts |>
 
 plot <- ggplot(cells, aes(metric, variant, fill = ratio)) +
   geom_tile(colour = "white", linewidth = 0.5) +
-  geom_text(aes(label = n, colour = abs(ratio) > RATIO_CAP / 2), size = text_mm("dense")) +
-  scale_colour_manual(values = c(`TRUE` = "white", `FALSE` = "black"), guide = "none") +
+  geom_text(
+    aes(label = n, colour = I(if_else(abs(ratio) > RATIO_CAP / 2, "white", "black"))),
+    size = text_mm("dense")
+  ) +
   ggh4x::facet_wrap2(~contrast,
     nrow = 1, labeller = as_labeller(CONTRAST_SHORT),
     strip = block_strips(strong(CONTRAST_SHORT[COMPARISON_CONTRASTS]))

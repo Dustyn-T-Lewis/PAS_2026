@@ -5,14 +5,10 @@
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 out <- stage_paths("01_Processing", "03_Design")
-inputs <- c(
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  filtering = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds")
-)
-quant <- readRDS(inputs[["proteins"]])
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 proteins <- quant$proteins
-run_qc <- readRDS(inputs[["filtering"]])$run_qc
-grDevices::cairo_pdf(file.path(out$reports, "03_design.pdf"), width = 7, height = 5, onefile = TRUE)
+run_qc <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$run_qc
+open_report(out)
 
 groups <- model.matrix(~ 0 + group, data = proteins$targets)
 colnames(groups) <- sub("^group", "", colnames(groups))

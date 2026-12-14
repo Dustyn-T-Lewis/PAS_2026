@@ -17,9 +17,9 @@ no_key <- theme(legend.position = "none")
 # The bars' axis titles keep to their axes, not to the grids' row names above them.
 bars <- \(panel) free(panel$bars + no_key, type = "label", side = "l")
 # A plot's keys alone, to be placed by hand.
-keys_of <- function(plot) {
-  grob <- ggplotGrob(plot + theme(legend.position = "right"))
-  wrap_elements(full = grob$grobs[[which(grob$layout$name == "guide-box-right")]])
+keys_of <- \(plot) {
+  key <- cowplot::get_plot_component(plot + theme(legend.position = "right"), "guide-box-right")
+  wrap_elements(full = key)
 }
 upright <- theme(
   legend.direction = "vertical", legend.title.position = "top", legend.box = "horizontal"

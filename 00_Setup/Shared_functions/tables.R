@@ -12,12 +12,6 @@ COLUMN_MEANINGS <- tibble::deframe(
   readr::read_csv(input_path("column_meanings.csv"), show_col_types = FALSE)
 )
 
-table_sheet <- function(x) {
-  as_tibble(x) |>
-    house_names() |>
-    mutate(across(where(is.list), collapse_members))
-}
-
 # panels: run_panels() output per figure, named by figure, main first; full: named tables with
 # holds saying what each is. A panel's several tables share its description, given in full on the
 # first sheet and by reference on the rest.
@@ -47,7 +41,9 @@ write_figure_table <- function(panels, full = list(), holds = character()) {
     c(imap(full, \(x, k) list(sheet = k, data = x, holds = holds[[k]])))
   names(sheets) <- map_chr(sheets, "sheet")
   stopifnot(!anyDuplicated(names(sheets)), nchar(names(sheets)) <= 31)
-  tables <- map(sheets, \(x) table_sheet(x$data))
+  tables <- map(sheets, \(x) {
+    mutate(house_names(as_tibble(x$data)), across(where(is.list), collapse_members))
+  })
   unknown <- setdiff(unlist(map(tables, names)), names(COLUMN_MEANINGS))
   if (length(unknown) > 0) stop("no meaning in COLUMN_MEANINGS for: ", toString(unknown))
   index <- tibble(

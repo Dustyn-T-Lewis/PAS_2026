@@ -7,20 +7,12 @@ source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)
 
 out <- stage_paths("02_Statistics", "01_Fit")
-inputs <- c(
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  design = output_path("01_Processing", "03_Design", "design.rds"),
-  scores = output_path("01_Processing", "05_Scores", "scores.rds"),
-  modules = output_path("01_Processing", "06_Modules", "modules.rds"),
-  gene_sets = output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"),
-  phenotypes = input_path("phenotypes.xlsx")
-)
-quant <- readRDS(inputs[["proteins"]])
-d <- readRDS(inputs[["design"]])
-sc <- readRDS(inputs[["scores"]])
-gs <- readRDS(inputs[["gene_sets"]])
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+sc <- readRDS(output_path("01_Processing", "05_Scores", "scores.rds"))
+gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- quant$proteins$targets
-ph <- readxl::read_excel(inputs[["phenotypes"]], "phenotypes") |>
+ph <- readxl::read_excel(input_path("phenotypes.xlsx"), "phenotypes") |>
   select(mouse, sample_label, treatment, sex, group, all_of(PHENOTYPES))
 ph <- ph[match(targets$mouse, ph$mouse), ]
 female <- as.numeric(targets$sex == "F")
@@ -39,7 +31,7 @@ detected <- map(set_names(FIGURE_GROUPS, paste0("detected_", FIGURE_GROUPS)), \(
 genes <- as_tibble(quant$proteins$genes, rownames = "feature") |>
   transmute(feature, gene = first_symbol(Genes), genes = Genes, is_mito) |>
   bind_cols(as_tibble(detected))
-grDevices::cairo_pdf(file.path(out$reports, "01_fit.pdf"), width = 7, height = 5, onefile = TRUE)
+open_report(out)
 
 # The phenotype design: a mean per group, the z-scored phenotype's slope within each sex and sv1
 # within each sex.
@@ -64,19 +56,11 @@ tidy <- function(fit, coefs) {
     list_rbind()
 }
 
-# Proteins: one dpcDE fit per universe, design and contrast. contrasts.fit() takes the correlation
-# between coefficients as common to all proteins, which is exact only for an orthogonal design or
-# equal weights (limma's help page); limpa's weights differ by protein and the surrogate variable
-# makes the design non-orthogonal. So each contrast is refitted as the first coefficient of an
-# equivalent design (limma::contrastAsCoef): the fitted values and weights are unchanged and the
-# contrast's standard error is exact.
+# Proteins: one dpcDE fit per universe, design and contrast (fit_contrast()).
 fit_proteins <- function(design, contrasts) {
   map(set_names(names(quant$universes)), \(universe) {
     y <- protein_elist(quant, universe)
-    map(set_names(colnames(contrasts)), \(cn) {
-      reparametrised <- limma::contrastAsCoef(design, contrasts[, cn])$design
-      limma::eBayes(dpcDE(y, reparametrised, sample.weights = TRUE, plot = FALSE))
-    })
+    map(set_names(colnames(contrasts)), \(cn) fit_contrast(y, design, contrasts[, cn]))
   })
 }
 tidy_proteins <- function(fits) {
@@ -144,7 +128,7 @@ score_associations <- map(PHENOTYPES, \(phenotype) {
 # Module eigengenes (01_Processing/06_Modules, sv1 already removed) on the same designs, with
 # ordinary least-squares t on the residual df and no eBayes: fifteen eigengenes cannot inform a
 # prior. BH within each contrast, or each phenotype and sex, over the modules.
-modules <- readRDS(inputs[["modules"]])
+modules <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 stopifnot(identical(rownames(modules$eigengenes), targets$sample_id))
 eigengenes <- t(modules$eigengenes)
 ordinary_t <- function(design, contrasts) {
@@ -243,15 +227,12 @@ phenotype_long <- ph |>
   mutate(treatment = factor(treatment, c("VEH", "PAS")), sex = factor(sex, c("F", "M")))
 phenotype_effects <- phenotype_long |>
   reframe(
-    {
-      w <- t.test(log(value[treatment == "PAS"]), log(value[treatment == "VEH"]))
-      tibble(
+    broom::tidy(t.test(log(value[treatment == "PAS"]), log(value[treatment == "VEH"]))) |>
+      transmute(
         n_pas = sum(treatment == "PAS"), n_veh = sum(treatment == "VEH"),
-        pct_change = 100 * (exp(unname(diff(rev(w$estimate)))) - 1),
-        ci_low = 100 * (exp(w$conf.int[1]) - 1), ci_high = 100 * (exp(w$conf.int[2]) - 1),
-        P.Value = w$p.value
-      )
-    },
+        pct_change = 100 * (exp(estimate) - 1), ci_low = 100 * (exp(conf.low) - 1),
+        ci_high = 100 * (exp(conf.high) - 1), P.Value = p.value
+      ),
     .by = c(phenotype, sex)
   )
 phenotype_interaction <- phenotype_long |>

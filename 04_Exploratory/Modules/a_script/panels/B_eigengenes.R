@@ -2,12 +2,8 @@
 # contrast p, with each group's mean and the three contrast p (06_Modules, 01_Fit).
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(
-  modules = output_path("01_Processing", "06_Modules", "modules.rds"),
-  fit = output_path("02_Statistics", "01_Fit", "fit.rds")
-)
-m <- readRDS(inputs[["modules"]])
-fit <- readRDS(inputs[["fit"]])
+m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 N_SHOWN <- 3
 
 shown <- fit$module_contrasts |>

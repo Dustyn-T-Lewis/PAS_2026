@@ -3,10 +3,10 @@
 # only methods that keep limpa's standard errors were eligible, and the chosen one is filled.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(quantification = output_path("01_Processing", "02_Quantification", "proteins.rds"))
 # Key order: the method used, the other one allowed, then those that were not.
 STATUS <- c("chosen", "eligible", "changes SEs")
-benchmark <- readRDS(inputs[["quantification"]])$normalization |>
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+benchmark <- quant$normalization |>
   pivot_longer(c(pcv, pmad, pev), names_to = "measure", values_to = "spread") |>
   mutate(
     method = factor(method, rev(unique(method))),

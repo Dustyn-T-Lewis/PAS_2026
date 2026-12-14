@@ -6,8 +6,7 @@
 # its five mice.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-inputs <- c(fit = output_path("02_Statistics", "01_Fit", "fit.rds"))
-proteins <- readRDS(inputs[["fit"]])$protein_contrasts |>
+proteins <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))$protein_contrasts |>
   filter(universe == "full", contrast %in% COMPARISON_CONTRASTS)
 ROWS_PER_BLOCK <- 10
 MIN_DETECTED <- 3
@@ -36,7 +35,6 @@ rows <- proteins |>
     shade = row_shade(block)
   ) |>
   mutate(row = factor(row, rev(row)))
-columns <- grid_columns(set_names(COMPARISON_CONTRASTS, CONTRAST_SHORT), "Contrast")
 cells <- proteins |>
   filter(feature %in% rows$term) |>
   left_join(select(rows, term, block, chose = contrast), by = c(feature = "term"))
@@ -50,14 +48,11 @@ low <- cells |>
   left_join(select(rows, term, row), by = "term") |>
   mutate(column_block = factor("Contrast"))
 
-grid <- dot_grid(
+grid <- contrast_grid(
   cells |>
     inner_join(select(rows, feature = term, row, shade), by = "feature") |>
-    transmute(
-      column = factor(contrast, columns$key), column_block = factor("Contrast"), row, block,
-      shade, value = logFC, p = P.Value, sig = adj.P.Val <= ALPHA
-    ),
-  columns, "Top Proteins per Contrast",
+    transmute(contrast, row, block, shade, value = logFC, p = P.Value, sig = adj.P.Val <= ALPHA),
+  "Top Proteins per Contrast",
   sprintf(
     "≤ %d per contrast by Π ≤ %s; area: p; ring: FDR ≤ %s", ROWS_PER_BLOCK, ALPHA, ALPHA
   ),

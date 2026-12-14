@@ -21,10 +21,7 @@ out <- stage_paths("02_Statistics", "06_Networks")
 string <- input_path("references", "string_v12")
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
-grDevices::cairo_pdf(
-  file.path(out$reports, "06_networks.pdf"),
-  width = 8, height = 6, onefile = TRUE
-)
+open_report(out, 8, 6)
 
 proteins <- fit$protein_contrasts |>
   filter(universe == "full", contrast %in% SEX_CONTRASTS, !is.na(gene), gene != "") |>
@@ -136,7 +133,7 @@ walk(SEX_CONTRASTS, \(cn) {
     vertex.color = "grey85", main = paste("Linked groups,", CONTRAST_LABELS[[cn]])
   )
 })
-invisible(grDevices::dev.off())
+invisible(dev.off())
 
 saveRDS(
   list(

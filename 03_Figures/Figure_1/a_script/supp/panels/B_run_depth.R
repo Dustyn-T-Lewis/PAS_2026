@@ -1,8 +1,7 @@
 # Supplementary Figure 1B: precursors and proteins identified per run, by group, from 01_Filtering.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(filtering = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))
-runs <- readRDS(inputs[["filtering"]])$run_qc |>
+runs <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$run_qc |>
   select(run, sample_id, group, precursors, proteins) |>
   pivot_longer(c(precursors, proteins), names_to = "unit", values_to = "n") |>
   mutate(

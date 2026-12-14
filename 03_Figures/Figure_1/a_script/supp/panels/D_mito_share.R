@@ -3,14 +3,11 @@
 # CI and Welch p) from 02_Composition: one row per mouse, then one per test.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(
-  quantification = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  composition = output_path("02_Statistics", "02_Composition", "composition.rds")
-)
-quant <- readRDS(inputs[["quantification"]])
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 share <- mutate(quant$mito_share, group = factor(group, FIGURE_GROUPS))
 sex_p <- filter(quant$mito_share_tests, factor == "sex")$p_value
-within <- filter(readRDS(inputs[["composition"]])$tests, measure == "mito_share")
+composition <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))
+within <- filter(composition$tests, measure == "mito_share")
 label <- paste(
   c(
     paste("Sex", format_p(sex_p)),

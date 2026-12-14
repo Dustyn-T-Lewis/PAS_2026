@@ -23,22 +23,13 @@ ALT_SLOPES <- c(0.5, 1.0)
 TOP_N <- 50
 
 out <- stage_paths("02_Statistics", "05_Sensitivity")
-inputs <- c(
-  precursors = output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"),
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds"),
-  design = output_path("01_Processing", "03_Design", "design.rds"),
-  gene_sets = output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"),
-  fit = output_path("02_Statistics", "01_Fit", "fit.rds"),
-  composition = output_path("02_Statistics", "02_Composition", "composition.rds"),
-  enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds")
-)
-filtered <- readRDS(inputs[["precursors"]])
-quant <- readRDS(inputs[["proteins"]])
-d <- readRDS(inputs[["design"]])
-gs <- readRDS(inputs[["gene_sets"]])
-fit <- readRDS(inputs[["fit"]])
-pellet <- readRDS(inputs[["composition"]])$pellet
-enr <- readRDS(inputs[["enrichment"]])
+filtered <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
+pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
+enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 targets <- as_tibble(quant$proteins$targets)
 stopifnot(identical(pellet$sample_id, targets$sample_id))
 run_depth <- run_depth_log2(filtered$run_qc, targets$sample_id)
@@ -89,11 +80,14 @@ fit_variant <- function(v) {
   map(set_names(COMPARISON_CONTRASTS), \(cn) {
     contrast <- set_names(rep(0, ncol(v$design)), colnames(v$design))
     contrast[group_cols] <- d$contrasts[group_cols, cn]
-    reparametrised <- limma::contrastAsCoef(v$design, contrast)$design
-    f <- limma::eBayes(dpcDE(v$y, reparametrised, sample.weights = v$weights, plot = FALSE))
+    f <- fit_contrast(v$y, v$design, contrast, v$weights)
     limma::topTable(f, coef = 1, number = Inf, sort.by = "none") |>
       as_tibble(rownames = "feature") |>
-      transmute(feature, contrast = cn, logFC, t, P.Value, adj.P.Val, AveExpr)
+      transmute(
+        feature,
+        contrast = cn, logFC, se = sqrt(f$s2.post) * f$stdev.unscaled[, 1], t, P.Value,
+        adj.P.Val, AveExpr
+      )
   }) |>
     list_rbind()
 }
@@ -107,14 +101,36 @@ model_proteins <- imap(models, \(design, m) {
 }) |>
   list_rbind() |>
   left_join(genes, by = "feature")
-results <- bind_rows(
-  mutate(filter(fit$protein_contrasts, universe == "full"), variant = "baseline"),
+# The baseline's standard error from its 95% interval (limma's t-based confint).
+proteins <- bind_rows(
+  filter(fit$protein_contrasts, universe == "full") |>
+    mutate(variant = "baseline", se = (ci_high - logFC) / qt(0.975, df)),
   imap(variants, \(v, name) mutate(fit_variant(v), variant = name)) |>
     list_rbind() |>
     left_join(genes, by = "feature"),
   mutate(filter(model_proteins, universe == "full"), variant = paste("model", model))
 ) |>
-  select(variant, feature, contrast, gene, logFC, P.Value, adj.P.Val)
+  select(variant, feature, contrast, gene, logFC, se, P.Value, adj.P.Val)
+results <- select(proteins, -se)
+
+# The models that differ only in their covariates: each design's terms, columns, rank and
+# residual df, and every protein under each.
+COMPARED <- c(
+  "baseline", "no adjustment", "run depth instead of sv1", "pellet share covariate", "model B",
+  "model C"
+)
+designs <- c(
+  list(baseline = d$design), map(variants, "design"),
+  set_names(models, paste("model", names(models)))
+)[COMPARED]
+design_summary <- imap(designs, \(x, name) {
+  tibble(
+    variant = name, terms = paste(colnames(x), collapse = " + "), columns = ncol(x),
+    rank = qr(x)$rank, residual_df = nrow(x) - qr(x)$rank
+  )
+}) |>
+  list_rbind()
+compared <- filter(proteins, variant %in% COMPARED)
 
 # Model A's fgsea is 03_Enrichment's; B and C rerun it on their own moderated t.
 model_fgsea <- model_proteins |>
@@ -160,10 +176,7 @@ named <- baseline |>
   inner_join(results, by = c("contrast", "feature")) |>
   select(variant, contrast, feature, gene, logFC, P.Value, adj.P.Val)
 
-grDevices::cairo_pdf(
-  file.path(out$reports, "05_sensitivity.pdf"),
-  width = 7, height = 5, onefile = TRUE
-)
+open_report(out)
 par(mar = c(10, 4, 2, 1))
 barplot(t(xtabs(p_le_0.05 ~ variant + contrast, counts)),
   beside = TRUE, las = 2, legend.text = TRUE, ylab = "p <= 0.05"
@@ -173,12 +186,16 @@ invisible(dev.off())
 saveRDS(
   list(
     counts = counts, named = named, top_n = TOP_N,
-    model_fgsea = model_fgsea, set_fdr = set_fdr, set_counts = set_counts
+    model_fgsea = model_fgsea, set_fdr = set_fdr, set_counts = set_counts,
+    designs = design_summary, proteins = compared
   ),
   file.path(out$data, "sensitivity.rds")
 )
 write_workbook(
-  list(counts = select(counts, -tests), named = named, set_fdr = set_fdr, set_counts = set_counts),
+  list(
+    counts = select(counts, -tests), named = named, set_fdr = set_fdr, set_counts = set_counts,
+    designs = design_summary, proteins = compared
+  ),
   c(
     str_glue(
       "Per variant and contrast, of the {nrow(baseline_y)} full-proteome proteins: proteins at ",
@@ -187,7 +204,9 @@ write_workbook(
     ),
     "Every protein at FDR <= 0.10 in the baseline: log2 FC, p and FDR under each variant.",
     "Every set 03_Enrichment shows: fgsea FDR under models A, B and C.",
-    "Per model, contrast and universe: sets at FDR <= 0.05."
+    "Per model, contrast and universe: sets at FDR <= 0.05.",
+    "Each model that changes the covariates: its terms, columns, rank and residual df.",
+    "Every full-proteome protein under each of those models: log2 FC, standard error, p and FDR."
   ),
   out$workbook
 )

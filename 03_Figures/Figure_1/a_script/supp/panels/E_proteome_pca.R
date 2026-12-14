@@ -59,8 +59,7 @@ pca_panel <- function(scores, variance, title, subtitle, permanova, arrows) {
     theme_figure()
 }
 
-inputs <- c(pca = output_path("02_Statistics", "04_PCA", "pca.rds"))
-pca <- readRDS(inputs[["pca"]])
+pca <- readRDS(output_path("02_Statistics", "04_PCA", "pca.rds"))
 MITO_LABEL <- "MitoCarta share\n(envfit)"
 proteins <- format(pca$proteins, big.mark = ",")
 

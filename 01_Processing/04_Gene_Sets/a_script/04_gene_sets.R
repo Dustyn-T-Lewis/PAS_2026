@@ -18,13 +18,8 @@ COMPOSITION_SETS <- c(
 )
 # Set names in MSigDB style: upper case, runs of other characters as one underscore.
 set_id <- \(x) str_to_upper(str_replace_all(x, "[^A-Za-z0-9]+", "_"))
-inputs <- c(
-  mitocarta = input_path("references", "mouse_mitocarta_3.0.xls"),
-  corum = input_path("references", "corum_5.3.txt"),
-  proteins = output_path("01_Processing", "02_Quantification", "proteins.rds")
-)
 
-quant <- readRDS(inputs[["proteins"]])
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 proteins <- quant$proteins
 gene <- first_symbol(proteins$genes$Genes)
 detected_in <- map(quant$universes, \(keep) setdiff(unique(gene[keep]), c("", NA)))
@@ -38,7 +33,7 @@ kegg <- msigdbr::msigdbr(
 ) |>
   distinct(gs_name, gene_symbol)
 kegg <- split(kegg$gene_symbol, kegg$gs_name)
-mitocarta <- readxl::read_excel(inputs[["mitocarta"]], sheet = 4)
+mitocarta <- readxl::read_excel(input_path("references", "mouse_mitocarta_3.0.xls"), sheet = 4)
 mito <- list(MitoCarta = set_names(
   str_split(mitocarta$Genes, ",\\s*"),
   paste0("MITOCARTA_", set_id(mitocarta$MitoPathway))
@@ -91,7 +86,7 @@ BABELGENE_SPECIES <- c(
   Rat = "Rattus norvegicus", Bovine = "Bos taurus", Dog = "Canis lupus familiaris",
   Pig = "Sus scrofa"
 )
-corum <- readr::read_tsv(inputs[["corum"]], show_col_types = FALSE) |>
+corum <- readr::read_tsv(input_path("references", "corum_5.3.txt"), show_col_types = FALSE) |>
   transmute(complex_id, complex_name, organism, gene = str_split(subunits_gene_name, ";")) |>
   unnest(gene) |>
   filter(!is.na(gene), gene != "")
@@ -129,7 +124,8 @@ complexes <- list(CORUM = set_names(complex_members$members, complex_members$set
 
 # STRING v12 network among the detected proteins (mouse, score >= 400), clustered by walktrap;
 # clusters of at least five proteins. map() and get_clusters() read the copies in
-# 00_Setup/Input/references/string_v12, but STRINGdb$new() contacts string-db.org every time it is built.
+# 00_Setup/Input/references/string_v12, but STRINGdb$new() contacts string-db.org each time it is
+# built.
 stringdb <- STRINGdb::STRINGdb$new(
   version = "12.0", species = 10090, score_threshold = 400, network_type = "full",
   input_directory = input_path("references", "string_v12")

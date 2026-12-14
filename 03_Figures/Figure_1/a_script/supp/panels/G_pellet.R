@@ -2,11 +2,8 @@
 # each scaled across the 20 mice for colour, with the three shares of signal printed in their cells.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(
-  composition = output_path("02_Statistics", "02_Composition", "composition.rds"),
-  design = output_path("01_Processing", "03_Design", "design.rds")
-)
-comp <- readRDS(inputs[["composition"]])
+design <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+comp <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))
 SHARES <- c("mito_share", "contractile_share", "hb")
 MEASURES <- c(
   str_remove(comp$measures, " \\(% of signal\\)") |> set_names(names(comp$measures)),
@@ -15,7 +12,7 @@ MEASURES <- c(
 WIDTH_MM <- 135
 
 mice <- comp$pellet |>
-  left_join(select(readRDS(inputs[["design"]])$surrogate, sample_id, sv1), by = "sample_id") |>
+  left_join(select(design$surrogate, sample_id, sv1), by = "sample_id") |>
   arrange(factor(group, FIGURE_GROUPS), sample_id)
 z <- t(scale(as.matrix(mice[names(MEASURES)])))
 sizes <- count(comp$members, measure)
@@ -40,10 +37,7 @@ heatmap <- ComplexHeatmap::Heatmap(z,
   row_gap = unit(1.2, "mm"), row_names_gp = le_gp("dense"), row_names_side = "left",
   column_labels = str_sub(mice$sample_id, -1), column_names_gp = le_gp("dense"),
   column_names_rot = 0, column_names_centered = TRUE,
-  top_annotation = ComplexHeatmap::HeatmapAnnotation(
-    group = mice$group, col = list(group = GROUP_COLOURS), show_legend = FALSE,
-    show_annotation_name = FALSE, simple_anno_size = unit(1.6, "mm")
-  ),
+  top_annotation = group_bar(mice$group, 1.6),
   rect_gp = grid::gpar(col = "white", lwd = 0.3 * .pt),
   cell_fun = \(j, i, x, y, width, height, fill) {
     if (names(MEASURES)[i] %in% SHARES) {

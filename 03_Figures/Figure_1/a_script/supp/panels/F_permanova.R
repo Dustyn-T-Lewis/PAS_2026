@@ -2,8 +2,7 @@
 # on the same unadjusted distances (04_PCA: adonis2, Euclidean, sequential terms), with its p.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-inputs <- c(pca = output_path("02_Statistics", "04_PCA", "pca.rds"))
-pca <- readRDS(inputs[["pca"]])
+pca <- readRDS(output_path("02_Statistics", "04_PCA", "pca.rds"))
 STATES <- c(design = "Design terms only", sv1 = "sv1 fitted first")
 TERMS <- c(
   sv1 = "sv1", sex = "Sex", treatment = "Treatment",

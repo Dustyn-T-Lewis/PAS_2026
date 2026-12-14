@@ -4,37 +4,13 @@
 # contrast that chose them. Every row is drawn in all three contrasts: fill NES, area FDR, ringed
 # at FDR <= 0.05 and boxed in the contrast that chose it. Bars under the grid count each
 # contrast's distinct significant sets by direction and database. The sheet also carries each
-# row's mouse-level singscore p and its fibre r, which Supplementary Figure 1N draws.
+# row's mouse-level singscore p and its fibre r, which Supplementary Figure 1P draws.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-inputs <- c(enrichment = output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-enr <- readRDS(inputs[["enrichment"]])
+enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 
-rows <- contrast_rows(enr)
-drawn <- contrast_trait_grid(
-  enr, rows, "Pathways Shifted by PAS",
+pathway_panel(
+  enr, contrast_rows(enr), "Pathways Shifted by PAS",
   "5 up, 5 down per contrast<br>box: the contrast that chose the row",
-  blocks = "Contrast"
-)
-counts <- column_counts(enr)
-
-list(
-  plot = list(
-    grid = drawn$grid + theme_key() + theme(
-      axis.text.x = element_blank(), plot.margin = margin(1.5, 0, 0, 1.5)
-    ),
-    bars = column_count_bars(counts, drawn$columns)
-  ),
-  data = list(
-    rows = transmute(rows,
-      block = as.character(block), set = term, collection, label, chosen_in = contrast,
-      universe, NES, fdr = padj, score_p, fibre_r, fibre_p = p_fibre
-    ),
-    cells = transmute(drawn$cells,
-      block = as.character(block), set = term, collection, universe, contrast, NES, fdr, shown,
-      selected = paste(term, column) %in% paste(rows$term, rows$key)
-    ),
-    counts = semi_join(counts, drawn$columns, by = c(column = "key"))
-  ),
-  rows = nrow(rows)
+  blocks = "Contrast", chosen = c(chosen_in = "contrast")
 )

@@ -18,7 +18,7 @@ Figure_n/
 
 | Folder | Main figure | Supplementary figure | Table |
 |---|---|---|---|
-| [`Figure_1`](Figure_1/README.md) | Pathways PAS shifts (A) and pathways that track the traits (B) | 1 (10 pages): data quality, what drives the proteome, protein-level results, sensitivity, named hypotheses, and every leading-edge protein of the panel A pathways in every mouse | 1 |
+| [`Figure_1`](Figure_1/README.md) | Pathways PAS shifts (A) and pathways that track the traits (B) | 1 (11 pages): data quality, what drives the proteome, protein-level results, sensitivity, what adjusting for covariates does, named hypotheses, and every leading-edge protein of the panel A pathways in every mouse | 1 |
 | [`Figure_2`](Figure_2/README.md) | Protein complexes in each sex and for treatment × sex (A) and the female and male networks (B, C) | 2 (1 page): every protein of each complex | 2 |
 
 A panel script reads saved step outputs, draws one panel and returns `list(plot, data)`, some also a number its legend needs; it saves nothing. `data` is the table the panel draws, or a named list of tables; a panel whose numbers are already in another sheet returns none. A composite runs its panels with `run_panels()`, letters them with `letter_titles()`, lays them out and saves with `save_figure()`. A main figure's composite then runs its supplement's composite (`run_supplement()`) and writes the table from all their panels with `write_figure_table()`. Where a figure lives follows from its name (`figure_paths()`): `Supplementary_Figure_n` is under `Figure_n/…/supp/`. Code more than one figure uses is in `00_Setup/Shared_functions/figures.R` and `tables.R`.
