@@ -1,4 +1,4 @@
-# Supplementary Figure 1H: every full-proteome protein in each comparison contrast, log2 FC against
+# S1 Figure H: every full-proteome protein in each comparison contrast, log2 FC against
 # -log10 p (01_Fit), proteins at p <= 0.05 in light up or down tones and at FDR <= 0.05 in full
 # tones and named. Each strip gives the counts at p <= 0.05 by direction, the count at FDR <= 0.05
 # and the share of unchanged proteins (pi0, limma propTrueNull). Every protein is in Supplementary

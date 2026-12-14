@@ -1,4 +1,4 @@
-# Supplementary Figure 1K: how many proteins each sensitivity variant and model finds per
+# S1 Figure K: how many proteins each sensitivity variant and model finds per
 # contrast, against the baseline (05_Sensitivity). Each cell holds the count, shaded by its log2
 # ratio to the baseline's (one added to both): teal where the variant finds more, brown where it
 # finds fewer.

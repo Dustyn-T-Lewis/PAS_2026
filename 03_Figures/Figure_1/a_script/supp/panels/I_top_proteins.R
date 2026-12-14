@@ -1,4 +1,4 @@
-# Supplementary Figure 1I: the proteins each comparison contrast ranks highest by Π (p raised to
+# S1 Figure I: the proteins each comparison contrast ranks highest by Π (p raised to
 # the absolute log2 FC, Π <= 0.05), up to ten a contrast, each listed once, drawn in all three
 # contrasts (01_Fit, full proteome). Fill: log2 FC; area: -log10 p; ring: FDR <= 0.05; box: the
 # contrast that chose the row. The label gives the mice detected in vehicle and PAS of five; a

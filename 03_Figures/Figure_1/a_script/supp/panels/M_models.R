@@ -1,4 +1,4 @@
-# Supplementary Figure 1M: the covariates of each model of the protein fit (05_Sensitivity), one
+# S1 Figure M: the covariates of each model of the protein fit (05_Sensitivity), one
 # column per model, each term a box; grey lines join a term kept from one model to the next, red
 # lines join sv1 and run depth where one replaces the other (r across the 20 mice, 03_Design).
 # Column heads give the design's columns, rank and residual df. The summary sheet gives each

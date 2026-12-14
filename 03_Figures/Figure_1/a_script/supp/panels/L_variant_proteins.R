@@ -1,4 +1,4 @@
-# Supplementary Figure 1L: every protein at FDR <= 0.10 in the baseline, its FDR under each variant
+# S1 Figure L: every protein at FDR <= 0.10 in the baseline, its FDR under each variant
 # (05_Sensitivity). Tile colour bins the FDR; the text is the log2 FC, so a sign change would show.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 

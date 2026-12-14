@@ -1,4 +1,4 @@
-# Supplementary Figure 1C: the label-blind normalisation benchmark from 02_Quantification.
+# S1 Figure C: the label-blind normalisation benchmark from 02_Quantification.
 # Within-group spread (NormalyzerDE's PCV, PMAD, PEV; lower is tighter) per method and universe;
 # only methods that keep limpa's standard errors were eligible, and the chosen one is filled.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))

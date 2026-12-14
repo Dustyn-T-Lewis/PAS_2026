@@ -1,7 +1,7 @@
 # Figure 2, protein complexes and networks: the complexes PAS shifts, in each sex and for the
 # treatment-by-sex interaction (A), and the female (B) and male (C) networks of physically linked
-# proteins; its legend (03_Figures/figure_legends.txt). Then Supplementary Figure 2 and
-# Supplementary Table 2 with the panels' tables and every result of 02_Statistics/06_Networks
+# proteins; its legend (03_Figures/figure_legends.txt). Then S2 Figure and
+# S2 Table with the panels' tables and every result of 02_Statistics/06_Networks
 # behind them.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 source(here::here("00_Setup", "Shared_functions", "tables.R"))

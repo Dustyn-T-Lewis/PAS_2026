@@ -1,4 +1,4 @@
-# Supplementary Figure 1E: the normalised proteome of every mouse in principal components, with
+# S1 Figure E: the normalised proteome of every mouse in principal components, with
 # the PERMANOVA for sex and treatment printed and the direction in which the pellet's MitoCarta
 # share rises (envfit), from 04_PCA. The sheet holds the mouse scores and the envfit arrow; panel
 # F's sheet holds the PERMANOVA.

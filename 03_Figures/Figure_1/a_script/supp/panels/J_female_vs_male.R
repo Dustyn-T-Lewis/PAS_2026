@@ -1,4 +1,4 @@
-# Supplementary Figure 1J: each full-proteome protein's PAS effect in females against males
+# S1 Figure J: each full-proteome protein's PAS effect in females against males
 # (01_Fit), coloured by the sex in which Π <= 0.05, with Pearson and Spearman correlations over all
 # proteins; proteins at Π <= 0.05 in both sexes are named, their labels kept off every point. The
 # sheet holds the proteins at Π <= 0.05 in either sex.

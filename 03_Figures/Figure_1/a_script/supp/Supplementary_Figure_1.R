@@ -1,10 +1,10 @@
-# Supplementary Figure 1, supporting Figure 1, on A4 pages that each carry their part of the
+# S1 Figure, supporting Figure 1, on A4 pages that each carry their part of the
 # legend (03_Figures/supplementary_legends.txt): data quality (A to D), what drives the proteome
 # (E to G), protein-level results (H to J), the protein calls under each processing variant and
 # model (K, L), the models that change the covariates and their fold changes (M, N), the pathway
 # calls under each model (O, P), the compartments and hypotheses named in advance (Q, R), and the
 # leading-edge proteins of the Figure 1A pathways in every mouse (S, a page per block).
-# Figure_1.R runs this script and puts the panels' tables in Supplementary Table 1.
+# Figure_1.R runs this script and puts the panels' tables in S1 Table.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 panels <- run_panels("Supplementary_Figure_1")

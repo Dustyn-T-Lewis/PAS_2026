@@ -1,7 +1,7 @@
 # Figure 1, the pathways PAS shifts (A) and the pathways that track each trait (B): two dot grids
 # with their row names on the left, count bars under each on one scale, and the keys stacked in
 # the space left of the bars, under the names; its legend (03_Figures/figure_legends.txt). Then
-# Supplementary Figure 1, and Supplementary Table 1 with the panels' tables and the full
+# S1 Figure, and S1 Table with the panels' tables and the full
 # results behind them: every protein in the three comparison contrasts, every contrast fgsea,
 # every trait fgsea and the protein-trait associations at FDR <= FDR_LOOSE.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))

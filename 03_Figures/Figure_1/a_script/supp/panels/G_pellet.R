@@ -1,4 +1,4 @@
-# Supplementary Figure 1G: every pellet measure per mouse (02_Composition) and sv1 (03_Design),
+# S1 Figure G: every pellet measure per mouse (02_Composition) and sv1 (03_Design),
 # each scaled across the 20 mice for colour, with the three shares of signal printed in their cells.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 

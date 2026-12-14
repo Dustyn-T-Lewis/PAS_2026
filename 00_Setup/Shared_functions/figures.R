@@ -424,10 +424,13 @@ run_supplement <- function(name) {
 # 04_Exploratory/exploratory_legends.txt. A number that follows the data is written {name} and
 # filled from values; one with no value stops the build. A paper figure's filled legend also
 # replaces its paragraph in the Manuscript/ copy of its legends file.
+display_name <- \(name) {
+  str_replace_all(str_replace(name, "^Supplementary_(Figure|Table)_(\\d+)$", "S\\2_\\1"), "_", " ")
+}
 figure_legend <- function(name, values = list()) {
   at <- figure_paths(name)
   paragraphs_of <- \(file) str_split_1(paste(readLines(file), collapse = "\n"), "\n\n+")
-  is_this <- \(p) str_starts(p, fixed(paste0(str_replace_all(name, "_", " "), ".")))
+  is_this <- \(p) str_starts(p, fixed(paste0(display_name(name), ".")))
   template <- paragraphs_of(at$legends)
   legend <- str_squish(template[is_this(template)])
   stopifnot("no legend for this figure in its legends file" = length(legend) == 1)
@@ -459,7 +462,7 @@ page_legends <- function(name, at, values = list(), part = seq_len(length(at) + 
   page <- seq_along(part)
   if_else(
     page == 1, pieces[1],
-    sprintf("**%s, page %d.** %s", str_replace_all(name, "_", " "), page, pieces[part])
+    sprintf("**%s, page %d.** %s", display_name(name), page, pieces[part])
   )
 }
 PAGE_MM <- c(width = 210, height = 297, margin = 16, column = 178)
