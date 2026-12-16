@@ -12,8 +12,7 @@ SEED <- 20260910
 ALPHA <- 0.05
 # The looser FDR line the protein counts and the sensitivity check also report.
 FDR_LOOSE <- 0.10
-# DIA-NN precursor and library q-value cutoff, applied in 01_Filtering and again when
-# 02_Composition reads the report for haemoglobin.
+# DIA-NN precursor and library q-value cutoff (01_Filtering; quoted in S1 Figure's legend).
 Q_CUTOFF <- 0.01
 # The three questions: PAS against vehicle in females, in males, and the difference between them.
 COMPARISON_CONTRASTS <- c(

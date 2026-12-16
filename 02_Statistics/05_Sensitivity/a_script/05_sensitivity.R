@@ -37,12 +37,10 @@ group_cols <- setdiff(colnames(d$design), "sv1")
 
 ys <- map(set_names(names(quant$universes)), \(u) protein_elist(quant, u))
 baseline_y <- ys$full
-full_method <- filter(quant$normalization, universe == "full", chosen)$method
 
 requantify <- function(slope) {
   q <- dpcquant_cached(filtered$y, slope, out$data)[rownames(baseline_y), ]
   q$genes <- baseline_y$genes
-  q$E <- normalize(q$E, full_method)
   q
 }
 

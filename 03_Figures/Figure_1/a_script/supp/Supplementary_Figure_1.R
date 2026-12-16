@@ -12,13 +12,10 @@ heatmap <- panels$S_leading_edge
 p <- letter_titles(map(discard_at(panels, "S_leading_edge"), "plot"))
 pca <- readRDS(output_path("02_Statistics", "04_PCA", "pca.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 
 bottom_keys <- theme(legend.position = "bottom")
-# D is 20 points, so it takes the narrower column and C the wider.
-quality <- (p$A_filtering | p$B_run_depth) /
-  (p$C_normalisation + p$D_mito_share + plot_layout(widths = c(1.6, 1))) & bottom_keys
+quality <- (p$A_filtering | p$B_run_depth) / p$D_mito_share & bottom_keys
 drivers <- (p$E_proteome_pca | p$F_permanova) / p$G_pellet +
   plot_layout(heights = c(1, 0.75)) & bottom_keys
 # J is square and wrapped whole, so I's row alignment cannot stretch it.
@@ -37,7 +34,6 @@ hypotheses <- (p$Q_compartments / p$R_literature) +
 themed <- list(quality, drivers, proteins, variants, covariates, models, hypotheses)
 
 blocks <- 4
-pmad <- with(filter(quant$normalization, universe == "full"), set_names(pmad, method))
 legend <- page_legends(
   "Supplementary_Figure_1", sprintf("\\(%s\\)", c("E", "H", "K", "M", "O", "Q", "S")),
   part = c(seq_along(themed), rep(length(themed) + 1, blocks)),
@@ -46,7 +42,6 @@ legend <- page_legends(
     per_group = max(table(fit$targets$group)), proteins = format(pca$proteins, big.mark = ","),
     alpha = ALPHA, alpha_pct = 100 * ALPHA, fdr_loose = sprintf("%.2f", FDR_LOOSE), q = Q_CUTOFF,
     permutations = pca$permutations, min_mice = MIN_MICE_DETECTED,
-    pmad_none = sprintf("%.3f", pmad[["none"]]), pmad_median = sprintf("%.3f", pmad[["median"]]),
     sex_r2 = sprintf("%.2f", filter(pca$permanova, term == "sex")$r2),
     sv1_r2 = sprintf("%.2f", filter(pca$sv1_permanova, term == "sv1")$r2),
     sv1_sex_r2 = sprintf("%.2f", filter(pca$sv1_permanova, term == "sex")$r2),

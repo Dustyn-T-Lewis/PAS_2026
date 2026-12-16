@@ -1,15 +1,13 @@
-# Precursors to a quantified, MitoCarta-annotated protein matrix, normalised once for the full
-# proteome and once for the mitochondrial universe by the method a replicate-spread benchmark
-# picks. The README gives the reasons. The dpcQuant fit is cached in c_data/ (dpcquant_cached()).
+# Precursors to a quantified, MitoCarta-annotated protein matrix. limpa's workflow normalises
+# nothing beyond DIA-NN's Precursor.Normalised, so the full proteome is used as quantified; the
+# MitoCarta universe is median-centred on its own proteins, so its results do not depend on how
+# much non-mitochondrial protein each pellet carried. The README gives the reasons. The dpcQuant
+# fit is cached in c_data/ (dpcquant_cached()).
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)
 
 DPC_SLOPE <- 0.7
-# Candidate normalisations and whether each keeps dpcQuant's standard errors valid. An additive
-# shift per mouse does; quantile and cyclic loess reshape each mouse's values, so the standard
-# errors dpcDE weights by no longer match them. Fixed before the benchmark first ran.
-NORMALIZATIONS <- c(none = TRUE, median = TRUE, quantile = FALSE, cyclicloess = FALSE)
 
 out <- stage_paths("01_Processing", "02_Quantification")
 y <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$y
@@ -44,87 +42,36 @@ proteins$genes$is_mito <- map_lgl(group_symbols, \(g) any(g %in% mitocarta$symbo
   map_lgl(group_accessions, \(a) any(a %in% mitocarta$accession))
 
 pct_mito <- 100 * colSums(2^proteins$E[proteins$genes$is_mito, ]) / colSums(2^proteins$E)
-mito_share <- tibble(
-  sample_id = colnames(proteins), treatment = proteins$targets$treatment,
-  sex = proteins$targets$sex, group = proteins$targets$group, pct_mito_signal = pct_mito
-)
-boxplot(pct_mito_signal ~ group,
-  data = mito_share, outline = FALSE, ylab = "% signal from MitoCarta proteins"
-)
-stripchart(pct_mito_signal ~ group, data = mito_share, vertical = TRUE, add = TRUE, pch = 16)
-
-mito_share_tests <- tibble(
-  factor = c("treatment", "sex"),
-  p_value = c(
-    t.test(pct_mito_signal ~ treatment, mito_share)$p.value,
-    t.test(pct_mito_signal ~ sex, mito_share)$p.value
-  )
-)
-
-# Replicate spread within each of the four groups, as NormalyzerDE scores normalisations
-# (Willforss et al. 2019): PMAD, the mean within-group median absolute deviation; PEV, the pooled
-# within-group variance; PCV, the mean within-group CV on the linear scale. No contrast is used.
-replicate_spread <- function(E, group) {
-  by_group <- map(split(seq_len(ncol(E)), group), \(j) E[, j, drop = FALSE])
-  pooled_var <- reduce(map(by_group, \(m) (ncol(m) - 1) * apply(m, 1, var)), `+`) /
-    (ncol(E) - length(by_group))
-  tibble(
-    pmad = mean(map_dbl(by_group, \(m) mean(apply(m, 1, mad)))),
-    pev = mean(pooled_var),
-    pcv = mean(map_dbl(by_group, \(m) mean(apply(2^m, 1, \(v) sd(v) / mean(v)))))
-  )
-}
-
-# Each universe is normalised on its own proteins, so the mitochondrial results do not depend on
-# how much non-mitochondrial protein each pellet carried. The eligible method with the lowest PMAD
-# is used in each universe, the first listed on a tie.
-universes <- list(full = rep(TRUE, nrow(proteins)), mito = proteins$genes$is_mito)
-candidates <- expand_grid(universe = names(universes), method = names(NORMALIZATIONS)) |>
-  mutate(
-    E = map2(universe, method, \(u, m) normalize(proteins$E[universes[[u]], ], m)),
-    eligible = NORMALIZATIONS[method],
-    spread = map(E, replicate_spread, group = proteins$targets$group)
-  ) |>
-  unnest(spread) |>
-  mutate(chosen = eligible & method == method[eligible][which.min(pmad[eligible])], .by = universe)
-normalization <- select(candidates, -E)
-normalised <- with(filter(candidates, chosen), set_names(E, universe))[names(universes)]
-
+mito_sex_p <- t.test(pct_mito ~ proteins$targets$sex)$p.value
 group <- factor(proteins$targets$group, FIGURE_GROUPS)
-limma::plotDensities(proteins$E,
-  group = group, col = GROUP_COLOURS[levels(group)], main = "before normalisation"
-)
-limma::plotDensities(normalised$full,
-  group = group, col = GROUP_COLOURS[levels(group)], main = "full proteome, as used"
-)
-barplot(xtabs(pmad ~ universe + method, normalization),
-  beside = TRUE, legend.text = TRUE, ylab = "PMAD (mean within-group MAD)"
-)
+boxplot(pct_mito ~ group, outline = FALSE, ylab = "% signal from MitoCarta proteins")
+stripchart(pct_mito ~ group, vertical = TRUE, add = TRUE, pch = 16)
+
+universes <- list(full = rep(TRUE, nrow(proteins)), mito = proteins$genes$is_mito)
+E_norm <- list(full = proteins$E, mito = normalize(proteins$E[universes$mito, ], "median"))
+
+limma::plotDensities(E_norm$full, group = group, col = GROUP_COLOURS[levels(group)])
 plotMDSUsingSEs(proteins, pch = 16, col = GROUP_COLOURS[as.character(group)])
 legend("bottomleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
 invisible(dev.off())
 
 saveRDS(
   list(
-    proteins = proteins, E_norm = normalised, universes = universes, pct_mito = pct_mito,
-    mito_share = mito_share, mito_share_tests = mito_share_tests, normalization = normalization
+    proteins = proteins, E_norm = E_norm, universes = universes, pct_mito = pct_mito,
+    mito_sex_p = mito_sex_p
   ),
   file.path(out$data, "proteins.rds")
 )
 write_workbook(
   list(
-    dpc_parameters = dpc_parameters, mito_share = mutate(mito_share, sex = SEX_NAMES[sex]),
-    mito_share_tests = rename(mito_share_tests, p = p_value),
-    normalization = normalization
+    dpc_parameters = dpc_parameters,
+    mito_share = tibble(
+      sample_id = colnames(proteins), group = proteins$targets$group, pct_mito_signal = pct_mito
+    )
   ),
   c(
     "Detection-probability curve intercept and slope, by estimator.",
-    "MitoCarta share of signal per mouse.",
-    "Welch t-tests of the MitoCarta share against sex and against treatment.",
-    paste(
-      "Normalisation benchmark per universe: PMAD, PEV, PCV within groups; eligible = keeps",
-      "limpa's standard errors valid; chosen = lowest PMAD among eligible."
-    )
+    "Per mouse: MitoCarta share of signal."
   ),
   out$workbook
 )

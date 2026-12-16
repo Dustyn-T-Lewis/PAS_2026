@@ -1,24 +1,24 @@
 # What went into each pellet. A mitochondria-enriched pellet also carries contractile,
 # sarcoplasmic reticulum, blood, basement membrane and nerve material in varying amounts, and a
 # PAS effect on any of those could pass for a change in the tissue. Each mouse gets a score per
-# GO:CC set (composition_score()). Three shares of signal sit beside them: MitoCarta (from
-# 02_Quantification), contractile (the GO:CC contractile set, computed the same way) and
-# haemoglobin, which is filtered out of the proteome as a contaminant and so read from DIA-NN's
-# normalised precursor signal with the q-value filters 01_Filtering applies. Each measure is tested
-# for PAS within each sex (Welch t), with the difference and its 95% CI.
+# GO:CC set (composition_score()). Beside them sit the MitoCarta share of signal (from
+# 02_Quantification), the contractile share (the GO:CC contractile set, computed the same way) and
+# the haemoglobin index (01_Filtering). Each measure is tested for PAS within each sex (Welch t),
+# with the difference and its 95% CI.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 MEASURES <- c(
   mito_share = "MitoCarta share (% of signal)",
   contractile_share = "Contractile share (% of signal)",
-  hb = "Haemoglobin share (% of signal)",
+  hb = "Haemoglobin index (log2 share, centred)",
   go_muscle_fiber = "Contractile muscle fibre", go_sr_membrane = "SR membrane",
   go_blood = "Blood microparticle", go_basement = "Basement membrane", go_myelin = "Myelin sheath"
 )
 
 out <- stage_paths("02_Statistics", "02_Composition")
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+filtered <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))
 gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- as_tibble(quant$proteins$targets)
 
@@ -36,29 +36,14 @@ contractile <- map_lgl(
   str_split(quant$proteins$genes$Genes, ";"), \(g) any(g %in% gs$composition$go_muscle_fiber)
 )
 
-report <- nanoparquet::read_parquet(input_path("report.parquet"),
-  col_select = c("Run", "Genes", "Precursor.Normalised", "Q.Value", "Lib.Q.Value", "Lib.PG.Q.Value")
-) |>
-  filter(
-    Q.Value <= Q_CUTOFF, Lib.Q.Value <= Q_CUTOFF, Lib.PG.Q.Value <= Q_CUTOFF, Run %in% targets$run
-  )
-haemoglobin <- report |>
-  summarise(
-    hb = 100 * sum(Precursor.Normalised[str_detect(Genes, "^Hb[ab]")]) /
-      sum(Precursor.Normalised),
-    .by = Run
-  )
-
 pellet <- targets |>
-  select(sample_id, run, sex, treatment, group) |>
+  select(sample_id, sex, treatment, group) |>
   mutate(
     mito_share = unname(quant$pct_mito[sample_id]),
     contractile_share = unname(signal_share(contractile, quant$proteins$E)[sample_id]),
-    hb = haemoglobin$hb[match(run, haemoglobin$Run)],
+    hb = unname(filtered$hb_index[sample_id]),
     !!!map(scored, \(s) unname(s$score[targets$sample_id]))
-  ) |>
-  select(-run)
-stopifnot(!anyNA(pellet))
+  )
 
 tests <- pellet |>
   pivot_longer(all_of(names(MEASURES)), names_to = "measure", values_to = "score") |>
@@ -90,8 +75,8 @@ write_workbook(
   c(
     "Per measure and sex: PAS and vehicle means, difference with 95% CI, Welch p.",
     paste(
-      "Per mouse: MitoCarta, contractile and haemoglobin share of signal (%), and each GO:CC",
-      "score (mean scaled log2 abundance)."
+      "Per mouse: MitoCarta and contractile share of signal (%), haemoglobin index, and each",
+      "GO:CC score (mean scaled log2 abundance)."
     ),
     str_glue("Proteins scored per GO:CC set (detected in at least {MIN_MICE_DETECTED} mice).")
   ),
