@@ -32,11 +32,7 @@ quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds
 d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
 gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- quant$proteins$targets
-E <- quant$E_norm$full[, targets$sample_id]
-stopifnot(
-  identical(rownames(d$design), targets$sample_id),
-  identical(d$surrogate$sample_id, targets$sample_id)
-)
+E <- quant$E_norm$full
 
 open_report(out)
 

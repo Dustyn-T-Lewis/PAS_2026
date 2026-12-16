@@ -20,36 +20,28 @@ by_gene <- function(E) {
   rownames(m) <- symbol[rownames(m)]
   m
 }
-score <- function(E, collections) {
-  sets <- unlist(unname(collections), recursive = FALSE)
-  multiScore(rankGenes(by_gene(E)), upSetColc = sets)$Scores
-}
-scores <- list(
-  full = score(quant$E_norm$full, c(gs$tested$full, gs$complexes, gs$clusters)),
-  mito = score(quant$E_norm$mito, gs$tested$mito)
+collections <- list(
+  full = c(gs$tested$full, gs$complexes, gs$clusters), mito = gs$tested$mito
 )
+genes <- map(quant$E_norm, by_gene)
+sets <- map(collections, \(c) unlist(unname(c), recursive = FALSE))
+scores <- map2(genes, sets, \(m, s) multiScore(rankGenes(m), upSetColc = s)$Scores)
+# Each set's measured members: its genes among the ones ranked.
+members <- map2(genes, sets, \(m, s) map_int(s, \(g) sum(g %in% rownames(m))))
+set_collection <- collection_of(c(collections$full, collections$mito))
 
-set_collection <- collection_of(c(gs$tested$full, gs$tested$mito, gs$complexes, gs$clusters))
-catalog <- imap(scores, \(s, universe) {
-  tibble(
-    universe = universe, set = rownames(s), collection = set_collection[rownames(s)],
-    mean_score = rowMeans(s)
-  )
-}) |>
-  list_rbind()
-
-pwalk(distinct(catalog, universe, collection), \(universe, collection) {
-  rows <- catalog$set[catalog$universe == universe & catalog$collection == collection]
-  heatmap(scores[[universe]][rows, , drop = FALSE],
-    scale = "row", labRow = NA, cexCol = 0.6, main = collection,
-    col = hcl.colors(50, "Blue-Red 3"), ColSideColors = unname(GROUP_COLOURS[targets$group])
-  )
+iwalk(scores, \(s, universe) {
+  walk(unique(set_collection[rownames(s)]), \(collection) {
+    rows <- rownames(s)[set_collection[rownames(s)] == collection]
+    heatmap(s[rows, , drop = FALSE],
+      scale = "row", labRow = NA, cexCol = 0.6, main = collection,
+      col = hcl.colors(50, "Blue-Red 3"), ColSideColors = unname(GROUP_COLOURS[targets$group])
+    )
+  })
 })
 invisible(dev.off())
 
-saveRDS(list(scores = scores, collection = set_collection), file.path(out$data, "scores.rds"))
-write_workbook(
-  list(catalog = catalog),
-  "Every scored set, complex and cluster: universe, collection, mean score.",
-  out$workbook
+saveRDS(
+  list(scores = scores, collection = set_collection, members = members),
+  file.path(out$data, "scores.rds")
 )

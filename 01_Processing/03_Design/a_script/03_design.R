@@ -20,7 +20,7 @@ rownames(groups) <- proteins$targets$sample_id
 # df. The 05_Sensitivity rows "run depth instead of sv1" and "no adjustment" check that choice.
 # Its sign is set so it rises with run depth.
 sv1 <- sva::sva(quant$E_norm$full,
-  mod = groups, mod0 = matrix(1, ncol(proteins), 1), n.sv = 1
+  mod = groups, mod0 = model.matrix(~1, proteins$targets), n.sv = 1
 )$sv[, 1]
 run_depth <- log2(run_qc$precursors[match(colnames(proteins), run_qc$sample_id)])
 sv1 <- sv1 * sign(cor(sv1, run_depth))
