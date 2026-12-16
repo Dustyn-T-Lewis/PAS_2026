@@ -53,7 +53,7 @@ plot <- ggplot(filter(proteins, seen), aes(column, logFC, fill = sex)) +
   theme(
     panel.grid.major.x = element_blank(), legend.position = "top",
     axis.text.x = element_text(angle = 90, hjust = 1, vjust = 0.5, face = "italic"),
-    strip.text = element_text(face = "bold", size = pt("dense"))
+    strip.text = element_text(face = "bold", size = type_pt("dense"))
   )
 
 list(
