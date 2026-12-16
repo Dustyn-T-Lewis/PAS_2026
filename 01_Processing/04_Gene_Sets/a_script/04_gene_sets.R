@@ -65,12 +65,13 @@ slim <- GSEABase::ids(GSEABase::getOBOCollection(
 ))
 
 # Each compartment holds the genes annotated to it or any descendant.
+cc_slim <- slim[AnnotationDbi::Ontology(GO.db::GOTERM[slim]) %in% "CC"]
 cc <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
-  keys = slim[AnnotationDbi::Ontology(slim) %in% "CC"], columns = "SYMBOL", keytype = "GOALL"
+  keys = cc_slim, columns = "SYMBOL", keytype = "GOALL"
 )) |>
   distinct(go_id = GOALL, gene = SYMBOL) |>
   filter(!is.na(gene)) |>
-  mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(go_id))))
+  mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(GO.db::GOTERM[go_id]))))
 compartments <- list(Compartments = split(cc$gene, cc$set))
 
 go_cc <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:CC") |>
@@ -123,9 +124,8 @@ complex_members <- corum |>
 complexes <- list(CORUM = set_names(complex_members$members, complex_members$set))
 
 # STRING v12 network among the detected proteins (mouse, score >= 400), clustered by walktrap;
-# clusters of at least five proteins. map() and get_clusters() read the copies in
-# 00_Setup/Input/references/string_v12, but STRINGdb$new() contacts string-db.org each time it is
-# built.
+# clusters of at least five proteins. Everything is read from the copies in
+# 00_Setup/Input/references/string_v12; STRINGdb knows version 12.0, so nothing goes online.
 stringdb <- STRINGdb::STRINGdb$new(
   version = "12.0", species = 10090, score_threshold = 400, network_type = "full",
   input_directory = input_path("references", "string_v12")
