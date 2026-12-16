@@ -82,7 +82,7 @@ iwalk(protein_fits$full, \(f, cn) {
   fdr <- filter(protein_contrasts, universe == "full", contrast == cn)$adj.P.Val
   limma::volcanoplot(f,
     coef = 1, highlight = sum(fdr <= ALPHA),
-    names = first_symbol(f$genes$Genes), main = CONTRAST_LABELS[[cn]]
+    names = first_symbol(f$genes$Genes), main = CONTRAST_NAMES[[cn]]
   )
 })
 

@@ -50,7 +50,7 @@ legend <- page_legends(
     sex_r2 = sprintf("%.2f", filter(pca$permanova, term == "sex")$r2),
     sv1_r2 = sprintf("%.2f", filter(pca$sv1_permanova, term == "sv1")$r2),
     sv1_sex_r2 = sprintf("%.2f", filter(pca$sv1_permanova, term == "sex")$r2),
-    top_n = sens$top_n, compartment_min = side_list_size(0)$compartments[1],
+    top_n = sens$top_n, compartment_min = SIDE_LIST_MIN[["compartments"]],
     top_proteins = panels$I_top_proteins$rows_per_block,
     min_detected = panels$I_top_proteins$min_detected,
     pathways = heatmap$pathways, rows = heatmap$rows, clip = heatmap$clip

@@ -32,7 +32,7 @@ pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rd
 enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 targets <- as_tibble(quant$proteins$targets)
 stopifnot(identical(pellet$sample_id, targets$sample_id))
-run_depth <- run_depth_log2(filtered$run_qc, targets$sample_id)
+run_depth <- d$surrogate$run_depth_log2
 group_cols <- setdiff(colnames(d$design), "sv1")
 
 ys <- map(set_names(names(quant$universes)), \(u) protein_elist(quant, u))

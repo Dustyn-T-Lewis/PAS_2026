@@ -22,7 +22,7 @@ rownames(groups) <- proteins$targets$sample_id
 sv1 <- sva::sva(quant$E_norm$full,
   mod = groups, mod0 = matrix(1, ncol(proteins), 1), n.sv = 1
 )$sv[, 1]
-run_depth <- run_depth_log2(run_qc, colnames(proteins))
+run_depth <- log2(run_qc$precursors[match(colnames(proteins), run_qc$sample_id)])
 sv1 <- sv1 * sign(cor(sv1, run_depth))
 design <- cbind(groups, sv1 = sv1)
 

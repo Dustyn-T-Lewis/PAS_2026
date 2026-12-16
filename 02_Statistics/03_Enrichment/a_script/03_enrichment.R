@@ -59,9 +59,13 @@ walk(COMPARISON_CONTRASTS, \(cn) {
   ))
 })
 
-# The side lists run on the ranking the main tests used, with side_list_size()'s windows on the
-# full proteome's ranked genes.
-side_windows <- side_list_size(length(ranks[[1]]$full))
+# The side lists run on the ranking the main tests used. Sets above 500 stay in, but a compartment
+# holding more than half the ranked genes is skipped, since its test then mostly reads the rest of
+# the proteome.
+side_windows <- list(
+  compartments = c(SIDE_LIST_MIN[["compartments"]], length(ranks[[1]]$full) / 2),
+  literature = c(SIDE_LIST_MIN[["literature"]], Inf)
+)
 side_list <- function(collection, size) {
   map(COMPARISON_CONTRASTS, \(cn) {
     mutate(fgsea_of(ranks[[cn]]$full, collection, size, collapse = FALSE), contrast = cn)

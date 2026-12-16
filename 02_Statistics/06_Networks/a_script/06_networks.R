@@ -130,7 +130,7 @@ walk(SEX_CONTRASTS, \(cn) {
   )
   plot(graph,
     vertex.size = 6, vertex.label.cex = 0.5, vertex.label.color = "black",
-    vertex.color = "grey85", main = paste("Linked groups,", CONTRAST_LABELS[[cn]])
+    vertex.color = "grey85", main = paste("Linked groups,", CONTRAST_NAMES[[cn]])
   )
 })
 invisible(dev.off())

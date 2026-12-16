@@ -1,5 +1,5 @@
-# Co-abundance modules by WGCNA on the full proteome with sv1 removed (sv1_removed(), group means
-# kept), so run depth cannot build a module. Modules are found on that matrix centred
+# Co-abundance modules by WGCNA on the full proteome with sv1 removed (removeBatchEffect, group
+# means kept), so run depth cannot build a module. Modules are found on that matrix centred
 # within each group, so co-variation between mice of one group defines them and no group
 # difference can; eigengenes are scored on the uncentred matrix, so 02_Statistics/01_Fit can test
 # group differences on them. Signed network, bicor, minimum module size 30, merge at 0.25,
@@ -41,7 +41,9 @@ stopifnot(
 open_report(out)
 
 sv1 <- d$design[, "sv1"]
-adjusted <- sv1_removed(E, sv1, targets$group)
+adjusted <- limma::removeBatchEffect(E,
+  covariates = sv1, design = model.matrix(~ 0 + targets$group)
+)
 # WGCNA takes mice in rows.
 centred <- t(within_group(adjusted, targets$group))
 

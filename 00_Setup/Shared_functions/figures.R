@@ -13,10 +13,6 @@ TRAIT_SHORT <- c(
   conductance_sol_oct = "Sol. oct"
 )
 CONTRAST_SHORT <- c(PAS_vs_VEH_female = "F", PAS_vs_VEH_male = "M", treatment_by_sex = "T×S")
-# The same contrasts in full, where a figure has the room.
-CONTRAST_NAMES <- c(
-  PAS_vs_VEH_female = "Female", PAS_vs_VEH_male = "Male", treatment_by_sex = "Treatment × sex"
-)
 # Each contrast's colour, as the design image draws it.
 CONTRAST_COLOURS <- c(
   PAS_vs_VEH_female = "#D55E00", PAS_vs_VEH_male = "#0072B2", treatment_by_sex = "#7B3294"

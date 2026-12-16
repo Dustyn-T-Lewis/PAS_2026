@@ -31,10 +31,8 @@ SEX_NAMES <- c(F = "female", M = "male")
 FIGURE_GROUPS <- c("VEH_F", "PAS_F", "VEH_M", "PAS_M")
 GROUP_COLOURS <- c(VEH_F = "#FDB863", PAS_F = "#D55E00", VEH_M = "#92C5DE", PAS_M = "#0072B2")
 SEX_SHAPES <- c(F = 16, M = 17)
-# Long contrast names for the workbooks and the step reports.
-CONTRAST_LABELS <- c(
-  PAS_vs_VEH_female = "PAS vs VEH, female", PAS_vs_VEH_male = "PAS vs VEH, male",
-  treatment_by_sex = "Treatment × sex"
+CONTRAST_NAMES <- c(
+  PAS_vs_VEH_female = "Female", PAS_vs_VEH_male = "Male", treatment_by_sex = "Treatment × sex"
 )
 
 input_path <- \(...) here("00_Setup", "Input", ...)
@@ -50,7 +48,6 @@ stage_paths <- function(stage, step, reports = TRUE) {
     report = file.path(root, "b_reports", paste0(tolower(step), ".pdf"))
   )
 }
-# A stage's diagnostic plots go to one PDF, b_reports/<step>.pdf; close it with dev.off().
 open_report <- \(out, width = 7, height = 5) {
   grDevices::cairo_pdf(out$report, width = width, height = height, onefile = TRUE)
 }
@@ -75,15 +72,15 @@ fold_overlapping <- function(sets, shared = 0.5) {
 # the universe matched on degree: each gene is replaced by one from its own tenth of the
 # universe's link counts, so a set of well-connected proteins cannot look connected for that
 # reason alone. p is the share of draws with at least as many links. Seed before calling.
-links_among <- \(links, genes) sum(links$from %in% genes & links$to %in% genes)
 degree_matched_links <- function(genes, universe, links, draws, bins = 10) {
+  links_among <- \(genes) sum(links$from %in% genes & links$to %in% genes)
   degree <- table(factor(c(links$from, links$to), levels = universe))
   bin <- set_names(dplyr::ntile(as.numeric(degree), bins), universe)
   pools <- split(universe, bin)
   need <- table(bin[genes])
-  observed <- links_among(links, genes)
+  observed <- links_among(genes)
   null <- replicate(draws, {
-    links_among(links, unlist(imap(need, \(n, b) pools[[b]][sample.int(length(pools[[b]]), n)])))
+    links_among(unlist(imap(need, \(n, b) pools[[b]][sample.int(length(pools[[b]]), n)])))
   })
   tibble(
     proteins = length(genes), links = observed, expected = mean(null),
@@ -94,12 +91,8 @@ degree_matched_links <- function(genes, universe, links, draws, bins = 10) {
 # A set is tested when this many of its genes are detected in the universe (fgsea's minSize and
 # maxSize); 04_Gene_Sets trims the lists to it and 03_Enrichment passes it to fgsea.
 TEST_WINDOW <- list(full = c(15, 500), mito = c(10, 500))
-# Side-list windows on the same count, so sets above 500 stay in; a compartment holding more than
-# half the ranked genes is skipped, since the test then mostly reads the rest of the proteome.
-# 03_Enrichment tests with these windows and 04_Gene_Sets marks those sets tested.
-side_list_size <- function(n_ranked) {
-  list(compartments = c(15, n_ranked / 2), literature = c(5, Inf))
-}
+# The side lists' smallest set on the same count; 03_Enrichment sets the upper bounds.
+SIDE_LIST_MIN <- c(compartments = 15, literature = 5)
 
 # Jaccard index (shared / union) between every set of a and every set of b, each a list of members.
 jaccard <- function(a, b = a) {
@@ -123,30 +116,10 @@ gene_ranks <- function(x) {
   set_names(x$t[keep], x$gene[keep])
 }
 
-# At fgsea's default nPermSimple of 1000 a set with strongly one-sided gene statistics can come
-# back without a p-value and drop out of the BH correction unnoticed (fgsea issue 124); fgsea's own
-# advice is 10000. Every pathway test runs through fgsea_ranked(), seeded on every call so a
-# test's result does not depend on which others ran beside it, and stops if a set in the size
-# window comes back without a p-value. Tie warnings are muffled, as enrichVolcano muffles them.
-fgsea_ranked <- function(sets, ranks, size) {
-  set.seed(SEED)
-  res <- withCallingHandlers(
-    fgsea::fgsea(sets, ranks,
-      minSize = size[1], maxSize = size[2], nPermSimple = 10000
-    ),
-    warning = \(w) {
-      if (str_detect(conditionMessage(w), "ties in the preranked")) invokeRestart("muffleWarning")
-    }
-  )
-  in_window <- map_int(sets, \(s) sum(unique(s) %in% names(ranks)))
-  in_window <- names(sets)[in_window >= size[1] & in_window <= size[2]]
-  missing <- setdiff(in_window, res$pathway[!is.na(res$pval) & !is.na(res$NES)])
-  if (length(missing) > 0) {
-    stop("fgsea returned no p-value for ", length(missing), " set(s): ", toString(missing))
-  }
-  as_tibble(res)
-}
-# fgsea on one ranking for each collection of a named list, BH within collection. shown marks the
+# fgsea on one ranking for each collection of a named list, BH within collection. At fgsea's
+# default nPermSimple of 1000 a strongly one-sided set can come back without a p-value and drop out
+# of the BH correction unnoticed (fgsea issue 124), so it runs at fgsea's advised 10000, seeded per
+# collection, and stops on any missing p-value; tie warnings are muffled. shown marks the
 # sets the figures show: of those at FDR <= ALPHA, the ones fgsea::collapsePathways() keeps
 # (Korotkevich et al. 2021), taken in order of p. A set is dropped when a more significant set
 # explains it: it is no longer enriched (p > ALPHA) among that set's genes, or among the genes
@@ -155,7 +128,15 @@ fgsea_ranked <- function(sets, ranks, size) {
 # for lists whose shown sets nobody reads.
 fgsea_of <- function(ranks, collections, size, collapse = TRUE) {
   tests <- imap(collections, \(sets, database) {
-    mutate(fgsea_ranked(sets, ranks, size), database = database)
+    set.seed(SEED)
+    res <- withCallingHandlers(
+      fgsea::fgsea(sets, ranks, minSize = size[1], maxSize = size[2], nPermSimple = 10000),
+      warning = \(w) {
+        if (str_detect(conditionMessage(w), "ties in the preranked")) invokeRestart("muffleWarning")
+      }
+    )
+    stopifnot(!anyNA(res$pval))
+    mutate(as_tibble(res), database = database)
   }) |>
     list_rbind()
   called <- arrange(filter(tests, padj <= ALPHA), pval)
@@ -204,9 +185,9 @@ collection_of <- \(collections) {
   set_names(rep(names(collections), lengths(collections)), unlist(map(unname(collections), names)))
 }
 
-MIN_MICE_DETECTED <- 15
 # A protein counts as measured in a sex when detected in this many of its ten pellets.
 MIN_PELLETS <- 3
+MIN_MICE_DETECTED <- 15
 # A composition score per mouse: over the set's proteins detected in at least MIN_MICE_DETECTED
 # mice, the mean of each protein's log2 abundance centred and scaled across mice. Returns the
 # proteins scored and the score, in targets order.
@@ -219,20 +200,14 @@ composition_score <- function(quant, symbols) {
   list(proteins = proteins, score = colMeans(t(scale(t(E[proteins, , drop = FALSE])))))
 }
 
-# dpcQuant takes about two and a half minutes per detection slope, so each fit is kept in dir;
-# delete the file to refit.
+# dpcQuant takes about two and a half minutes per detection slope, so each fit is kept in dir,
+# named by the slope and a hash of the precursors, so changed input refits.
 dpcquant_cached <- function(y, slope, dir) {
-  file <- file.path(dir, sprintf("dpcquant_slope_%s.rds", slope))
+  file <- file.path(dir, sprintf("dpcquant_slope_%s_%s.rds", slope, rlang::hash(y)))
   if (!file.exists(file)) {
     saveRDS(limpa::dpcQuant(y, "Protein.Group", dpc.slope = slope, verbose = FALSE), file)
   }
   readRDS(file)
-}
-
-# Values with the surrogate variable removed and the group means kept, for the views that are not
-# models (06_Modules, 04_PCA).
-sv1_removed <- function(E, sv1, group) {
-  limma::removeBatchEffect(E, covariates = sv1, design = model.matrix(~ 0 + group))
 }
 
 # Median centring is written out: limma's "scale" divides by column medians, which suits unlogged
@@ -248,15 +223,8 @@ normalize <- function(E, method) {
   )
 }
 
-# Run depth, the covariate the surrogate variable tracks: log2 precursors identified in each run.
-run_depth_log2 <- function(run_qc, sample_id) {
-  log2(run_qc$precursors[match(sample_id, run_qc$sample_id)])
-}
-
-# DIA-NN lists every gene of a protein group; the first names the group.
 first_symbol <- \(genes) str_split_i(genes, ";", 1)
 
-# A list column as text, each row's members joined by ";", as every workbook writes gene lists.
 collapse_members <- \(x) map_chr(x, \(m) paste(m, collapse = ";"))
 
 # Π (Xiao et al. 2014): p raised to |log2 fold change|. A ranking that rewards large changes;

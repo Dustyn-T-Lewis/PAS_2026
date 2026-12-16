@@ -6,7 +6,7 @@
 # first sequential term on the same unadjusted distances, so the design terms are read after sv1
 # without spending a df on removing it first (limma's removeBatchEffect help: its output is "not
 # intended to be used to prepare data for linear modeling"). Each covariate's hold on the proteins
-# is read before and after removing sv1 (sv1_removed(), the four group means protected) as the
+# is read before and after removing sv1 (removeBatchEffect, group means kept) as the
 # median |Spearman rho| across proteins. Phenotypes: PCA of the six traits, scaled, with the same
 # PERMANOVA.
 
@@ -24,12 +24,11 @@ COVARIATES <- c(
 
 out <- stage_paths("02_Statistics", "04_PCA")
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-run_qc <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$run_qc
 d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
 pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
 samples <- as_tibble(fit$targets) |>
   select(sample_id, treatment, sex, group) |>
-  mutate(pct_mito = fit$pct_mito[sample_id], run_depth = run_depth_log2(run_qc, sample_id))
+  mutate(pct_mito = fit$pct_mito[sample_id], run_depth = d$surrogate$run_depth_log2)
 open_report(out)
 
 permanova_of <- function(distances, terms = "sex * treatment") {
@@ -83,7 +82,9 @@ covariates <- pellet |>
   mutate(sv1 = samples$sv1, run_depth = samples$run_depth) |>
   select(all_of(names(COVARIATES)))
 median_rho <- \(x, v) median(abs(cor(t(x), v, method = "spearman")))
-adjusted <- sv1_removed(E, samples$sv1, samples$group)
+adjusted <- limma::removeBatchEffect(E,
+  covariates = samples$sv1, design = model.matrix(~ 0 + samples$group)
+)
 covariate_rho <- map(list(before = E, after = adjusted), \(x) {
   map_dbl(covariates, \(v) median_rho(x, v))
 }) |>

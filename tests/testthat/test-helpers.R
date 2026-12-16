@@ -69,14 +69,14 @@ test_that("collection_of maps each set to its collection", {
   expect_equal(collection_of(collections), c(h1 = "Hallmark", h2 = "Hallmark", k1 = "KEGG"))
 })
 
-test_that("fgsea_ranked is seeded and stops when a set in the window has no p-value", {
+test_that("fgsea_of is seeded, keeps only sets inside the size window and stops on a missing p", {
   set.seed(1)
   ranks <- set_names(sort(rnorm(200)), paste0("g", 1:200))
-  sets <- list(low = paste0("g", 1:20), spread = paste0("g", seq(1, 200, 10)))
-  first <- fgsea_ranked(sets, ranks, c(15, 500))
-  expect_equal(first, fgsea_ranked(sets, ranks, c(15, 500)))
-  expect_lt(first$NES[first$pathway == "low"], 0)
-  expect_equal(nrow(fgsea_ranked(sets, ranks, c(25, 500))), 0)
+  collections <- list(only = list(low = paste0("g", 1:20), spread = paste0("g", seq(1, 200, 10))))
+  first <- fgsea_of(ranks, collections, c(15, 500), collapse = FALSE)
+  expect_equal(first, fgsea_of(ranks, collections, c(15, 500), collapse = FALSE))
+  expect_lt(first$NES[first$term == "low"], 0)
+  expect_equal(nrow(fgsea_of(ranks, collections, c(25, 500), collapse = FALSE)), 0)
 })
 
 test_that("fgsea_of drops a set a stronger set explains and shows an unrelated one", {
@@ -106,9 +106,6 @@ test_that("degree_matched_links counts links and compares them with matched draw
   universe <- letters[1:8]
   clique <- as_tibble(t(combn(letters[1:4], 2)), .name_repair = \(x) c("from", "to"))
   links <- bind_rows(clique, tibble(from = "e", to = "f"))
-  expect_equal(links_among(links, letters[1:4]), 6)
-  expect_equal(links_among(links, c("a", "e", "f")), 1)
-
   set.seed(1)
   whole <- degree_matched_links(universe, universe, links, draws = 20)
   expect_equal(whole$links, 7)

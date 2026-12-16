@@ -198,7 +198,7 @@ literature_sets <- all_sets[intersect(LITERATURE_SETS$set, names(all_sets))]
 collections <- c(full, list(KEGG = kegg), mito, compartments, complexes, clusters)
 # Compartments are tested as a side list in 03_Enrichment, on its window; every kept complex and
 # cluster is scored and tested in 01_Fit.
-side_window <- side_list_size(length(detected))$compartments
+side_window <- c(SIDE_LIST_MIN[["compartments"]], length(detected) / 2)
 tested_names <- c(
   unlist(map(tested, \(u) map(u, names))), names(literature_sets),
   names(in_window(compartments$Compartments, "full", side_window))
