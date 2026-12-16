@@ -69,6 +69,6 @@ plot <- ggplot(proteins, aes(logFC, -log10(P.Value))) +
     )
   ) +
   theme_figure() +
-  theme(strip.text = element_text(size = pt("dense")))
+  theme(strip.text = element_text(size = type_pt("dense")))
 
 list(plot = plot)

@@ -60,7 +60,7 @@ plot <- ggplot(cells, aes(column, module)) +
     axis.text.x = element_text(
       angle = 90, hjust = 1, vjust = 0.5, face = "bold", colour = "black"
     ),
-    strip.text = element_text(size = pt("dense")), panel.spacing = unit(1, "mm")
+    strip.text = element_text(size = type_pt("dense")), panel.spacing = unit(1, "mm")
   )
 
 list(

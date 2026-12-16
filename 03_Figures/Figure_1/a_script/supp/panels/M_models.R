@@ -63,7 +63,8 @@ plot <- ggplot() +
   theme_figure() +
   theme(
     panel.grid = element_blank(), panel.border = element_blank(), axis.ticks = element_blank(),
-    axis.text.y = element_blank(), axis.text.x.top = element_text(size = pt("dense"), face = "bold")
+    axis.text.y = element_blank(),
+    axis.text.x.top = element_text(size = type_pt("dense"), face = "bold")
   )
 
 baseline <- sens$proteins |>

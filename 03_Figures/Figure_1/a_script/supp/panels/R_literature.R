@@ -31,6 +31,7 @@ rows <- literature |>
   ) |>
   mutate(row = factor(row, rev(row)))
 
+databases <- intersect(names(DATABASE_COLOURS), rows$collection)
 grid <- contrast_grid(
   literature |>
     inner_join(select(rows, set = term, row, block, shade), by = "set") |>
@@ -38,11 +39,11 @@ grid <- contrast_grid(
   "Literature-Informed and ROS Sets",
   paste0(
     "By hypothesis; arrow: the direction it expected; ring: ", SIG_LABEL, "<br>",
-    database_key(intersect(names(DATABASE_COLOURS), rows$collection))
+    paste0(square(databases), " ", databases, collapse = "  ")
   ),
   "NES", 3, "FDR",
   # The hypotheses' names read across.
-  y_text = list(angle = 0, hjust = 0, size = pt("dense"))
+  y_text = list(angle = 0, hjust = 0, size = type_pt("dense"))
 )
 
 list(

@@ -64,7 +64,7 @@ half_of <- function(at, row_mm) {
   listed <- t(sapply(rows$member[at], \(m) numbers %in% m)) * 1
   colnames(listed) <- numbers
   split <- factor(rows$pathway[at], unique(rows$pathway[at]))
-  text_pt <- min(pt("dense"), row_mm * 2.7)
+  text_pt <- min(type_pt("dense"), row_mm * 2.7)
   Heatmap(
     values[at, ],
     col = fill, na_col = "grey86", show_heatmap_legend = FALSE,

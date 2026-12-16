@@ -1,0 +1,66 @@
+pattern,replacement
+Nonsense mediated decay( nmd)?,NMD
+^Oxidative phosphorylation$,OXPHOS
+Generation of precursor metabolites and energy,Precursor metabolites & energy
+Aerobic respiration and respiratory electron transport,Aerobic respiration & ETC
+Respiratory electron transport,Respiratory ETC
+Reactive oxygen species pathway,ROS pathway
+Mtorc1,mTORC1
+Interferon gamma,IFN-γ
+Interferon alpha,IFN-α
+Epithelial mesenchymal transition,EMT
+Unfolded protein response,UPR
+Tnfa signaling via nfkb,TNFα via NF-κB
+Myc targets,MYC targets
+E2f targets,E2F targets
+G2m checkpoint,G2M checkpoint
+Il2 stat5,IL2-STAT5
+Il6 jak stat3,IL6-JAK-STAT3
+\bnf kb\b,NF-κB
+\bDectin 1\b,Dectin-1
+\b(dna|rna|atp|nadh|tca|ppar|mapk|er|srp|nmd|mhc)\b,\U\1
+\bmrna\b,mRNA
+\btrna\b,tRNA
+\brrna\b,rRNA
+\bph\b,pH
+\bgtpase\b,GTPase
+\bclass ii\b,class II
+Complex i\b,Complex I
+Class i\b,Class I
+\bG1 s\b,G1/S
+\bG2 m\b,G2/M
+Electron transport chain oxphos system in mitochondria,ETC OXPHOS system
+Mitochondrial respiratory chain complex,Respiratory chain complex
+plasma membrane,PM
+\b(ecm|copi|copii|slc|pi3k|akt|uv|torc1|tcr)\b,\U\1
+\bgolgi\b,Golgi
+\bcoa\b,CoA
+\bnf kappab\b,NF-κB
+\bmtor\b,mTOR
+\bp53\b,p53
+\bca2\b,Ca²⁺
+Protein dna complex,Protein-DNA complex
+\bpost translational,post-translational
+Purine containing,Purine-containing
+^C(i|ii|iii|iv|v)\b,Complex \U\1
+\b(ci|cii|ciii|civ|cv)\b,\U\1
+\boxphos\b,OXPHOS
+\bros\b,ROS
+\brqc\b,(RQC)
+\b(gtse1|tp53|cdh1|cdc20|ddb2|zfand2b|ampk|gsk3b|spop|tnfr2|fceri|nmda|ostc)\b,\U\1
+\b(pa700|pa28|bbs|mitrac|cct|tcp1|sdh|dgc|cct6a|cct6b|ii|iii|iv)\b,\U\1
+\bstat\b,STAT
+\bmtrna\b,mtRNA
+\bfe s\b,Fe-S
+\bapc c\b,APC/C
+\bcoa3 hspa9 timm44 tim23\b,COA3-HSPA9-TIMM44-TIM23
+\beif2ak4 gcn2\b,EIF2AK4 (GCN2)
+\bpd l1 cd274\b,PD-L1 (CD274)
+^Valine leucine,"Valine, leucine"
+\bhuntingtons\b,Huntington's
+ (dependent|mediated|based|localized)\b,-\1
+\bhcm\b,(HCM)
+\bec (\d+) (\d+) (\d+) (\d+)\b,EC \1.\2.\3.\4
+\bg2\b,G2
+\big\b,Ig
+\bostc i\b,OSTC-I

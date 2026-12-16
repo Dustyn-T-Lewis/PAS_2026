@@ -4,6 +4,17 @@
 # figures.R, so a panel sources this file alone.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
+# Keys as one row under a figure: each key's title to its left, its items in a row.
+theme_key <- function() {
+  theme(
+    legend.position = "bottom", legend.direction = "horizontal",
+    legend.box = "horizontal", legend.title.position = "left",
+    legend.key.height = unit(2.6, "mm"), legend.key.width = unit(3.5, "mm"),
+    legend.spacing.x = unit(4, "mm"), legend.title = element_text(vjust = 1),
+    legend.key.spacing.x = unit(1.5, "mm")
+  )
+}
+
 # The columns the contrast and trait grids share, for the sets in terms: the fgsea result in each
 # contrast, then the association fgsea at each trait in females and in males, one row per cell in
 # column order. column, column_block and label are the grid's columns; fdr is BH.
@@ -206,7 +217,7 @@ column_count_bars <- function(counts, columns) {
       axis.text.x = element_text(
         face = "bold", colour = "black", angle = 90, hjust = 1, vjust = 0.5
       ),
-      axis.title.y = ggtext::element_markdown(size = pt("dense"), lineheight = 1.1),
+      axis.title.y = ggtext::element_markdown(size = type_pt("dense"), lineheight = 1.1),
       plot.margin = margin(0, 1.5, 1.5, 1.5)
     )
 }

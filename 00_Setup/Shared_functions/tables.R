@@ -13,8 +13,8 @@ COLUMN_MEANINGS <- tibble::deframe(
 )
 
 # panels: run_panels() output per figure, named by figure, main first; full: named tables with
-# holds saying what each is. A panel's several tables share its description, given in full on the
-# first sheet and by reference on the rest.
+# holds saying what each is. A panel whose data is a list of tables gives one sheet per table, each
+# with the panel's description and its own name.
 write_figure_table <- function(panels, full = list(), holds = character()) {
   sheets <- imap(panels, \(figure, name) {
     prefix <- figure_paths(name)$sheet_prefix
@@ -22,16 +22,10 @@ write_figure_table <- function(panels, full = list(), holds = character()) {
       if (is.data.frame(d)) {
         return(list(list(sheet = paste0(prefix, p), data = d, holds = figure[[p]]$holds)))
       }
-      first <- paste0(prefix, str_sub(p, 1, 1), "_", names(d)[1])
       imap(d, \(x, k) {
-        sheet <- paste0(prefix, str_sub(p, 1, 1), "_", k)
         list(
-          sheet = sheet, data = x,
-          holds = if (sheet == first) {
-            paste0(figure[[p]]$holds, " This sheet: ", k, ".")
-          } else {
-            paste0("Same panel as ", first, "; this sheet: ", k, ".")
-          }
+          sheet = paste0(prefix, str_sub(p, 1, 1), "_", k), data = x,
+          holds = paste0(figure[[p]]$holds, " This sheet: ", k, ".")
         )
       })
     })

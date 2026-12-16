@@ -27,6 +27,6 @@ plot <- ggplot(points, aes(baseline, logFC)) +
     title = "Fold Change by Model"
   ) +
   theme_figure() +
-  theme(strip.text.y = element_text(angle = 0, hjust = 0, size = pt("dense")))
+  theme(strip.text.y = element_text(angle = 0, hjust = 0, size = type_pt("dense")))
 
 list(plot = plot, data = select(rho, model, contrast, rho))
