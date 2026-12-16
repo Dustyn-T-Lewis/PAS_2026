@@ -1,0 +1,13 @@
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+.DS_Store
+*~
+*.Rproj
+Rplots.pdf
+run_all.log
+Scratch/
+Manuscript/~$*.docx
+00_Setup/Input/delivered/fractionation_schematic.pptx
