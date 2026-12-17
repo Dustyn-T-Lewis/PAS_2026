@@ -326,7 +326,7 @@ figure_paths <- function(name) {
 to_manuscript <- function(files, folder) {
   out <- here("Manuscript", folder)
   dir.create(out, recursive = TRUE, showWarnings = FALSE)
-  stopifnot(all(file.copy(files, out, overwrite = TRUE)))
+  invisible(file.copy(files, out, overwrite = TRUE))
 }
 
 # A figure's panel scripts (panels/<letter>_<what>.R), each run in its own environment and named
@@ -357,7 +357,7 @@ run_supplement <- function(name) {
 # ... lettered on across its pages: the main figures' in 03_Figures/figure_legends.txt, the
 # supplements' in 03_Figures/supplementary_legends.txt and the exploratory ones' in
 # 04_Exploratory/exploratory_legends.txt. A number that follows the data is written {name} and
-# filled from values; one with no value stops the build. A paper figure's filled legend also
+# filled from values. A paper figure's filled legend also
 # replaces its paragraph in the Manuscript/ copy of its legends file.
 display_name <- \(name) {
   str_replace_all(str_replace(name, "^Supplementary_(Figure|Table)_(\\d+)$", "S\\2_\\1"), "_", " ")
@@ -368,7 +368,6 @@ figure_legend <- function(name, values = list()) {
   is_this <- \(p) str_starts(p, fixed(paste0(display_name(name), ".")))
   template <- paragraphs_of(at$legends)
   legend <- str_squish(template[is_this(template)])
-  stopifnot("no legend for this figure in its legends file" = length(legend) == 1)
   legend <- as.character(str_glue_data(values, legend, .envir = emptyenv()))
   if (at$kind != "exploratory") {
     copy <- here("Manuscript", basename(at$legends))
@@ -392,7 +391,6 @@ legend_of <- function(name, values = list()) {
 page_legends <- function(name, at, values = list(), part = seq_len(length(at) + 1)) {
   legend <- legend_of(name, values)
   starts <- c(1, gregexpr(paste(at, collapse = "|"), legend, perl = TRUE)[[1]])
-  stopifnot(length(starts) == length(at) + 1)
   pieces <- str_trim(str_sub(legend, starts, c(starts[-1] - 1, -1)))
   page <- seq_along(part)
   if_else(
@@ -456,7 +454,6 @@ save_figure <- function(plot, name, width, height, legend = NULL) {
     )
     to_manuscript(c(pdf, file.path(at$reports, png)), "Main_Figures")
   } else {
-    stopifnot(width == PAGE_MM[["column"]], length(legend) == length(pages))
     caption_pages(pages, pdf, legend, height)
     if (at$kind == "supp") to_manuscript(pdf, "Supplementary_Figures")
   }

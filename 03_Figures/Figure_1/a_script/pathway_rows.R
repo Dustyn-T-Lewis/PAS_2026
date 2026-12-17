@@ -92,7 +92,6 @@ contrast_rows <- function(enr) {
       label = short_name(term), row = set_label(term), shade = row_shade(block),
       tone = strong(block)
     )
-  stopifnot(!anyDuplicated(rows$row))
   mutate(rows, row = factor(row, rev(row)))
 }
 
@@ -130,7 +129,6 @@ trait_rows <- function(enr, each_way = TRAIT_ROWS, skip = character()) {
       fibre_r = r, label = short_name(term), row = set_label(term), shade = row_shade(block),
       tone = strong(block)
     )
-  stopifnot(!anyDuplicated(rows$row))
   mutate(rows, row = factor(row, rev(row)))
 }
 

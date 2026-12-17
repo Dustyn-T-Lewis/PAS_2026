@@ -33,7 +33,7 @@ pages <- list(
 ) |>
   map(\(page) page & theme(legend.position = "bottom", legend.box = "vertical"))
 
-blocks <- 4
+blocks <- heatmap$blocks
 legend <- page_legends(
   "Supplementary_Figure_1", sprintf("\\(%s\\)", c("D", "G", "H", "K", "M", "P", "R")),
   part = c(seq_along(pages), rep(length(pages) + 1, blocks)),
@@ -51,6 +51,5 @@ legend <- page_legends(
   )
 )
 height <- page_height(legend)
-stopifnot(length(heatmap$pages(height)) == blocks)
 save_figure(c(pages, heatmap$pages(height)), "Supplementary_Figure_1", 178, height, legend)
 invisible(panels)

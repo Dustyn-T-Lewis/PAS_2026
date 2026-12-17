@@ -118,7 +118,7 @@ gene_ranks <- function(x) {
 # fgsea on one ranking for each collection of a named list, BH within collection. At fgsea's
 # default nPermSimple of 1000 a strongly one-sided set can come back without a p-value and drop out
 # of the BH correction unnoticed (fgsea issue 124), so it runs at fgsea's advised 10000, seeded per
-# collection, and stops on any missing p-value; tie warnings are muffled. shown marks the
+# collection, and stops on a missing p-value; tie warnings are muffled. shown marks the
 # sets the figures show: of those at FDR <= ALPHA, the ones fgsea::collapsePathways() keeps
 # (Korotkevich et al. 2021), taken in order of p. A set is dropped when a more significant set
 # explains it: it is no longer enriched (p > ALPHA) among that set's genes, or among the genes
@@ -134,7 +134,9 @@ fgsea_of <- function(ranks, collections, size, collapse = TRUE) {
         if (str_detect(conditionMessage(w), "ties in the preranked")) invokeRestart("muffleWarning")
       }
     )
-    stopifnot(!anyNA(res$pval))
+    if (anyNA(res$pval)) {
+      stop(sum(is.na(res$pval)), " ", database, " sets have no p-value; raise nPermSimple")
+    }
     mutate(as_tibble(res), database = database)
   }) |>
     list_rbind()

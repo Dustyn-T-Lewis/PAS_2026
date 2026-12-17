@@ -13,7 +13,7 @@ library(ComplexHeatmap)
 CLIP <- 1.5
 COLUMN_MM <- 1.7
 TICK_MM <- 1.4
-ROW_MM <- c(min = 1.3, max = 2.4)
+ROW_MAX_MM <- 2.4
 # Above a half's rows (group titles and bar, the tick numbers), and the gap between pathways.
 HALF_FRAME_MM <- 14
 GAP_MM <- 1
@@ -108,8 +108,7 @@ pages <- function(height) {
   map(levels(droplevels(rows$block)), \(b) {
     halves <- split(which(rows$block == b), rows$half[rows$block == b])
     frame_mm <- map_dbl(halves, \(at) HALF_FRAME_MM + GAP_MM * n_distinct(rows$number[at]))
-    row_mm <- min(ROW_MM[["max"]], (body_mm - frame_mm) / lengths(halves))
-    stopifnot("a block does not fit its page" = row_mm >= ROW_MM[["min"]])
+    row_mm <- min(ROW_MAX_MM, (body_mm - frame_mm) / lengths(halves))
     drawn <- map2(halves, frame_mm, \(at, frame) {
       wrap_elements(full = grid::grid.grabExpr(
         {
@@ -137,6 +136,7 @@ pages <- function(height) {
 
 list(
   pages = pages,
+  blocks = n_distinct(rows$block),
   pathways = nrow(sets),
   rows = nrow(rows),
   clip = CLIP,

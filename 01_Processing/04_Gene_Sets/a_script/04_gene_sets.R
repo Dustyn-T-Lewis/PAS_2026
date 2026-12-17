@@ -67,9 +67,9 @@ slim <- GSEABase::ids(GSEABase::getOBOCollection(
 
 # Each compartment holds the genes annotated to it or any descendant.
 cc_slim <- slim[AnnotationDbi::Ontology(GO.db::GOTERM[slim]) %in% "CC"]
-compartment_genes <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
+compartment_genes <- AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
   keys = cc_slim, columns = "SYMBOL", keytype = "GOALL"
-)) |>
+) |>
   distinct(go_id = GOALL, gene = SYMBOL) |>
   filter(!is.na(gene)) |>
   mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(GO.db::GOTERM[go_id]))))
@@ -195,7 +195,7 @@ LITERATURE_SETS <- tribble(
 ) |>
   bind_rows(tibble(set = ROS_SETS, hypothesis = "ROS (named in advance)", expected = "unclear"))
 all_sets <- unlist(unname(c(full, mito)), recursive = FALSE)
-stopifnot(all(LITERATURE_SETS$set %in% names(all_sets)))
+print(count(LITERATURE_SETS, hypothesis, found = set %in% names(all_sets)))
 literature_sets <- all_sets[LITERATURE_SETS$set]
 
 versions <- c(

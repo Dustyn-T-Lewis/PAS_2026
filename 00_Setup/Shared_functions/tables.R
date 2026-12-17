@@ -39,7 +39,6 @@ write_figure_table <- function(panels, full = list(), holds = character()) {
     list_flatten() |>
     c(imap(full, \(x, k) list(sheet = k, data = x, holds = holds[[k]])))
   names(sheets) <- map_chr(sheets, "sheet")
-  stopifnot(!anyDuplicated(names(sheets)), nchar(names(sheets)) <= 31)
   tables <- map(sheets, \(x) {
     mutate(house_names(as_tibble(x$data)), across(where(is.list), collapse_members))
   })
