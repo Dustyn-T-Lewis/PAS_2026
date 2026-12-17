@@ -28,7 +28,7 @@ cells <- bind_rows(
     section = factor(section, COLUMN_BLOCKS),
     column = factor(column, unique(c(CONTRAST_SHORT, TRAIT_SHORT))),
     module = factor(module, rev(m$modules)),
-    tier = case_when(fdr <= ALPHA ~ "FDR ≤ 0.05", p <= ALPHA ~ "p ≤ 0.05")
+    tier = case_when(fdr <= ALPHA ~ SIG_LABEL, p <= ALPHA ~ paste("p ≤", ALPHA))
   )
 
 plot <- ggplot(cells, aes(column, module)) +
@@ -47,7 +47,8 @@ plot <- ggplot(cells, aes(column, module)) +
   ) +
   scale_fill_change(1, "r-equivalent") +
   scale_linetype_manual(
-    values = c("FDR ≤ 0.05" = "solid", "p ≤ 0.05" = "22"), na.translate = FALSE, name = NULL
+    values = set_names(c("solid", "22"), c(SIG_LABEL, paste("p ≤", ALPHA))),
+    na.translate = FALSE, name = NULL
   ) +
   scale_y_discrete(labels = labels) +
   labs(

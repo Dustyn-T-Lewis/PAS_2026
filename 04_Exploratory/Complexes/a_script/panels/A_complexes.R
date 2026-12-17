@@ -1,10 +1,9 @@
 # Complexes: the CORUM complexes and MitoCarta pathways whose singscore differs in a comparison
-# contrast (01_Fit, p <= 0.05), against the three
-# contrasts and against each trait within each sex (association within sex and treatment, adjusted
-# for the surrogate variable), in the pathway grid. Dot fill: r-equivalent of the limma t, so
-# contrasts and traits share one scale; area: -log10 p; ring: BH FDR <= 0.05 over every scored set
-# in the universe. Rows sit in two blocks, CORUM then MitoCarta, each ordered by female
-# r-equivalent; labels give the measured members.
+# contrast (01_Fit, p <= 0.05), against the three contrasts and against each trait within each sex
+# (association within sex and treatment, adjusted for the surrogate variable), in the pathway grid.
+# Dot fill: r-equivalent of the limma t, so contrasts and traits share one scale; area: -log10 p;
+# ring: BH FDR <= 0.05 within the universe and collection. Rows sit in two blocks, CORUM then
+# MitoCarta, each ordered by female r-equivalent; labels give the measured members.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
@@ -60,11 +59,7 @@ grid <- dot_grid(
     ),
   columns, "Complexes and MitoCarta Pathways",
   sprintf(
-    paste(
-      "Singscore p ≤ %s in a contrast; (n): measured members;",
-      "area: p; ring: FDR ≤ 0.05"
-    ),
-    ALPHA
+    "Singscore p ≤ %s in a contrast; (n): measured members; area: p; ring: %s", ALPHA, SIG_LABEL
   ),
   "r-equivalent", 1, "p"
 )
