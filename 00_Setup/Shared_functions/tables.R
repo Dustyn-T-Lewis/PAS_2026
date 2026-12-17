@@ -8,8 +8,13 @@
 # What each column holds (00_Setup/Input/column_meanings.csv), so the index can say it once for
 # every sheet. Columns take the house names (house_names()); a list column is written as its
 # members joined by ";". A column with no meaning stops the build.
-COLUMN_MEANINGS <- tibble::deframe(
-  readr::read_csv(input_path("column_meanings.csv"), show_col_types = FALSE)
+# Each mouse's column in the per-mouse sheets takes its meaning from metadata.csv.
+mouse_columns <- readr::read_csv(input_path("metadata.csv"), show_col_types = FALSE)
+COLUMN_MEANINGS <- c(
+  tibble::deframe(readr::read_csv(input_path("column_meanings.csv"), show_col_types = FALSE)),
+  with(mouse_columns, set_names(
+    sprintf("log2 abundance in this mouse (%s, %s; run %s)", treatment, sex, run), sample_id
+  ))
 )
 
 # panels: run_panels() output per figure, named by figure, main first; full: named tables with

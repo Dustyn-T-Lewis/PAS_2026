@@ -1,5 +1,6 @@
 column,meaning
 protein,UniProt accession of the protein group (first listed)
+precursor,"DIA-NN precursor: modified peptide sequence and charge"
 gene,gene symbol naming the protein
 genes,every gene symbol DIA-NN lists for the protein group
 set,"gene set, complex or MitoCarta pathway ID"
