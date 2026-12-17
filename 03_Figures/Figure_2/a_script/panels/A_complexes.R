@@ -9,7 +9,9 @@ networks <- readRDS(output_path("02_Statistics", "06_Networks", "networks.rds"))
 colours <- set_names(CONTRAST_COLOURS[SEX_CONTRASTS], CONTRAST_NAMES[SEX_CONTRASTS])
 complexes <- networks$complexes |>
   filter(folded_into == set) |>
-  mutate(label = sprintf("%s (%d)", short_name(str_remove(set, "_\\d+$")), members))
+  mutate(
+    name = short_name(str_remove(set, "_\\d+$")), label = sprintf("%s (%d)", name, members)
+  )
 complex_order <- complexes |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
   arrange(logFC) |>
@@ -50,9 +52,11 @@ plot <- ggplot(bars, aes(label, logFC, fill = contrast_name)) +
   scale_fill_manual(values = colours, name = NULL) +
   scale_y_continuous(expand = expansion(mult = 0.12)) +
   labs(
-    x = NULL, y = "complex score difference (95% CI)", title = "Protein Complexes Shifted by PAS",
+    x = NULL, y = "complex score difference (95% CI)",
+    title = "CORUM Complex Scores, PAS vs VEH",
     subtitle = sprintf(
-      "PAS − VEH per sex; \\* %s; bracket: female and male differ (%s)", SIG_LABEL, SIG_LABEL
+      "%d of %d complexes, those at p ≤ %s; \\* %s; bracket: female and male differ (%s)",
+      n_distinct(bars$set), networks$settings[["complexes_tested"]], ALPHA, SIG_LABEL, SIG_LABEL
     )
   ) +
   theme_figure() +
@@ -61,8 +65,19 @@ plot <- ggplot(bars, aes(label, logFC, fill = contrast_name)) +
     axis.text.x = element_text(angle = 40, hjust = 1, vjust = 1, lineheight = 0.9)
   )
 
+# Complexes with half or more of their members never detected in a group, for the legend.
+mostly_undetected <- complexes |>
+  distinct(name, members, pick(starts_with("undetected_"))) |>
+  pivot_longer(starts_with("undetected_"), names_to = "group", names_prefix = "undetected_") |>
+  filter(value >= members / 2) |>
+  mutate(note = sprintf("%s (%d of %d in %s)", name, value, members, GROUP_LABELS[group]))
+
 list(
   plot = plot,
   rows = n_distinct(bars$set),
-  data = select(complexes, set, contrast, members, logFC, ci_low, ci_high, P.Value, adj.P.Val)
+  undetected_note = paste(mostly_undetected$note, collapse = "; "),
+  data = select(
+    complexes, set, contrast, members, logFC, ci_low, ci_high, P.Value, adj.P.Val,
+    starts_with("undetected_")
+  )
 )

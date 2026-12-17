@@ -98,10 +98,7 @@ fit_scores <- function(fit_model, coefs) {
     tidy_fit(limma::eBayes(fit_model(m)), coefs) |>
       mutate(
         collection = unname(scores$collection[feature]),
-        level = case_when(
-          collection == "CORUM" ~ "complex", collection == "STRING" ~ "cluster",
-          .default = "pathway"
-        ),
+        level = if_else(collection == "CORUM", "complex", "pathway"),
         universe = u, members = unname(scores$members[[u]][feature]), .before = 1
       ) |>
       relocate(level) |>
@@ -190,22 +187,18 @@ score_associations <- score_associations |>
     by = c("phenotype", "sex", "feature")
   )
 
-# How far the female and male PAS effects agree, over every full-proteome protein (S1 Figure J).
+# How far the female and male PAS effects agree, over every full-proteome protein (S1 Figure I).
+# Descriptive only: proteins are correlated, so no interval or p is given.
 by_sex <- protein_contrasts |>
   filter(universe == "full", contrast %in% SEX_CONTRASTS) |>
   select(feature, contrast, logFC) |>
   pivot_wider(names_from = contrast, values_from = logFC)
-sex_agreement <- map(c(pearson = "pearson", spearman = "spearman"), \(method) {
-  test <- cor.test(by_sex[[SEX_CONTRASTS[["female"]]]], by_sex[[SEX_CONTRASTS[["male"]]]],
-    method = method, exact = FALSE
-  )
-  tibble(
-    method = method, estimate = unname(test$estimate), p = test$p.value,
-    ci_low = if (is.null(test$conf.int)) NA_real_ else test$conf.int[1],
-    ci_high = if (is.null(test$conf.int)) NA_real_ else test$conf.int[2]
-  )
-}) |>
-  list_rbind()
+sex_agreement <- tibble(
+  method = c("pearson", "spearman"),
+  estimate = map_dbl(method, \(method) {
+    cor(by_sex[[SEX_CONTRASTS[["female"]]]], by_sex[[SEX_CONTRASTS[["male"]]]], method = method)
+  })
+)
 
 # Phenotype effects: PAS against the same sex's vehicle as a % change (Welch t on log values,
 # exponentiated), and the treatment-by-sex term on the same log scale as female minus male.
@@ -248,6 +241,15 @@ contrast_summary <- bind_rows(
   )
 invisible(dev.off())
 
+print(summarise(protein_contrasts,
+  p_le_0.05 = sum(P.Value <= ALPHA), fdr_le_0.10 = sum(adj.P.Val <= FDR_LOOSE),
+  fdr_le_0.05 = sum(adj.P.Val <= ALPHA), .by = c(universe, contrast)
+))
+print(summarise(score_contrasts, fdr_le_0.05 = sum(adj.P.Val <= ALPHA), .by = c(level, contrast)))
+print(summarise(protein_associations,
+  blank_r_veh = sum(is.na(r_veh)), blank_r_pas = sum(is.na(r_pas))
+))
+print(sex_agreement)
 saveRDS(
   list(
     protein_contrasts = protein_contrasts, protein_associations = protein_associations,
@@ -267,37 +269,6 @@ write_workbook(
     module_associations = module_associations,
     phenotype_effects = mutate(phenotype_effects, sex = SEX_NAMES[as.character(sex)]),
     phenotype_interaction = phenotype_interaction
-  ),
-  c(
-    str_glue(
-      "Per level, universe and contrast: the share of true effects (1 - limma::propTrueNull), ",
-      "given at least {PI0_MIN_TESTS} tests."
-    ),
-    paste(
-      "Every protein, universe and contrast: log2 FC with 95% CI, moderated t, df, p, BH FDR,",
-      "mice detected per group, Π."
-    ),
-    paste(
-      "Every pathway (GO:BP, Reactome, Hallmark, KEGG, MitoCarta), complex and cluster score:",
-      "the three contrasts, BH FDR within universe and collection, measured members (size)."
-    ),
-    paste(
-      "Every score's association with each phenotype per sex: slope, t, p, FDR,",
-      "r (pooled, VEH, PAS)."
-    ),
-    paste(
-      "Every module eigengene and comparison contrast: difference (logFC) with 95% CI,",
-      "ordinary t, df, r-equivalent, p, BH FDR over modules."
-    ),
-    "Every module eigengene's association with each phenotype per sex, as for proteins.",
-    str_glue(
-      "Phenotype effects: PAS ({phenotype_effects$n_pas[1]} mice) vs vehicle ",
-      "({phenotype_effects$n_veh[1]}) within sex, % change with 95% CI and Welch p."
-    ),
-    paste(
-      "Interaction (treatment_by_sex) on the log scale: female response relative to male,",
-      "% with 95% CI."
-    )
   ),
   out$workbook
 )

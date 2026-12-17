@@ -56,6 +56,9 @@ invisible(dev.off())
 
 proteome_scores <- bind_cols(as_tibble(pca$x[, seq_len(N_COMPONENTS)]), targets)
 
+print(permanova)
+print(sv1_permanova)
+print(mito_vector)
 saveRDS(
   list(
     proteome_scores = proteome_scores, proteome_variance = variance,
@@ -71,19 +74,6 @@ write_workbook(
     permanova = mutate(permanova, dispersion_p = c(dispersion_p, rep(NA, nrow(permanova) - 1))),
     mito_vector = mito_vector,
     sv1_permanova = sv1_permanova
-  ),
-  c(
-    "Proteome PCA scores of the twenty mice, normalised full universe, centred without scaling.",
-    "Share of proteome variance per component.",
-    str_glue(
-      "Proteome PERMANOVA (adonis2, Euclidean, {PERMUTATIONS} permutations, sequential); ",
-      "betadisper p, row 1."
-    ),
-    "MitoCarta share fitted onto PC1-PC2 (envfit): unit direction, R² and permutation p.",
-    str_glue(
-      "Proteome PERMANOVA with sv1 as the first sequential term (adonis2, Euclidean, ",
-      "unadjusted values, {PERMUTATIONS} permutations, same seed)."
-    )
   ),
   out$workbook
 )

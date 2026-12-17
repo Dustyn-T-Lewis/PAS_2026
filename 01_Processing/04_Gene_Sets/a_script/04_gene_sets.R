@@ -1,15 +1,14 @@
 # Builds every protein grouping the later steps test: the pathway collections trimmed to
-# TEST_WINDOW detected genes, GO Slim compartments, CORUM complexes, STRING clusters, the
-# literature and ROS sets and the GO:CC sets 02_Composition scores. It reads which genes were
-# detected and no abundance.
-# Inputs: 02_Quantification's proteins.rds; MSigDB, MitoCarta 3.0, CORUM 5.3 and STRING v12.
+# TEST_WINDOW detected genes, GO Slim compartments, CORUM complexes, the literature and ROS
+# sets and the GO:CC sets 02_Composition scores. It reads which genes were detected and no
+# abundance.
+# Inputs: 02_Quantification's proteins.rds; MSigDB, MitoCarta 3.0 and CORUM 5.3.
 # Outputs: c_data/gene_sets.rds and the workbook.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 out <- stage_paths("01_Processing", "04_Gene_Sets", reports = FALSE)
 MIN_GROUP_SIZE <- 5
-STRING_SCORE <- 400
 # Pellet composition sets for 02_Composition. MSigDB 2026.1 carries no myofibril, sarcoplasmic
 # reticulum or collagen-containing ECM set, so the nearest set it does carry stands in for each.
 COMPOSITION_SETS <- c(
@@ -48,7 +47,7 @@ in_window <- function(sets, universe, window = TEST_WINDOW[[universe]]) {
   n <- map_int(sets, \(s) length(intersect(s, detected_in[[universe]])))
   sets[n >= window[1] & n <= window[2]]
 }
-# Reactome's disease and infection branch is left out of the tested sets and of cluster names.
+# Reactome's disease and infection branch is left out of the tested sets.
 REACTOME_DISEASE <- paste0(
   "INFECTION|INFECTIOUS|DISEASE|VIRUS|VIRAL|CANCER|BACTERIAL|LEISHMANIA|SARS_COV|HIV|",
   "INFLUENZA|DEFECTIVE|MUTANT|VARIANT"
@@ -129,44 +128,6 @@ complex_members <- corum |>
   ))
 complexes <- list(CORUM = set_names(complex_members$members, complex_members$set))
 
-# STRING v12 network among the detected proteins (mouse, score >= STRING_SCORE), by walktrap;
-# clusters of at least five proteins. Everything is read from the copies in
-# 00_Setup/Input/references/string_v12; STRINGdb knows version 12.0, so nothing goes online.
-stringdb <- STRINGdb::STRINGdb$new(
-  version = "12.0", species = 10090, score_threshold = STRING_SCORE, network_type = "full",
-  input_directory = input_path("references", "string_v12")
-)
-string_map <- stringdb$map(data.frame(gene = detected), "gene", removeUnmappedRows = TRUE)
-string_clusters <- stringdb$get_clusters(unique(string_map$STRING_id), algorithm = "walktrap") |>
-  map(\(ids) sort(unique(string_map$gene[string_map$STRING_id %in% ids]))) |>
-  keep(\(g) length(g) >= MIN_GROUP_SIZE)
-# A cluster's name: its most over-represented Hallmark or Reactome term (fgsea::fora against the
-# detected proteome) when that term reaches FDR <= 0.05, else "unannotated", so no cluster is
-# named by a chance hit.
-label_sets <- c(full$Hallmark, reactome)
-cluster_labels <- map(string_clusters, \(g) {
-  top <- fgsea::fora(label_sets, g, detected,
-    minSize = LABEL_MIN_SIZE, maxSize = TEST_WINDOW$full[2]
-  ) |>
-    as_tibble() |>
-    slice_min(pval, n = 1, with_ties = FALSE)
-  named <- nrow(top) == 1 && top$padj <= ALPHA
-  tibble(
-    size = length(g), label = if (named) top$pathway else "unannotated",
-    label_fdr = if (named) top$padj else NA_real_, members = paste(g, collapse = ";")
-  )
-}) |>
-  list_rbind() |>
-  mutate(
-    label_id = str_remove(str_to_upper(label), "^(HALLMARK|REACTOME)_") |>
-      str_trunc(40, ellipsis = ""),
-    .after = label
-  )
-clusters <- list(STRING = set_names(
-  string_clusters,
-  sprintf("STRING_%02d_%s", seq_along(string_clusters), cluster_labels$label_id)
-))
-
 # Named before any result is read, and reported whatever they show.
 ROS_SETS <- c(
   "HALLMARK_REACTIVE_OXYGEN_SPECIES_PATHWAY", "GOBP_RESPONSE_TO_OXIDATIVE_STRESS",
@@ -202,13 +163,13 @@ literature_sets <- all_sets[LITERATURE_SETS$set]
 
 versions <- c(
   map_chr(attr(full, "versions"), as.character),
-  CORUM = "5.3, released 2026-04-14, all mammalian complexes",
-  STRING = paste0("12.0, score >= ", STRING_SCORE, ", walktrap")
+  CORUM = "5.3, released 2026-04-14, all mammalian complexes"
 )
 
+print(lengths(c(tested$full, tested$mito, compartments, complexes)))
 saveRDS(
   list(
-    tested = tested, compartments = compartments, complexes = complexes, clusters = clusters,
+    tested = tested, compartments = compartments, complexes = complexes,
     literature = LITERATURE_SETS, literature_sets = literature_sets, composition = composition,
     cellular_components = cellular_components
   ),
@@ -219,18 +180,8 @@ write_workbook(
     corum = transmute(complex_members, set, complex_name, organism,
       detected = lengths(members), members = map_chr(members, \(g) paste(g, collapse = ";"))
     ),
-    string_clusters = mutate(cluster_labels, set = names(clusters$STRING), .before = 1),
     literature_sets = LITERATURE_SETS,
     versions = enframe(versions, "source", "version")
-  ),
-  c(
-    "CORUM complexes with at least five detected subunits, and those subunits.",
-    "STRING clusters: size, best over-represented term (FDR <= 0.05) and members.",
-    paste(
-      "Literature-informed sets (chosen after the first contrast results, all reported),",
-      "hypothesis, expectation."
-    ),
-    "Gene-set sources and versions."
   ),
   out$workbook
 )

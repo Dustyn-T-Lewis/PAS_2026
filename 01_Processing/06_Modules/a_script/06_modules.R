@@ -208,6 +208,7 @@ module_summary <- membership |>
   ) |>
   arrange(match(module, modules))
 
+print(select(module_summary, module, size, median_kME, reform_share, top_set, top_fdr), n = Inf)
 saveRDS(
   list(
     settings = list(
@@ -226,18 +227,6 @@ write_workbook(
   list(
     summary = module_summary, content = content, guards = guards,
     eigengenes = as_tibble(eigengenes, rownames = "sample_id")
-  ),
-  c(
-    paste(
-      "Per module: proteins (size), MitoCarta and inferred-value shares, median kME, stability",
-      "(best-match Jaccard quartiles, share of draws re-formed), top set, r with each check."
-    ),
-    "fgsea::fora of each module against every detected gene: overlap, size, p, BH FDR.",
-    paste(
-      "Each eigengene against sv1 before its removal, run depth, MitoCarta share and contractile",
-      "score, within group: r, p."
-    ),
-    "Module eigengenes by mouse, sv1 removed."
   ),
   out$workbook
 )

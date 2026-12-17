@@ -54,6 +54,9 @@ plotMDSUsingSEs(proteins, pch = 16, col = GROUP_COLOURS[as.character(group)])
 legend("bottomleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
 invisible(dev.off())
 
+print(dpc_parameters)
+print(count(proteins$genes, is_mito))
+print(summary(pct_mito))
 saveRDS(
   list(
     proteins = proteins, E_norm = E_norm, universes = universes, pct_mito = pct_mito,
@@ -67,10 +70,6 @@ write_workbook(
     mito_share = tibble(
       sample_id = colnames(proteins), group = proteins$targets$group, pct_mito_signal = pct_mito
     )
-  ),
-  c(
-    "Detection-probability curve intercept and slope, by estimator.",
-    "Per mouse: MitoCarta share of signal."
   ),
   out$workbook
 )

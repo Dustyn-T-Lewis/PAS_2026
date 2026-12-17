@@ -6,6 +6,6 @@ Exploratory; the manuscript does not report it. CORUM complexes and MitoCarta pa
 |---|---|
 | `a_script/` | `Complexes.R`, `panels/A_complexes.R` |
 | `b_reports/` | `Complexes.pdf`, `Complexes.png` |
-| `c_data/` | `Complexes_Table.xlsx`: index, `A_complexes`, every complex and MitoCarta score in every contrast and at every trait |
+| `c_data/` | `Complexes_Table.xlsx`: `A_complexes`, every complex and MitoCarta score in every contrast and at every trait |
 
 Reads 01_Fit.

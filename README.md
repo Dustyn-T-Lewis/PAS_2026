@@ -15,7 +15,7 @@ Gastrocnemius proteomics of pipecolic acid plus succinate (PAS) against vehicle 
 
 ## Conventions
 
-- Each step folder holds `a_script/` (the script), `b_reports/` (a preview PDF or the figure files) and `c_data/` (one workbook plus any `.rds` a later step reads). Step workbooks open on `read_me`; `renv.lock` pins the version of every package.
+- Each step folder holds `a_script/` (the script), `b_reports/` (a preview PDF or the figure files) and `c_data/` (one workbook plus any `.rds` a later step reads). `renv.lock` pins the version of every package.
 - Figures follow HRvLR's layout: `03_Figures/Figure_n/` holds the main figure's script and one script per panel in `a_script/`, its supplementary figures under `a_script/supp/`, the rendered figures in `b_reports/` and `Supplementary_Table_n.xlsx` in `c_data/`. Every run copies the paper's figures, tables and legends to `Manuscript/`.
 - Data flows one way: processing, statistics, figures. Each step reads only saved outputs of earlier steps.
 - One limpa/limma fit on all 20 mice: four group means plus one `sva` surrogate variable, which tracks run depth (r = 0.85) and not treatment.

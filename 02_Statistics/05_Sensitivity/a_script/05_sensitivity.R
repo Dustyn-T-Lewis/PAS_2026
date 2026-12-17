@@ -170,6 +170,9 @@ barplot(t(xtabs(p_le_0.05 ~ variant + contrast, counts)),
 )
 invisible(dev.off())
 
+print(counts, n = Inf)
+print(models, n = Inf)
+print(set_counts)
 saveRDS(
   list(
     counts = counts, named = named, top_n = TOP_N, models = models, model_fgsea = model_fgsea,
@@ -179,18 +182,5 @@ saveRDS(
 )
 write_workbook(
   list(counts = select(counts, -tests), named = named, models = models, set_counts = set_counts),
-  c(
-    str_glue(
-      "Per variant and contrast, of the {nrow(baseline_y)} full-proteome proteins: proteins at ",
-      "p <= 0.05, FDR <= 0.10, FDR <= 0.05, and how many of the baseline's {TOP_N} smallest ",
-      "p-values stay in the variant's {TOP_N} smallest."
-    ),
-    "Every protein at FDR <= 0.10 in the baseline: log2 FC, p and FDR under each variant.",
-    paste(
-      "Each model that changes the covariates: what it adds to the group means, residual df,",
-      "median standard error of log2 FC and Spearman rho of log2 FC with the baseline."
-    ),
-    "Per model (main, composition), contrast and universe: fgsea sets at FDR <= 0.05."
-  ),
   out$workbook
 )

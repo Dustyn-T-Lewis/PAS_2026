@@ -27,7 +27,7 @@ The style is HRvLR's (`00_Setup/R/theme.R` there), ported to `figures.R`: one ty
 
 Legends are written once, the main figures' in [`figure_legends.txt`](figure_legends.txt) and the supplementary figures' in [`supplementary_legends.txt`](supplementary_legends.txt), with the numbers that follow the data as `{placeholders}`. Each composite fills its figure's legend and writes the filled paragraph to the copy in `Manuscript/`. A supplementary page prints its own panels' part at its foot; later pages are headed "SN Figure, page k."
 
-`Supplementary_Table_n.xlsx`: sheet `index` (each sheet's rows, columns, what it holds and what each column means), then one sheet per panel with data, main figure first, the supplement's sheets prefixed `S_` (`S_A_filtering`; a panel with several tables gives one sheet each, `A_rows`), then the full results behind the figure. Built from step `.rds` files only. What each column means is in `00_Setup/Input/column_meanings.csv`; a column missing from it stops the build. The main figures spell the contrasts out (Female, Male, Treatment × sex); the supplementary panels print codes (F, M, T×S), which the S1 Figure legend spells out.
+`Supplementary_Table_n.xlsx`: one sheet per panel with data, main figure first, the supplement's sheets prefixed `S_` (`S_A_filtering`; a panel with several tables gives one sheet each, `A_rows`), then the full results behind the figure. Built from step `.rds` files only. The main figures spell the contrasts out (Female, Male, Treatment × sex); the supplementary panels print codes (F, M, T×S), which the S1 Figure legend spells out.
 
 Every run copies the figures, tables and filled legends to [`Manuscript/`](../Manuscript/README.md).
 

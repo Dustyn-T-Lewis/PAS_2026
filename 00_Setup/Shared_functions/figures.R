@@ -331,20 +331,12 @@ to_manuscript <- function(files, folder) {
 }
 
 # A figure's panel scripts (panels/<letter>_<what>.R), each run in its own environment and named
-# by its file (A_pathways). A panel script returns list(plot, data) and may add more;
-# run_panels() adds holds, the script's comment header as one line, for the figure's table. The
+# by its file (A_pathways). A panel script returns list(plot, data) and may add more. The
 # composite letters the panels with letter_titles().
 run_panels <- function(name) {
   files <- list.files(figure_paths(name)$panels, "^[A-Z]_.+[.]R$", full.names = TRUE)
   names(files) <- str_remove(basename(files), "[.]R$")
-  map(files, \(file) {
-    panel <- source(file, local = new.env())$value
-    lines <- readLines(file)
-    header <- lines[seq_len(which.min(str_starts(lines, "#")) - 1)]
-    panel$holds <- str_squish(paste(str_remove(header, "^# ?"), collapse = " ")) |>
-      str_replace_all(c("<=" = "≤", ">=" = "≥"))
-    panel
-  })
+  map(files, \(file) source(file, local = new.env())$value)
 }
 
 # A main figure's supplement, its script run in its own environment: the supplement's panels,

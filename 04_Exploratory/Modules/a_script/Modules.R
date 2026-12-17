@@ -49,10 +49,5 @@ write_figure_table(list(Modules = panels),
   full = list(
     membership = modules$membership, module_contrasts = fit$module_contrasts,
     module_associations = fit$module_associations
-  ),
-  holds = c(
-    membership = "Every protein's module and membership (06_Modules).",
-    module_contrasts = "Every eigengene in every contrast (01_Fit).",
-    module_associations = "Every eigengene at every trait within each sex (01_Fit)."
   )
 )

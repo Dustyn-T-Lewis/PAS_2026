@@ -67,28 +67,5 @@ write_figure_table(c(list(Figure_1 = panels), run_supplement("Figure_1")),
         universe, phenotype, sex, feature, gene, estimate, ci_low, ci_high, t, df, P.Value,
         adj.P.Val, r, r_veh, r_pas
       )
-  ),
-  holds = c(
-    precursors = paste(
-      "Every filtered DIA-NN precursor in every mouse, log2 normalised quantity, blank where not",
-      "detected (01_Filtering)."
-    ),
-    proteins = "Every protein's limpa log2 abundance in every mouse, the values the model reads.",
-    protein_contrasts = paste(
-      "Every protein in the three comparison contrasts, full proteome and MitoCarta (01_Fit)."
-    ),
-    contrast_fgsea = paste(
-      "Every fgsea set in every contrast, full proteome and MitoCarta (03_Enrichment)."
-    ),
-    association_fgsea = paste(
-      "Every fgsea set at every trait within each sex, full proteome and MitoCarta (03_Enrichment)."
-    ),
-    protein_associations = sprintf(
-      paste(
-        "Protein associations with each trait within each sex at FDR ≤ %.2f (01_Fit; the protein",
-        "regressed on the z-scored trait with the group means and sv1 fitted)."
-      ),
-      FDR_LOOSE
-    )
   )
 )

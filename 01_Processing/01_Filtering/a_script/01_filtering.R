@@ -113,6 +113,9 @@ removed <- tibble(
 y <- y[!contaminant, ]
 filter_log <- add_row(filter_log, step_summary(y, "contaminants removed", signal_start))
 
+print(filter_log)
+print(removed)
+print(summary(run_qc$precursors))
 saveRDS(
   list(y = y, run_qc = run_qc, filter_log = filter_log, hb_index = hb_index),
   file.path(out$data, "precursors_filtered.rds")
@@ -132,12 +135,6 @@ write_workbook(
     contaminants_removed = removed,
     crap_detected = crap_detected,
     run_qc = run_qc
-  ),
-  c(
-    "Precursors, protein groups and share of signal entering filtering and after each filter.",
-    "Contaminant symbols removed, with precursors and share of signal.",
-    "cRAP entries the search appended, with precursors and share of signal.",
-    "Per run: precursors and protein groups identified."
   ),
   out$workbook
 )

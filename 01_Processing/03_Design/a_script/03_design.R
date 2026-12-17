@@ -52,6 +52,9 @@ legend("topleft", FIGURE_GROUPS,
 )
 invisible(dev.off())
 
+print(round(design, 2))
+print(contrasts)
+print(treatment_p)
 saveRDS(
   list(design = design, contrasts = contrasts, surrogate = surrogate),
   file.path(out$data, "design.rds")
@@ -63,12 +66,6 @@ write_workbook(
     contrasts = as_tibble(contrasts, rownames = "group"),
     surrogate = mutate(surrogate, sex = SEX_NAMES[sex]),
     treatment_test = tibble(sex = names(treatment_p), treatment_p)
-  ),
-  c(
-    "Design matrix, one row per mouse: four group means and the surrogate variable sv1.",
-    "Contrast matrix: the three questions as group weights.",
-    "Surrogate variable and run depth per mouse.",
-    "Welch p for PAS against vehicle on the surrogate variable, within each sex."
   ),
   out$workbook
 )

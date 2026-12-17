@@ -195,6 +195,12 @@ fibre_r <- bind_rows(
 
 invisible(dev.off())
 
+print(summarise(results,
+  fdr_le_0.05 = sum(padj <= ALPHA), shown = sum(shown),
+  listed = sum(folded_into == term, na.rm = TRUE),
+  .by = c(contrast, universe)
+))
+print(count(filter(association_fgsea, shown), sex, phenotype))
 saveRDS(
   list(
     results = results, compartments = compartments, literature = literature,
@@ -206,30 +212,6 @@ write_workbook(
   list(
     fgsea = results, compartments = compartments, literature = literature,
     association_fgsea = association_fgsea, set_counts = set_counts, fibre_r = fibre_r
-  ),
-  c(
-    paste(
-      "Every tested set and contrast: NES, p, BH FDR, size, whether the figures show the set",
-      "(at FDR ≤ 0.05 and kept by fgsea::collapsePathways, so no stronger set explains it),",
-      "singscore contrast (log2 FC, p, FDR), leading edge, and the stronger set it folds into."
-    ),
-    str_glue(
-      "GO Slim cellular compartments, fgsea per contrast, full proteome; compartments with more ",
-      "than {floor(side_windows$compartments[2])} of the {length(ranks[[1]]$full)} ranked ",
-      "genes are not tested."
-    ),
-    "Literature-informed and ROS sets, fgsea per contrast, full proteome, BH across the list.",
-    paste(
-      "Every set's fgsea on protein association t per sex and phenotype, with its shown flag",
-      "(picked as in the fgsea sheet, within each universe), beside its singscore",
-      "association (slope, r, p, FDR), and the stronger set it folds into."
-    ),
-    "Sets at FDR ≤ 0.05 per test, direction and database: all, and the distinct ones shown.",
-    str_glue(
-      "Every shown set: Pearson r of its leading-edge mean (proteins z-scored across mice) with ",
-      "the contractile muscle fibre score, group means removed from both (df {partial_df}), p, ",
-      "and the leading edge's protein count."
-    )
   ),
   out$workbook
 )

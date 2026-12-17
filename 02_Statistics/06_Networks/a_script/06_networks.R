@@ -13,15 +13,19 @@ SCORE <- 700
 DRAWS <- 2000
 SHARED <- 0.5
 GROUP_MIN <- 3
+# A group's title comes from GO cellular components of this size sharing this many of its proteins.
+TITLE_WINDOW <- c(3, 500)
+TITLE_MIN_SHARED <- 2
 
 out <- stage_paths("02_Statistics", "06_Networks")
 string <- input_path("references", "string_v12")
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 
-proteins <- fit$protein_contrasts |>
+ranked <- fit$protein_contrasts |>
   filter(universe == "full", contrast %in% SEX_CONTRASTS, !is.na(gene), gene != "") |>
-  filter(one_per_gene(feature, gene, AveExpr), .by = contrast) |>
+  filter(one_per_gene(feature, gene, AveExpr), .by = contrast)
+proteins <- ranked |>
   mutate(
     pellets = if_else(
       contrast == SEX_CONTRASTS[["female"]], detected_VEH_F + detected_PAS_F,
@@ -43,6 +47,12 @@ complexes <- strongest |>
     select(scores, set = feature, contrast, members, logFC, ci_low, ci_high, P.Value, adj.P.Val),
     by = "set"
   )
+# Members of each complex never detected in a group: singscore ranks limpa's estimates for them.
+undetected <- enframe(members[strongest$feature], "set", "gene") |>
+  unnest(gene) |>
+  inner_join(distinct(ranked, gene, pick(starts_with("detected_"))), by = "gene") |>
+  summarise(across(starts_with("detected_"), \(n) sum(n == 0), .names = "un{.col}"), .by = set)
+complexes <- left_join(complexes, undetected, by = "set")
 complex_members <- enframe(members[unique(complexes$folded_into)], "set", "gene") |>
   unnest(gene) |>
   inner_join(proteins, by = "gene", relationship = "many-to-many")
@@ -119,8 +129,10 @@ network_of <- function(hits) {
   group <- igraph::components(net)$membership
   genes <- split(igraph::V(net)$name, group)
   titles <- imap(genes, \(g, k) {
-    fgsea::fora(gene_sets$cellular_components, g, detected, minSize = 3, maxSize = 500) |>
-      filter(overlap >= 2) |>
+    fgsea::fora(gene_sets$cellular_components, g, detected,
+      minSize = TITLE_WINDOW[1], maxSize = TITLE_WINDOW[2]
+    ) |>
+      filter(overlap >= TITLE_MIN_SHARED) |>
       slice_min(pval, n = 1, with_ties = FALSE) |>
       transmute(
         linked_group = as.integer(k), title = pathway, in_group = overlap, group_size = length(g)
@@ -152,12 +164,21 @@ iwalk(networks, \(n, sex) {
 })
 invisible(dev.off())
 
+print(arrange(
+  summarise(complexes, best_p = min(P.Value), best_fdr = min(adj.P.Val), .by = folded_into),
+  best_p
+))
+print(link_density)
 saveRDS(
   list(
     complexes = complexes, complex_members = complex_members, density = link_density, nodes = nodes,
     edges = edges,
     mapped = c(
       detected = n_distinct(proteins$gene), in_string = length(detected), links = nrow(links)
+    ),
+    settings = c(
+      score = SCORE, draws = DRAWS, group_min = GROUP_MIN,
+      complexes_tested = n_distinct(scores$feature)
     )
   ),
   file.path(out$data, "networks.rds")
@@ -166,27 +187,6 @@ write_workbook(
   list(
     complexes = complexes, complex_members = complex_members, density = link_density, nodes = nodes,
     edges = edges
-  ),
-  c(
-    str_glue(
-      "CORUM complexes with mouse-level score p ≤ {ALPHA} in a comparison contrast (01_Fit), the ",
-      "complex each folds into (sharing ≥ {SHARED} of the smaller one's members) and its score ",
-      "difference (logFC, with its 95% interval) in each contrast."
-    ),
-    str_glue(
-      "Every measured member of each kept complex with its protein result in each sex; pellets,",
-      "those of that sex (of ten) in which it was detected; seen, at least {MIN_PELLETS}."
-    ),
-    str_glue(
-      "STRING v12 physical links (score ≥ {SCORE}) among the proteins at p ≤ {ALPHA} per sex, ",
-      "against {DRAWS} degree-matched draws from the detected proteins."
-    ),
-    str_glue(
-      "Proteins in linked groups of {GROUP_MIN} or more: the group, its title (the GO cellular ",
-      "component holding most of it, fgsea::fora against the detected proteins) and the protein ",
-      "result."
-    ),
-    "The physical links drawn, per sex."
   ),
   out$workbook
 )

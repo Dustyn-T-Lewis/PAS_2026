@@ -19,7 +19,8 @@ Fits every model the later steps read, once on all 20 mice: protein, score and m
 - Phenotype associations: each feature regressed on one z-scored phenotype within one sex, with the main design (four group means and one sv1 slope) fitted, so it asks for co-movement among mice given the same treatment.
 - Module eigengenes (`01_Processing/06_Modules`): the same contrasts and associations by least squares, ordinary t on the residual df without `eBayes()`; BH over the modules within each contrast, or phenotype and sex.
 - Every limma table carries `r_equiv = t / sqrt(t^2 + df)`, so contrasts and associations share one colour scale in the figures.
-- `sex_agreement`: Pearson and Spearman correlation of the female and male PAS log2 fold changes over all proteins.
+- `sex_agreement`: Pearson and Spearman correlation of the female and male PAS log2 fold changes over all proteins, as description. Proteins are correlated, so no interval or p is attached.
+- `r_veh` and `r_pas` are blank where a protein was never detected in that group: its five values there are equal, so the correlation is undefined.
 
 ## Results
 
@@ -27,5 +28,5 @@ Fits every model the later steps read, once on all 20 mice: protein, score and m
 - Of the Π ≤ 0.05 proteins, 1 of 107 female, 8 of 106 male and 40 of 142 interaction proteins were never detected in at least one group of their contrast (33 of the 40 in PAS males), so the value there is limpa's estimate.
 - Phenotype effects in females: capillary density +138% (p 0.005), CSA +22% (p 0.002), satellite cells +47% (p 0.009). None in males. Interaction only for capillary density (p 0.014).
 - Protein-trait associations at FDR ≤ 0.05: 16 in the full proteome and 5 in MitoCarta; 14 of the 16 full-proteome ones are in females, 7 of those with soleus octanoylcarnitine conductance.
-- Female and male PAS log2 fold changes do not correlate: Pearson r = 0.01 (95% CI −0.03 to 0.06), Spearman ρ = 0.03 (p 0.15).
+- Female and male PAS log2 fold changes correlate near zero (Pearson r = 0.01, Spearman ρ = 0.03). With few proteins changed in either sex this is expected and does not show that the sexes respond differently.
 - Module eigengenes: none of the 15 modules reaches p ≤ 0.05 in any comparison contrast; 3 of 180 phenotype associations reach p ≤ 0.05, none FDR ≤ 0.05 (smallest 0.07).

@@ -1,6 +1,6 @@
 # 05_Scores
 
-One singscore per mouse per tested set, complex and cluster: the mean within-mouse rank of the set's proteins. `02_Statistics/01_Fit` tests these scores.
+One singscore per mouse per tested set and complex: the mean within-mouse rank of the set's proteins. `02_Statistics/01_Fit` tests these scores.
 
 | | |
 |---|---|
@@ -15,4 +15,4 @@ One singscore per mouse per tested set, complex and cluster: the mean within-mou
 
 ## Results
 
-- 1,651 scores per mouse: 1,117 GO:BP, 304 Reactome, 34 Hallmark, 47 KEGG, 98 complexes and 7 clusters on the full matrix, 44 MitoCarta on the mitochondrial one. `scores.rds` holds the scores and each set's measured members, which 01_Fit attaches to its score rows.
+- 1,644 scores per mouse: 1,117 GO:BP, 304 Reactome, 34 Hallmark, 47 KEGG and 98 complexes on the full matrix, 44 MitoCarta on the mitochondrial one. `scores.rds` holds the scores and each set's measured members, which 01_Fit attaches to its score rows.

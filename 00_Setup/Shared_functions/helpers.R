@@ -42,7 +42,7 @@ SIDE_LIST_MIN <- c(compartments = 15, literature = 5)
 MIN_PELLETS <- 3
 # A composition score uses the proteins detected in at least this many mice.
 MIN_MICE_DETECTED <- 15
-# Smallest set fgsea::fora tests when naming a STRING cluster or reading a module's content.
+# Smallest set fgsea::fora tests when reading a module's content.
 LABEL_MIN_SIZE <- 10
 
 input_path <- \(...) here("00_Setup", "Input", ...)
@@ -215,9 +215,4 @@ house_names <- \(x) {
   )))
 }
 
-# Every workbook opens on read_me, which says what each sheet holds.
-write_workbook <- function(sheets, holds, file) {
-  sheets <- map(sheets, house_names)
-  read_me <- tibble(sheet = names(sheets), holds = holds)
-  writexl::write_xlsx(c(list(read_me = read_me), sheets), file)
-}
+write_workbook <- \(sheets, file) writexl::write_xlsx(map(sheets, house_names), file)

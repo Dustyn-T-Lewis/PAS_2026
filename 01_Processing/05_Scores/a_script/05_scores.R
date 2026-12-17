@@ -1,5 +1,5 @@
-# Scores every tested pathway set, CORUM complex and STRING cluster in each mouse with singscore
-# on the full matrix, and every MitoCarta pathway on the mitochondrial matrix. A score is the mean
+# Scores every tested pathway set and CORUM complex in each mouse with singscore on the full
+# matrix, and every MitoCarta pathway on the mitochondrial matrix. A score is the mean
 # within-mouse rank of the members and uses no group label; 01_Fit tests it.
 # Inputs: 02_Quantification's proteins.rds; 04_Gene_Sets' gene_sets.rds.
 # Outputs: c_data/scores.rds and the report.
@@ -21,7 +21,7 @@ by_gene <- function(E) {
   m
 }
 collections <- list(
-  full = c(gene_sets$tested$full, gene_sets$complexes, gene_sets$clusters),
+  full = c(gene_sets$tested$full, gene_sets$complexes),
   mito = gene_sets$tested$mito
 )
 genes <- map(quant$E_norm, by_gene)
@@ -43,6 +43,7 @@ iwalk(scores, \(s, universe) {
 })
 invisible(dev.off())
 
+print(table(set_collection[unlist(map(scores, rownames))]))
 saveRDS(
   list(scores = scores, collection = set_collection, members = members),
   file.path(out$data, "scores.rds")

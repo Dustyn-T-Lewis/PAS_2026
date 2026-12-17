@@ -4,7 +4,7 @@ Builds every protein grouping the later steps test, from annotation alone, and a
 
 | | |
 |---|---|
-| Reads | `00_Setup/Input/references/mouse_mitocarta_3.0.xls`, `00_Setup/Input/references/corum_5.3.txt`, `00_Setup/Input/references/string_v12/`, `01_Processing/02_Quantification/c_data/proteins.rds` |
+| Reads | `00_Setup/Input/references/mouse_mitocarta_3.0.xls`, `00_Setup/Input/references/corum_5.3.txt`, `01_Processing/02_Quantification/c_data/proteins.rds` |
 | Writes | `c_data/04_gene_sets.xlsx`, `c_data/gene_sets.rds`; no PDF |
 | Run | `Rscript 01_Processing/04_Gene_Sets/a_script/04_gene_sets.R` |
 
@@ -12,9 +12,9 @@ Builds every protein grouping the later steps test, from annotation alone, and a
 
 - Full proteome: GO:BP, Reactome (disease and infection branch excluded) and Hallmark through `enrichVolcano::load_gene_sets()`; KEGG LEGACY through `msigdbr`, mapped to mouse orthologs. Mitochondrial universe: MitoCarta 3.0 pathways.
 - A set is tested when 15 to 500 of its genes are detected (MitoCarta 10 to 500), counted on each protein's first DIA-NN gene symbol, the name fgsea and singscore both use.
-- Other groupings: GO Slim cellular compartments, tested in 03_Enrichment when 15 genes up to half the ranked genes are detected; CORUM 5.3 mammalian complexes mapped to mouse with babelgene, kept at ≥ 5 detected subunits; STRING v12 (score ≥ 400) walktrap clusters of ≥ 5 proteins, named by their best Hallmark or Reactome term; every MSigDB GO:CC set (mouse symbols from msigdbr), five of them for 02_Composition (contractile muscle fibre, sarcoplasmic reticulum membrane, blood microparticle, basement membrane, myelin sheath) and all of them for the network group titles in 06_Networks.
+- Other groupings: GO Slim cellular compartments, tested in 03_Enrichment when 15 genes up to half the ranked genes are detected; CORUM 5.3 mammalian complexes mapped to mouse with babelgene, kept at ≥ 5 detected subunits; every MSigDB GO:CC set (mouse symbols from msigdbr), five of them for 02_Composition (contractile muscle fibre, sarcoplasmic reticulum membrane, blood microparticle, basement membrane, myelin sheath) and all of them for the network group titles in 06_Networks.
 - 12 literature-informed sets were named on 2026-10-05, after the first contrast results had been seen; 7 ROS sets were named in advance.
 
 ## Results
 
-- Tested: 1,117 GO:BP, 304 Reactome, 34 Hallmark, 47 KEGG, 44 MitoCarta, 98 complexes, 7 STRING clusters.
+- Tested: 1,117 GO:BP, 304 Reactome, 34 Hallmark, 47 KEGG, 44 MitoCarta, 98 complexes.

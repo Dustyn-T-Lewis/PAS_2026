@@ -14,7 +14,11 @@ figure <- plots$A_complexes / networks_row + plot_layout(heights = c(1, 1.5))
 save_figure(figure, "Figure_2", 200, 215)
 figure_legend("Figure_2", values = list(
   alpha = ALPHA, fdr_loose = FDR_LOOSE, complexes = panels$A_complexes$rows,
-  min_pellets = MIN_PELLETS,
+  tested = networks$settings[["complexes_tested"]],
+  by_chance = round(3 * ALPHA * networks$settings[["complexes_tested"]]),
+  undetected_note = panels$A_complexes$undetected_note,
+  score = networks$settings[["score"]], group_min = networks$settings[["group_min"]],
+  draws = format(networks$settings[["draws"]], big.mark = ","),
   groups = panels$B_female_network$groups + panels$C_male_network$groups,
   in_string = networks$mapped[["in_string"]],
   detected = networks$mapped[["detected"]]
@@ -22,12 +26,5 @@ figure_legend("Figure_2", values = list(
 write_figure_table(c(list(Figure_2 = panels), run_supplement("Figure_2")),
   full = list(
     link_density = networks$density, network_edges = networks$edges
-  ),
-  holds = c(
-    link_density = paste(
-      "Physical links among the proteins at p ≤ 0.05 per sex against degree-matched draws",
-      "(06_Networks)."
-    ),
-    network_edges = "Every physical link drawn in panels B and C (06_Networks)."
   )
 )

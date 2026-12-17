@@ -13,11 +13,5 @@ legend <- legend_of("Complexes", values = list(
 ))
 save_figure(panels$A_complexes$plot, "Complexes", 178, page_height(legend), legend)
 write_figure_table(list(Complexes = panels),
-  full = panels$A_complexes$full,
-  holds = c(
-    score_contrasts = "Every CORUM complex and MitoCarta pathway score in every contrast (01_Fit).",
-    score_associations = paste(
-      "Every CORUM complex and MitoCarta pathway score at every trait within each sex (01_Fit)."
-    )
-  )
+  full = panels$A_complexes$full
 )

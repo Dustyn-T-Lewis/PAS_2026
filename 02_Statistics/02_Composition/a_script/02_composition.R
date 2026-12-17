@@ -65,19 +65,12 @@ iwalk(MEASURES, \(label, measure) {
 })
 invisible(dev.off())
 
+print(arrange(tests, p), n = Inf)
 saveRDS(
   list(pellet = pellet, tests = tests, members = members, measures = MEASURES),
   file.path(out$data, "composition.rds")
 )
 write_workbook(
   list(tests = tests, pellet = mutate(pellet, sex = SEX_NAMES[sex]), members = members),
-  c(
-    "Per measure and sex: PAS and vehicle means, difference with 95% CI, Welch p.",
-    paste(
-      "Per mouse: MitoCarta and contractile share of signal (%), haemoglobin index, and each",
-      "GO:CC score (mean scaled log2 abundance)."
-    ),
-    str_glue("Proteins scored per GO:CC set (detected in at least {MIN_MICE_DETECTED} mice).")
-  ),
   out$workbook
 )

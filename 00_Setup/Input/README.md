@@ -1,6 +1,6 @@
 # Input
 
-Study data and reference files. The pipeline reads them from here, with two network calls: `msigdbr` downloads MSigDB 2026.1 from Zenodo on its first run and caches it, and `STRINGdb$new()` contacts string-db.org every time it is constructed. STRING maps, clusters and interactions come from the local `references/string_v12/` copies.
+Study data and reference files. The pipeline reads them from here, with two network calls: `msigdbr` downloads MSigDB 2026.1 from Zenodo on its first run and caches it, and `STRINGdb$new()` contacts string-db.org every time it is constructed. STRING maps and interactions come from the local `references/string_v12/` copies.
 
 | File | One row is | Read by |
 |---|---|---|
@@ -9,7 +9,6 @@ Study data and reference files. The pipeline reads them from here, with two netw
 | `metadata.csv` | one MS run (21 rows) | `01_Processing/01_Filtering` |
 | `phenotypes.xlsx` | one mouse, 41 measures, plus `dictionary` and `notes` sheets | `02_Statistics/01_Fit` |
 | `set_short_names.csv` | one gene set whose name is too long for a figure row, with the short name the figures print, keyed by the set without its database prefix | `00_Setup/Shared_functions/figures.R` (`short_name()`) |
-| `column_meanings.csv` | one column of a supplementary table, with what it holds; a column missing here stops the table build | `00_Setup/Shared_functions/tables.R` |
 
 `references/`: published resources, as downloaded.
 
@@ -17,7 +16,7 @@ Study data and reference files. The pipeline reads them from here, with two netw
 |---|---|---|
 | `mouse_mitocarta_3.0.xls` | one mouse gene (1,140 mitochondrial) | `01_Processing/02_Quantification`, `01_Processing/04_Gene_Sets` |
 | `corum_5.3.txt` | one CORUM 5.3 complex (release 2026-04-14), all organisms | `01_Processing/04_Gene_Sets` |
-| `string_v12/` | STRING v12 mouse aliases, protein info and links at score ≥ 400, under the file names STRINGdb expects, and the physical links (every score) | `01_Processing/04_Gene_Sets`, `02_Statistics/06_Networks` |
+| `string_v12/` | STRING v12 mouse aliases and protein info, under the file names STRINGdb expects, and the physical links (every score) | `02_Statistics/06_Networks` |
 
 `delivered/`: files as received. No script reads them.
 
