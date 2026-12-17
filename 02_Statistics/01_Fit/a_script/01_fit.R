@@ -50,24 +50,18 @@ tidy <- function(fit, coefs) {
     list_rbind()
 }
 
-# Proteins: one dpcDE fit per universe, design and contrast (fit_contrast()).
-fit_proteins <- function(design, contrasts) {
-  map(set_names(names(quant$universes)), \(universe) {
-    y <- protein_elist(quant, universe)
-    map(set_names(colnames(contrasts)), \(cn) fit_contrast(y, design, contrasts[, cn]))
-  })
-}
-tidy_proteins <- function(fits) {
-  imap(fits, \(by_contrast, universe) {
-    imap(by_contrast, \(f, cn) mutate(tidy(f, 1), coef = cn)) |>
-      list_rbind() |>
-      mutate(universe = universe, .before = 1)
-  }) |>
-    list_rbind()
-}
-protein_fits <- fit_proteins(study_design$design, contrasts)
+# Proteins: one dpcDE fit per universe and contrast (fit_contrast()).
+protein_fits <- map(set_names(names(quant$universes)), \(universe) {
+  y <- protein_elist(quant, universe)
+  map(set_names(colnames(contrasts)), \(cn) fit_contrast(y, study_design$design, contrasts[, cn]))
+})
 iwalk(protein_fits, \(by_contrast, universe) limma::plotSA(by_contrast[[1]], main = universe))
-protein_contrasts <- tidy_proteins(protein_fits) |>
+protein_contrasts <- imap(protein_fits, \(by_contrast, universe) {
+  imap(by_contrast, \(f, cn) mutate(tidy(f, 1), coef = cn)) |>
+    list_rbind() |>
+    mutate(universe = universe, .before = 1)
+}) |>
+  list_rbind() |>
   rename(contrast = coef, logFC = estimate) |>
   left_join(genes, by = "feature") |>
   mutate(pi_score = pi_score(P.Value, logFC)) |>
@@ -97,20 +91,18 @@ protein_associations <- map(PHENOTYPES, \(phenotype) {
 # Scores, plain limma: one value per mouse, no precision weights. BH within each universe,
 # collection and contrast (or phenotype and sex), the family fgsea uses in 03_Enrichment.
 score_sets <- list(full = scores$scores$full, mito = scores$scores$mito)
-level_of <- \(feature) {
-  case_when(
-    scores$collection[feature] == "CORUM" ~ "complex",
-    scores$collection[feature] == "STRING" ~ "cluster",
-    .default = "pathway"
-  )
-}
 fit_scores <- function(fit, coefs) {
   imap(score_sets, \(m, u) {
     tidy(limma::eBayes(fit(m)), coefs) |>
       mutate(
-        level = level_of(feature), collection = unname(scores$collection[feature]),
+        collection = unname(scores$collection[feature]),
+        level = case_when(
+          collection == "CORUM" ~ "complex", collection == "STRING" ~ "cluster",
+          .default = "pathway"
+        ),
         universe = u, members = unname(scores$members[[u]][feature]), .before = 1
       ) |>
+      relocate(level) |>
       mutate(adj.P.Val = p.adjust(P.Value, "BH"), .by = c(universe, collection, coef))
   }) |>
     list_rbind()
@@ -160,39 +152,41 @@ module_associations <- map(PHENOTYPES, \(phenotype) {
   rename(sex = coef)
 
 # Beside each phenotype association, Pearson r on the normalised values across the sex's ten mice
-# and, descriptively, within its five vehicle and five PAS mice.
-association_r <- function(m, x) {
-  map(set_names(names(SEX_NAMES), SEX_NAMES), \(code) {
-    r <- \(keep) cor(t(m[, keep]), x[keep])[, 1]
-    in_sex <- targets$sex == code
-    tibble(
-      feature = rownames(m), r = r(in_sex), r_veh = r(in_sex & targets$treatment == "VEH"),
-      r_pas = r(in_sex & targets$treatment == "PAS")
-    )
-  }) |>
-    list_rbind(names_to = "sex")
-}
+# and, descriptively, within its five vehicle and five PAS mice. A protein never detected in one of
+# those groups has five equal values there, so that r is undefined and left blank.
 matrices <- c(
   set_names(quant$E_norm, paste0("protein_", names(quant$E_norm))),
   set_names(score_sets, paste0("score_", names(score_sets)))
 )
-r_associations <- imap(matrices, \(m, name) {
-  map(PHENOTYPES, \(trait) mutate(association_r(m, phenotypes[[trait]]), phenotype = trait)) |>
-    list_rbind() |>
-    mutate(source = name)
-}) |>
+r_associations <- expand_grid(
+  source = names(matrices), phenotype = PHENOTYPES, sex = unname(SEX_NAMES)
+) |>
+  pmap(\(source, phenotype, sex) {
+    in_sex <- targets$sex == names(SEX_NAMES)[SEX_NAMES == sex]
+    r <- \(keep) {
+      suppressWarnings(cor(t(matrices[[source]][, keep]), phenotypes[[phenotype]][keep]))[, 1]
+    }
+    tibble(
+      source, phenotype, sex,
+      feature = rownames(matrices[[source]]), r = r(in_sex),
+      r_veh = r(in_sex & targets$treatment == "VEH"),
+      r_pas = r(in_sex & targets$treatment == "PAS")
+    )
+  }) |>
   list_rbind()
-# Score and protein names are unique within their source, so each row takes exactly one r.
-protein_r <- \(r) {
-  filter(r, str_starts(source, "protein")) |>
-    mutate(universe = str_remove(source, "protein_")) |>
-    select(-source)
-}
-score_r <- \(r) select(filter(r, str_starts(source, "score")), -source)
 protein_associations <- protein_associations |>
-  left_join(protein_r(r_associations), by = c("universe", "phenotype", "sex", "feature"))
+  left_join(
+    r_associations |>
+      filter(str_starts(source, "protein")) |>
+      mutate(universe = str_remove(source, "protein_")) |>
+      select(-source),
+    by = c("universe", "phenotype", "sex", "feature")
+  )
 score_associations <- score_associations |>
-  left_join(score_r(r_associations), by = c("phenotype", "sex", "feature"))
+  left_join(
+    select(filter(r_associations, str_starts(source, "score")), -source),
+    by = c("phenotype", "sex", "feature")
+  )
 
 # How far the female and male PAS effects agree, over every full-proteome protein (S1 Figure J).
 by_sex <- protein_contrasts |>

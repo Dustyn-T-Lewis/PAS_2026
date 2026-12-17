@@ -3,58 +3,48 @@
 # scores and the envfit arrow; panel E draws the PERMANOVA.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-# PCA scores with a shaded 95% t-ellipse per group (fill: group; shape: treatment) and dark grey
-# arrows (x, y, label) from the
-# origin, each named near its head, the names repelled off the points. An arrow of length 1 on an
-# axis reaches 80% of the largest score.
-pca_panel <- function(scores, variance, title, subtitle, arrows) {
-  axis <- \(i) sprintf("PC%d (%.1f%%)", i, 100 * variance[i])
-  scores <- mutate(scores, group = factor(group, FIGURE_GROUPS))
-  reach <- 0.8 * max(abs(c(scores$PC1, scores$PC2)))
-  arrows <- mutate(arrows, x = x * reach, y = y * reach)
-  ggplot(scores, aes(PC1, PC2)) +
-    stat_ellipse(
-      aes(fill = group, colour = after_scale(fill)),
-      geom = "polygon", type = "t", level = 0.95, linewidth = 0.3, alpha = 0.12,
-      show.legend = FALSE
-    ) +
-    geom_segment(
-      aes(0, 0, xend = x, yend = y), arrows,
-      arrow = grid::arrow(length = grid::unit(1.1, "mm"), type = "closed"), linewidth = 0.45,
-      colour = "grey25"
-    ) +
-    group_points() +
-    # The points and steps along each arrow join the layer unlabelled, so the names keep clear
-    # of the points and the arrows.
-    ggrepel::geom_text_repel(
-      aes(x, y, label = label),
-      bind_rows(
-        arrows, transmute(scores, x = PC1, y = PC2, label = ""),
-        cross_join(select(arrows, x, y), tibble(k = 1:9 / 10)) |>
-          transmute(x = x * k, y = y * k, label = "")
-      ),
-      size = text_mm("dense"), fontface = "bold", colour = "grey25", lineheight = 0.9,
-      box.padding = unit(1, "mm"), point.size = 2, point.padding = unit(0.5, "mm"),
-      min.segment.length = unit(2, "mm"), segment.size = 0.2, segment.colour = "grey50",
-      max.overlaps = Inf, seed = SEED
-    ) +
-    scale_x_continuous(expand = expansion(mult = 0.15)) +
-    scale_y_continuous(expand = expansion(mult = 0.1)) +
-    labs(x = axis(1), y = axis(2), title = title, subtitle = subtitle) +
-    theme_figure()
-}
-
 pca <- readRDS(output_path("02_Statistics", "04_PCA", "pca.rds"))
-MITO_LABEL <- "MitoCarta share\n(envfit)"
-proteins <- format(pca$proteins, big.mark = ",")
+scores <- mutate(pca$proteome_scores, group = factor(group, FIGURE_GROUPS))
+axis_title <- \(i) sprintf("PC%d (%.1f%%)", i, 100 * pca$proteome_variance[i])
+# The envfit arrow has unit length; it is drawn to 80% of the largest score.
+reach <- 0.8 * max(abs(c(scores$PC1, scores$PC2)))
+arrow <- with(pca$mito_vector, tibble(
+  x = PC1 * reach, y = PC2 * reach, label = "MitoCarta share\n(envfit)"
+))
 
-plot <- pca_panel(
-  pca$proteome_scores, pca$proteome_variance, "Normalised Proteome",
-  str_glue(
-    "{proteins} proteins; {nrow(pca$proteome_scores)} mice"
-  ),
-  with(pca$mito_vector, tibble(x = PC1, y = PC2, label = MITO_LABEL))
-)
+plot <- ggplot(scores, aes(PC1, PC2)) +
+  stat_ellipse(
+    aes(fill = group, colour = after_scale(fill)),
+    geom = "polygon", type = "t", level = 0.95, linewidth = 0.3, alpha = 0.12,
+    show.legend = FALSE
+  ) +
+  geom_segment(
+    aes(0, 0, xend = x, yend = y), arrow,
+    arrow = grid::arrow(length = grid::unit(1.1, "mm"), type = "closed"), linewidth = 0.45,
+    colour = "grey25"
+  ) +
+  group_points() +
+  # The points and steps along the arrow join the layer unlabelled, so the name keeps clear
+  # of the points and the arrow.
+  ggrepel::geom_text_repel(
+    aes(x, y, label = label),
+    bind_rows(
+      arrow, transmute(scores, x = PC1, y = PC2, label = ""),
+      cross_join(select(arrow, x, y), tibble(k = 1:9 / 10)) |>
+        transmute(x = x * k, y = y * k, label = "")
+    ),
+    size = text_mm("dense"), fontface = "bold", colour = "grey25", lineheight = 0.9,
+    box.padding = unit(1, "mm"), point.size = 2, point.padding = unit(0.5, "mm"),
+    min.segment.length = unit(2, "mm"), segment.size = 0.2, segment.colour = "grey50",
+    max.overlaps = Inf, seed = SEED
+  ) +
+  scale_x_continuous(expand = expansion(mult = 0.15)) +
+  scale_y_continuous(expand = expansion(mult = 0.1)) +
+  labs(
+    x = axis_title(1), y = axis_title(2), title = "Normalised Proteome",
+    subtitle = str_glue("{format(pca$proteins, big.mark = \",\")} proteins; {nrow(scores)} mice")
+  ) +
+  theme_figure()
 
 list(
   plot = plot,

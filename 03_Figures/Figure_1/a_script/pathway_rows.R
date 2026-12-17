@@ -15,36 +15,6 @@ theme_key <- function() {
   )
 }
 
-# The columns the contrast and trait grids share, for the sets in terms: the fgsea result in each
-# contrast, then the association fgsea at each trait in females and in males, one row per cell in
-# column order. column, column_block and label are the grid's columns; fdr is BH.
-contrast_trait_cells <- function(enr, terms) {
-  contrasts <- enr$results |>
-    filter(term %in% terms) |>
-    transmute(
-      column_block = "Contrast", column = contrast, label = CONTRAST_NAMES[contrast], contrast,
-      term, collection, universe, NES, p, fdr = padj, shown
-    )
-  traits <- enr$association_fgsea |>
-    filter(term %in% terms) |>
-    transmute(
-      column_block = TRAIT_BLOCKS[sex],
-      column = paste(sex, phenotype), label = TRAIT_SHORT[phenotype], sex, phenotype, term,
-      collection, universe, NES, p = fgsea_p, fdr = fgsea_fdr, shown
-    )
-  bind_rows(contrasts, traits) |>
-    arrange(
-      factor(column_block, COLUMN_BLOCKS), match(contrast, COMPARISON_CONTRASTS),
-      match(phenotype, names(TRAIT_SHORT))
-    ) |>
-    relocate(sex, phenotype, .after = contrast)
-}
-# Those cells' columns, for dot_grid() and set_count_bars().
-contrast_trait_columns <- function(cells) {
-  columns <- distinct(cells, column, column_block, label)
-  grid_columns(set_names(columns$column, columns$label), columns$column_block)
-}
-
 # Each set once per figure: block by block in factor order, the first n candidates (already in
 # display order) that no earlier block lists and that 03_Enrichment did not fold into a stronger
 # set (folded_into), so two databases' names for the same proteins take one row.
@@ -132,15 +102,34 @@ trait_rows <- function(enr, each_way = TRAIT_ROWS, skip = character()) {
   mutate(rows, row = factor(row, rev(row)))
 }
 
-# The contrast and trait grid of Figure 1 for rows: every row
-# in every column of the column blocks asked for, its NES and FDR, ringed at FDR <= 0.05 and boxed
-# in the column that chose it.
+# The contrast and trait grid of Figure 1 for rows: every row in every column of the column blocks
+# asked for (the fgsea result in each contrast, then the association fgsea at each trait in females
+# and in males), its NES and BH FDR, ringed at FDR <= 0.05 and boxed in the column that chose it.
 contrast_trait_grid <- function(enr, rows, title, subtitle, blocks = COLUMN_BLOCKS, ...) {
-  cells <- contrast_trait_cells(enr, rows$term) |>
+  contrasts <- enr$results |>
+    filter(term %in% rows$term) |>
+    transmute(
+      column_block = "Contrast", column = contrast, label = CONTRAST_NAMES[contrast], contrast,
+      term, collection, universe, NES, p, fdr = padj, shown
+    )
+  traits <- enr$association_fgsea |>
+    filter(term %in% rows$term) |>
+    transmute(
+      column_block = TRAIT_BLOCKS[sex],
+      column = paste(sex, phenotype), label = TRAIT_SHORT[phenotype], sex, phenotype, term,
+      collection, universe, NES, p = fgsea_p, fdr = fgsea_fdr, shown
+    )
+  cells <- bind_rows(contrasts, traits) |>
+    arrange(
+      factor(column_block, COLUMN_BLOCKS), match(contrast, COMPARISON_CONTRASTS),
+      match(phenotype, names(TRAIT_SHORT))
+    ) |>
+    relocate(sex, phenotype, .after = contrast) |>
     filter(column_block %in% blocks) |>
     inner_join(select(rows, term, row, block, shade), by = "term") |>
     arrange(block, match(term, rows$term))
-  columns <- contrast_trait_columns(cells)
+  columns <- distinct(cells, column, column_block, label)
+  columns <- grid_columns(set_names(columns$column, columns$label), columns$column_block)
   grid <- dot_grid(
     transmute(cells,
       column = factor(column, columns$key), column_block = factor(column_block, blocks),
@@ -152,22 +141,10 @@ contrast_trait_grid <- function(enr, rows, title, subtitle, blocks = COLUMN_BLOC
   list(grid = grid, cells = cells, columns = columns)
 }
 
-# 03_Enrichment's counts of significant sets per test, direction and database, keyed to the
-# columns of the contrast and trait grids.
-column_counts <- function(enr) {
-  enr$set_counts |>
-    mutate(
-      column_block = if_else(is.na(contrast), TRAIT_BLOCKS[sex], "Contrast"),
-      column = coalesce(contrast, paste(sex, phenotype)),
-      label = coalesce(CONTRAST_NAMES[contrast], TRAIT_SHORT[phenotype]),
-      .before = 1
-    )
-}
-
 # The count bars under a contrast or trait grid of Figure 1: the distinct sets at FDR <= ALPHA in
 # each of the grid's columns, rising above zero and falling below, stacked by database, with the
 # totals printed. Every column keeps its place, empty or not, and the y range is that of every
-# column of column_counts(), so the two panels' bars share one scale.
+# column of counts, so the two panels' bars share one scale.
 column_count_bars <- function(counts, columns) {
   bars <- counts |>
     filter(distinct_fdr_le_0.05 > 0) |>
@@ -216,12 +193,14 @@ column_count_bars <- function(counts, columns) {
 # One column beside a dot grid, in its row blocks: each row's fibre r (03_Enrichment's fibre_r, the
 # within-group r of its leading-edge mean with the contractile fibre score), printed on a tile
 # shaded by |r|. rows holds row, block and fibre_r.
-fibre_label <- \(r) minus_sign(drop_zero(r, "%+.2f"))
 fibre_column <- function(rows, header = "Fibre r") {
   ggplot(mutate(rows, header = header), aes(header, row)) +
     geom_tile(aes(fill = abs(fibre_r)), width = 1, height = 0.88) +
     geom_text(
-      aes(label = fibre_label(fibre_r), colour = I(if_else(abs(fibre_r) > 0.6, "white", "grey10"))),
+      aes(
+        label = minus_sign(drop_zero(fibre_r, "%+.2f")),
+        colour = I(if_else(abs(fibre_r) > 0.6, "white", "grey10"))
+      ),
       size = text_mm("dense")
     ) +
     ggh4x::facet_grid2(block ~ header,
@@ -241,7 +220,13 @@ fibre_column <- function(rows, header = "Fibre r") {
 # and the panel's tables; chosen names the columns that say which test chose each row.
 pathway_panel <- function(enr, rows, title, subtitle, blocks, chosen) {
   drawn <- contrast_trait_grid(enr, rows, title, subtitle, blocks = blocks)
-  counts <- column_counts(enr)
+  counts <- enr$set_counts |>
+    mutate(
+      column_block = if_else(is.na(contrast), TRAIT_BLOCKS[sex], "Contrast"),
+      column = coalesce(contrast, paste(sex, phenotype)),
+      label = coalesce(CONTRAST_NAMES[contrast], TRAIT_SHORT[phenotype]),
+      .before = 1
+    )
   list(
     plot = list(
       grid = drawn$grid + theme_key() + theme(

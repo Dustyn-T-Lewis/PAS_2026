@@ -67,45 +67,11 @@ fold_overlapping <- function(sets, shared = 0.5) {
   into
 }
 
-# Links (from, to) with both ends among genes, and that count against draws of as many genes from
-# the universe matched on degree: each gene is replaced by one from its own tenth of the
-# universe's link counts, so a set of well-connected proteins cannot look connected for that
-# reason alone. p is the share of draws with at least as many links. Seed before calling.
-degree_matched_links <- function(genes, universe, links, draws, bins = 10) {
-  links_among <- \(genes) sum(links$from %in% genes & links$to %in% genes)
-  degree <- table(factor(c(links$from, links$to), levels = universe))
-  bin <- set_names(dplyr::ntile(as.numeric(degree), bins), universe)
-  pools <- split(universe, bin)
-  need <- table(bin[genes])
-  observed <- links_among(genes)
-  null <- replicate(draws, {
-    links_among(unlist(imap(need, \(n, b) pools[[b]][sample.int(length(pools[[b]]), n)])))
-  })
-  tibble(
-    proteins = length(genes), links = observed, expected = mean(null),
-    p = (sum(null >= observed) + 1) / (draws + 1)
-  )
-}
-
 # A set is tested when this many of its genes are detected in the universe (fgsea's minSize and
 # maxSize); 04_Gene_Sets trims the lists to it and 03_Enrichment passes it to fgsea.
 TEST_WINDOW <- list(full = c(15, 500), mito = c(10, 500))
 # The side lists' smallest set on the same count; 03_Enrichment sets the upper bounds.
 SIDE_LIST_MIN <- c(compartments = 15, literature = 5)
-
-# Jaccard index (shared / union) between every set of a and every set of b, each a list of members.
-jaccard <- function(a, b = a) {
-  genes <- unique(c(unlist(a), unlist(b)))
-  incidence <- \(x) {
-    matrix(vapply(x, \(m) genes %in% m, logical(length(genes))), length(genes),
-      dimnames = list(NULL, names(x))
-    )
-  }
-  ia <- incidence(a)
-  ib <- incidence(b)
-  shared <- crossprod(ia, ib)
-  shared / (outer(colSums(ia), colSums(ib), `+`) - shared)
-}
 
 # The ranking fgsea tests, from a protein table (feature, gene, t, AveExpr): each protein's t, one
 # protein per gene by abundance, named by DIA-NN's first symbol, the name singscore and the
@@ -213,15 +179,12 @@ dpcquant_cached <- function(y, slope, dir) {
 
 # Median centring is written out: limma's "scale" divides by column medians, which suits unlogged
 # intensities; these values are log2.
-normalize <- function(E, method) {
-  switch(method,
-    none = E,
-    median = {
-      medians <- apply(E, 2, median)
-      sweep(E, 2, medians) + mean(medians)
-    },
-    limma::normalizeBetweenArrays(E, method)
-  )
+normalise_columns <- function(E, method) {
+  if (method != "median") {
+    return(limma::normalizeBetweenArrays(E, method))
+  }
+  medians <- apply(E, 2, median)
+  sweep(E, 2, medians) + mean(medians)
 }
 
 first_symbol <- \(genes) str_split_i(genes, ";", 1)

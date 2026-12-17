@@ -75,7 +75,7 @@ globin <- str_detect(y$genes$Genes, "^Hb[ab]")
 linear <- replace(2^y$E, is.na(y$E), 0)
 hb_index <- log2(colSums(linear[globin, ]) / colSums(linear))
 hb_index <- hb_index - mean(hb_index)
-summary_entering <- step_summary(y, "q-value filters passed", signal_start)
+filter_log <- step_summary(y, "q-value filters passed", signal_start)
 
 crap_only <- str_split(y$genes$Protein.Ids, ";") |>
   map_lgl(\(m) all(str_starts(m, "cRAP-")))
@@ -91,14 +91,13 @@ crap_detected <- tibble(
   arrange(desc(pct_signal))
 
 y <- y[!crap_only, ]
-
-summary_start <- step_summary(y, "cRAP groups removed", signal_start)
+filter_log <- add_row(filter_log, step_summary(y, "cRAP groups removed", signal_start))
 
 y <- filterNonProteotypicPeptides(y)
-summary_proteotypic <- step_summary(y, "shared peptides removed", signal_start)
+filter_log <- add_row(filter_log, step_summary(y, "shared peptides removed", signal_start))
 
 y <- filterCompoundProteins(y)
-summary_compound <- step_summary(y, "compound groups removed", signal_start)
+filter_log <- add_row(filter_log, step_summary(y, "compound groups removed", signal_start))
 
 contaminant <- str_split(y$genes$Genes, ";") |>
   map_lgl(\(g) isTRUE(all(str_detect(g, CONTAMINANT_FAMILIES))))
@@ -111,11 +110,7 @@ removed <- tibble(
   arrange(desc(pct_signal))
 
 y <- y[!contaminant, ]
-summary_contaminants <- step_summary(y, "contaminants removed", signal_start)
-
-filter_log <- bind_rows(
-  summary_entering, summary_start, summary_proteotypic, summary_compound, summary_contaminants
-)
+filter_log <- add_row(filter_log, step_summary(y, "contaminants removed", signal_start))
 
 saveRDS(
   list(y = y, run_qc = run_qc, filter_log = filter_log, hb_index = hb_index),

@@ -43,7 +43,7 @@ requantify <- function(slope) {
 }
 renormalise <- function(method) {
   y <- baseline_y
-  y$E <- normalize(y$E, method)
+  y$E <- normalise_columns(y$E, method)
   y
 }
 variant <- \(y = baseline_y, design = study_design$design, weights = TRUE) {

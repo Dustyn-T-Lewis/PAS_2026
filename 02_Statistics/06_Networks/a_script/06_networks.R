@@ -74,6 +74,26 @@ links <- readr::read_delim(
   ) |>
   filter(!is.na(from), !is.na(to), from < to)
 
+# Links (from, to) with both ends among genes, and that count against draws of as many genes from
+# the universe matched on degree: each gene is replaced by one from its own tenth of the
+# universe's link counts, so a set of well-connected proteins cannot look connected for that
+# reason alone. p is the share of draws with at least as many links.
+degree_matched_links <- function(genes, universe, links, draws, bins = 10) {
+  links_among <- \(genes) sum(links$from %in% genes & links$to %in% genes)
+  degree <- table(factor(c(links$from, links$to), levels = universe))
+  bin <- set_names(dplyr::ntile(as.numeric(degree), bins), universe)
+  pools <- split(universe, bin)
+  need <- table(bin[genes])
+  observed <- links_among(genes)
+  null <- replicate(draws, {
+    links_among(unlist(imap(need, \(n, b) pools[[b]][sample.int(length(pools[[b]]), n)])))
+  })
+  tibble(
+    proteins = length(genes), links = observed, expected = mean(null),
+    p = (sum(null >= observed) + 1) / (draws + 1)
+  )
+}
+
 changed <- proteins |>
   filter(P.Value <= ALPHA, gene %in% detected) |>
   mutate(direction = if_else(logFC > 0, "higher", "lower"))

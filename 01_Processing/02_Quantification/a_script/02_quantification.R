@@ -48,7 +48,7 @@ boxplot(pct_mito ~ group, outline = FALSE, ylab = "% signal from MitoCarta prote
 stripchart(pct_mito ~ group, vertical = TRUE, add = TRUE, pch = 16)
 
 universes <- list(full = rep(TRUE, nrow(proteins)), mito = proteins$genes$is_mito)
-E_norm <- list(full = proteins$E, mito = normalize(proteins$E[universes$mito, ], "median"))
+E_norm <- list(full = proteins$E, mito = normalise_columns(proteins$E[universes$mito, ], "median"))
 
 limma::plotDensities(E_norm$full, group = group, col = GROUP_COLOURS[levels(group)])
 plotMDSUsingSEs(proteins, pch = 16, col = GROUP_COLOURS[as.character(group)])

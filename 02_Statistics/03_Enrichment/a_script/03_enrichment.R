@@ -137,13 +137,10 @@ results <- left_join(results,
   fold(results, contrast, universe, direction),
   by = c("contrast", "universe", "direction", "term")
 )
+association_fgsea <- mutate(association_fgsea, direction = if_else(NES > 0, "up", "down"))
 association_fgsea <- association_fgsea |>
-  mutate(direction = if_else(NES > 0, "up", "down")) |>
   left_join(
-    association_fgsea |>
-      mutate(direction = if_else(NES > 0, "up", "down")) |>
-      rename(padj = fgsea_fdr, p = fgsea_p) |>
-      fold(phenotype, universe, direction),
+    fold(rename(association_fgsea, padj = fgsea_fdr, p = fgsea_p), phenotype, universe, direction),
     by = c("phenotype", "universe", "direction", "term")
   )
 

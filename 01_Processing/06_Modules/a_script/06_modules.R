@@ -153,6 +153,20 @@ guards <- imap(nuisance, \(v, k) {
 }) |>
   list_rbind()
 
+# Jaccard index (shared / union) between every set of a and every set of b, each a list of members.
+jaccard <- function(a, b = a) {
+  genes <- unique(c(unlist(a), unlist(b)))
+  incidence <- \(x) {
+    matrix(vapply(x, \(m) genes %in% m, logical(length(genes))), length(genes),
+      dimnames = list(NULL, names(x))
+    )
+  }
+  ia <- incidence(a)
+  ib <- incidence(b)
+  shared <- crossprod(ia, ib)
+  shared / (outer(colSums(ia), colSums(ib), `+`) - shared)
+}
+
 full_members <- members(colours)[modules]
 set.seed(SEED)
 draws <- map(seq_len(N_DRAWS), \(i) {

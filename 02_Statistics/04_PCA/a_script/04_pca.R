@@ -29,32 +29,24 @@ permanova_of <- function(distances, terms = "sex * treatment") {
     as_tibble(rownames = "term") |>
     select(term, df = Df, r2 = R2, f = `F`, p = `Pr(>F)`)
 }
-ordinate <- function(x, scale) {
-  pca <- prcomp(x, center = TRUE, scale. = scale)
-  variance <- pca$sdev^2 / sum(pca$sdev^2)
-  distances <- dist(if (scale) scale(x) else x)
-  permanova <- permanova_of(distances)
-  dispersion <- vegan::betadisper(distances, samples$group)
-  set.seed(SEED)
-  dispersion_test <- vegan::permutest(dispersion, permutations = PERMUTATIONS)
-  list(
-    pca = pca, variance = variance, permanova = permanova,
-    dispersion = dispersion, dispersion_p = dispersion_test$tab[1, "Pr(>F)"]
-  )
-}
 E <- quant$E_norm$full
-proteome <- ordinate(t(E), scale = FALSE)
+pca <- prcomp(t(E), center = TRUE, scale. = FALSE)
+variance <- pca$sdev^2 / sum(pca$sdev^2)
+permanova <- permanova_of(dist(t(E)))
+dispersion <- vegan::betadisper(dist(t(E)), samples$group)
+set.seed(SEED)
+dispersion_p <- vegan::permutest(dispersion, permutations = PERMUTATIONS)$tab[1, "Pr(>F)"]
 sv1_permanova <- permanova_of(dist(t(E)), "sv1 + sex * treatment")
-plot(proteome$dispersion, main = "Proteome dispersion")
+plot(dispersion, main = "Proteome dispersion")
 
 set.seed(SEED)
-mito_fit <- vegan::envfit(proteome$pca$x[, 1:2], samples["pct_mito"], permutations = PERMUTATIONS)
+mito_fit <- vegan::envfit(pca$x[, 1:2], samples["pct_mito"], permutations = PERMUTATIONS)
 mito_vector <- tibble(
   PC1 = mito_fit$vectors$arrows[1, 1], PC2 = mito_fit$vectors$arrows[1, 2],
   r2 = unname(mito_fit$vectors$r), p = unname(mito_fit$vectors$pvals)
 )
 group <- factor(samples$group, FIGURE_GROUPS)
-pc_scores <- proteome$pca$x[, 1:2]
+pc_scores <- pca$x[, 1:2]
 vegan::ordiplot(pc_scores, type = "n", main = "Proteome PCA")
 points(pc_scores, pch = SEX_SHAPES[samples$sex], col = GROUP_COLOURS[as.character(group)])
 vegan::ordiellipse(pc_scores, group, kind = "sd", col = GROUP_COLOURS[levels(group)])
@@ -62,12 +54,12 @@ plot(mito_fit, col = "grey20")
 legend("topleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
 invisible(dev.off())
 
-proteome_scores <- bind_cols(as_tibble(proteome$pca$x[, seq_len(N_COMPONENTS)]), samples)
+proteome_scores <- bind_cols(as_tibble(pca$x[, seq_len(N_COMPONENTS)]), samples)
 
 saveRDS(
   list(
-    proteome_scores = proteome_scores, proteome_variance = proteome$variance,
-    permanova = proteome$permanova, mito_vector = mito_vector,
+    proteome_scores = proteome_scores, proteome_variance = variance,
+    permanova = permanova, mito_vector = mito_vector,
     sv1_permanova = sv1_permanova, permutations = PERMUTATIONS, proteins = nrow(E)
   ),
   file.path(out$data, "pca.rds")
@@ -75,10 +67,8 @@ saveRDS(
 write_workbook(
   list(
     proteome_scores = mutate(proteome_scores, sex = SEX_NAMES[sex]),
-    proteome_variance = tibble(component = seq_along(proteome$variance), share = proteome$variance),
-    permanova = mutate(proteome$permanova, dispersion_p = c(
-      proteome$dispersion_p, rep(NA, nrow(proteome$permanova) - 1)
-    )),
+    proteome_variance = tibble(component = seq_along(variance), share = variance),
+    permanova = mutate(permanova, dispersion_p = c(dispersion_p, rep(NA, nrow(permanova) - 1))),
     mito_vector = mito_vector,
     sv1_permanova = sv1_permanova
   ),
