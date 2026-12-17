@@ -56,15 +56,19 @@ stringdb <- STRINGdb::STRINGdb$new(
   version = "12.0", species = 10090, score_threshold = SCORE, network_type = "physical",
   input_directory = string
 )
-ids <- stringdb$map(data.frame(gene = unique(proteins$gene)), "gene", removeUnmappedRows = TRUE)
-detected <- ids$gene
+string_ids <- stringdb$map(
+  data.frame(gene = unique(proteins$gene)), "gene",
+  removeUnmappedRows = TRUE
+)
+detected <- string_ids$gene
 links <- readr::read_delim(
   file.path(string, "10090.protein.physical.links.v12.0.txt.gz"),
   delim = " ", show_col_types = FALSE
 ) |>
   filter(combined_score >= SCORE) |>
   transmute(
-    from = ids$gene[match(protein1, ids$STRING_id)], to = ids$gene[match(protein2, ids$STRING_id)],
+    from = string_ids$gene[match(protein1, string_ids$STRING_id)],
+    to = string_ids$gene[match(protein2, string_ids$STRING_id)],
     score = combined_score
   ) |>
   filter(!is.na(from), !is.na(to), from < to)

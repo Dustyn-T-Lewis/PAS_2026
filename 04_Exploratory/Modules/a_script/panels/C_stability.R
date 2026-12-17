@@ -3,12 +3,16 @@
 # module's colour a swatch by its name, as in panel F.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
-draws <- mutate(m$stability_draws, module = factor(module, rev(m$modules)))
+modules <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+draws <- mutate(modules$stability_draws, module = factor(module, rev(modules$modules)))
 
 plot <- ggplot(draws, aes(jaccard, module)) +
-  annotate("rect", xmin = m$settings$reform, xmax = 1, ymin = -Inf, ymax = Inf, fill = "grey94") +
-  geom_vline(xintercept = m$settings$reform, linetype = "22", linewidth = 0.3, colour = "grey40") +
+  annotate("rect",
+    xmin = modules$settings$reform, xmax = 1, ymin = -Inf, ymax = Inf, fill = "grey94"
+  ) +
+  geom_vline(
+    xintercept = modules$settings$reform, linetype = "22", linewidth = 0.3, colour = "grey40"
+  ) +
   geom_boxplot(
     outlier.size = 0.3, linewidth = 0.2, width = 0.65, colour = "grey25", fill = "grey80"
   ) +
@@ -21,11 +25,11 @@ plot <- ggplot(draws, aes(jaccard, module)) +
   labs(
     x = "Best-match Jaccard", y = NULL, title = "Do the Modules Re-Form?",
     subtitle = sprintf(
-      "%d rebuilds on %d of 5 mice per group; shaded: re-forms", m$settings$n_draws,
-      m$settings$per_group
+      "%d rebuilds on %d of 5 mice per group; shaded: re-forms", modules$settings$n_draws,
+      modules$settings$per_group
     )
   ) +
   theme_figure() +
   theme(panel.grid.major.y = element_blank())
 
-list(plot = plot, data = m$stability_draws)
+list(plot = plot, data = modules$stability_draws)

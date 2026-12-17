@@ -4,15 +4,15 @@
 # 0.05.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+modules <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 NUISANCE_LABELS <- c(
   sv1_before = "sv1, before\nremoval", run_depth = "Run depth",
   mito_share = "MitoCarta\nshare", contractile = "Contractile\nscore"
 )
-guards <- m$guards |>
+guards <- modules$guards |>
   filter(nuisance %in% names(NUISANCE_LABELS)) |>
   mutate(
-    module = factor(module, rev(m$modules)),
+    module = factor(module, rev(modules$modules)),
     nuisance = factor(NUISANCE_LABELS[nuisance], NUISANCE_LABELS)
   )
 
@@ -35,4 +35,4 @@ plot <- ggplot(guards, aes(nuisance, module)) +
   theme_figure() +
   theme(panel.grid.major = element_blank())
 
-list(plot = plot, data = filter(m$guards, nuisance %in% names(NUISANCE_LABELS)))
+list(plot = plot, data = filter(modules$guards, nuisance %in% names(NUISANCE_LABELS)))

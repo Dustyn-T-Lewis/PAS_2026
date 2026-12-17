@@ -230,13 +230,6 @@ collapse_members <- \(x) map_chr(x, \(m) paste(m, collapse = ";"))
 # it controls no error rate, and Π <= 0.05 can include proteins with p > 0.05.
 pi_score <- \(p, logfc) p^abs(logfc)
 
-tier_counts <- function(p, fdr) {
-  tibble(
-    tests = length(p), p_le_0.05 = sum(p <= ALPHA), fdr_le_0.10 = sum(fdr <= FDR_LOOSE),
-    fdr_le_0.05 = sum(fdr <= ALPHA)
-  )
-}
-
 # Smallest set fgsea::fora tests when naming a STRING cluster or reading a module's content.
 LABEL_MIN_SIZE <- 10
 

@@ -9,24 +9,26 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 panels <- run_panels("Supplementary_Figure_1")
 heatmap <- panels$R_leading_edge
-p <- letter_titles(map(discard_at(panels, "R_leading_edge"), "plot"))
+plots <- letter_titles(map(discard_at(panels, "R_leading_edge"), "plot"))
 pca <- readRDS(output_path("02_Statistics", "04_PCA", "pca.rds"))
 targets <- readRDS(
   output_path("01_Processing", "02_Quantification", "proteins.rds")
 )$proteins$targets
-sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 
 # One above the other, each row as tall as the other's, with one key for both grids.
 rows_of <- \(plot) nrow(distinct(plot$data, row))
 pages <- list(
-  (p$A_filtering | p$B_run_depth) / p$C_mito_share,
-  (p$D_proteome_pca | p$E_permanova) / p$F_pellet + plot_layout(heights = c(1, 0.75)),
-  p$G_volcano_rings,
-  p$H_top_proteins | (p$I_female_vs_male / p$J_nes_scatter) + plot_layout(widths = c(1, 1.1)),
-  p$K_variant_counts / p$L_variant_proteins + plot_layout(heights = c(0.55, 1)),
-  p$M_models / p$N_model_counts / p$O_model_rows + plot_layout(heights = c(0.3, 0.3, 1)),
-  p$P_compartments / p$Q_literature + plot_layout(
-    guides = "collect", heights = c(rows_of(p$P_compartments), rows_of(p$Q_literature))
+  (plots$A_filtering | plots$B_run_depth) / plots$C_mito_share,
+  (plots$D_proteome_pca | plots$E_permanova) / plots$F_pellet + plot_layout(heights = c(1, 0.75)),
+  plots$G_volcano_rings,
+  plots$H_top_proteins | (plots$I_female_vs_male / plots$J_nes_scatter) +
+    plot_layout(widths = c(1, 1.1)),
+  plots$K_variant_counts / plots$L_variant_proteins + plot_layout(heights = c(0.55, 1)),
+  plots$M_models / plots$N_model_counts / plots$O_model_rows +
+    plot_layout(heights = c(0.3, 0.3, 1)),
+  plots$P_compartments / plots$Q_literature + plot_layout(
+    guides = "collect", heights = c(rows_of(plots$P_compartments), rows_of(plots$Q_literature))
   )
 ) |>
   map(\(page) page & theme(legend.position = "bottom", legend.box = "vertical"))
@@ -43,7 +45,7 @@ legend <- page_legends(
     sex_r2 = sprintf("%.2f", filter(pca$permanova, term == "sex")$r2),
     sv1_r2 = sprintf("%.2f", filter(pca$sv1_permanova, term == "sv1")$r2),
     sv1_sex_r2 = sprintf("%.2f", filter(pca$sv1_permanova, term == "sex")$r2),
-    top_n = sens$top_n, compartment_min = SIDE_LIST_MIN[["compartments"]],
+    top_n = sensitivity$top_n, compartment_min = SIDE_LIST_MIN[["compartments"]],
     top_proteins = panels$H_top_proteins$rows_per_block,
     pathways = heatmap$pathways, rows = heatmap$rows, clip = heatmap$clip
   )

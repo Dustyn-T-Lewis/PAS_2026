@@ -29,14 +29,14 @@ PER_GROUP <- 4
 REFORM <- 0.5
 
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
-d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
-gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
+study_design <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- quant$proteins$targets
 E <- quant$E_norm$full
 
 open_report(out)
 
-sv1 <- d$design[, "sv1"]
+sv1 <- study_design$design[, "sv1"]
 adjusted <- limma::removeBatchEffect(E,
   covariates = sv1, design = model.matrix(~ 0 + targets$group)
 )
@@ -101,10 +101,10 @@ plotEigengeneNetworks(orderMEs(as.data.frame(eigengenes)), "",
 )
 invisible(dev.off())
 centred_eigengenes <- moduleEigengenes(centred, colours, excludeGrey = TRUE)$eigengenes
-kme <- as.matrix(signedKME(centred, centred_eigengenes,
+module_membership <- as.matrix(signedKME(centred, centred_eigengenes,
   corFnc = "bicor", corOptions = BICOR_TEXT
 ))
-colnames(kme) <- str_remove(colnames(kme), "^kME")
+colnames(module_membership) <- str_remove(colnames(module_membership), "^kME")
 
 genes <- quant$proteins$genes[rownames(E), ]
 observed <- quant$proteins$other$n.observations[rownames(E), targets$sample_id] > 0
@@ -112,11 +112,13 @@ membership <- tibble(
   protein = rownames(E), gene = first_symbol(genes$Genes), module = unname(colours),
   is_mito = genes$is_mito, inferred_share = 1 - rowMeans(observed)
 ) |>
-  mutate(kME = kme[cbind(match(protein, rownames(kme)), match(module, colnames(kme)))])
+  mutate(kME = module_membership[cbind(
+    match(protein, rownames(module_membership)), match(module, colnames(module_membership))
+  )])
 
 # Module content: fgsea::fora of each module's genes against every detected gene, on the tested
 # Hallmark, Reactome (disease branch already out), GO:BP and MitoCarta sets.
-content_sets <- c(gs$tested$full[c("Hallmark", "Reactome", "GO:BP")], gs$tested$mito)
+content_sets <- c(gene_sets$tested$full[c("Hallmark", "Reactome", "GO:BP")], gene_sets$tested$mito)
 set_collection <- collection_of(content_sets)
 universe <- setdiff(unique(membership$gene), c("", NA))
 content <- map(set_names(modules), \(m) {
@@ -138,10 +140,10 @@ content <- map(set_names(modules), \(m) {
 # sv1-adjusted eigengenes.
 nuisance <- list(
   sv1_before = list(x = sv1, me = eigengenes_before),
-  run_depth = list(x = d$surrogate$run_depth_log2, me = eigengenes),
+  run_depth = list(x = study_design$surrogate$run_depth_log2, me = eigengenes),
   mito_share = list(x = quant$pct_mito[targets$sample_id], me = eigengenes),
   contractile = list(
-    x = composition_score(quant, gs$composition$go_muscle_fiber)$score, me = eigengenes
+    x = composition_score(quant, gene_sets$composition$go_muscle_fiber)$score, me = eigengenes
   )
 )
 guards <- imap(nuisance, \(v, k) {

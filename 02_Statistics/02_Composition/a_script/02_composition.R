@@ -19,10 +19,10 @@ MEASURES <- c(
 out <- stage_paths("02_Statistics", "02_Composition")
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 filtered <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))
-gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
+gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- as_tibble(quant$proteins$targets)
 
-scored <- map(gs$composition, \(symbols) composition_score(quant, symbols))
+scored <- map(gene_sets$composition, \(symbols) composition_score(quant, symbols))
 members <- imap(scored, \(s, measure) {
   tibble(
     measure = measure, protein = s$proteins,
@@ -33,7 +33,7 @@ members <- imap(scored, \(s, measure) {
 
 signal_share <- \(keep, E) 100 * colSums(2^E[keep, ]) / colSums(2^E)
 contractile <- map_lgl(
-  str_split(quant$proteins$genes$Genes, ";"), \(g) any(g %in% gs$composition$go_muscle_fiber)
+  str_split(quant$proteins$genes$Genes, ";"), \(g) any(g %in% gene_sets$composition$go_muscle_fiber)
 )
 
 pellet <- targets |>

@@ -17,7 +17,7 @@ ROW_MM <- c(min = 1.3, max = 2.4)
 # Above a half's rows (group titles and bar, the tick numbers), and the gap between pathways.
 HALF_FRAME_MM <- 14
 GAP_MM <- 1
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 observed <- quant$proteins$other$n.observations
@@ -33,7 +33,7 @@ protein_of <- fit$protein_contrasts |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
   filter(one_per_gene(feature, gene, AveExpr), .by = universe) |>
   select(universe, gene, feature)
-sets <- contrast_rows(enr) |>
+sets <- contrast_rows(enrichment) |>
   mutate(number = row_number(), name = sprintf("%d  %s", number, label), .by = block)
 pairs <- sets |>
   transmute(block, number, name, universe, gene = str_split(leading_edge, ";")) |>

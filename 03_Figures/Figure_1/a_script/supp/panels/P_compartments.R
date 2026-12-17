@@ -3,8 +3,8 @@
 # female NES, FDR <= 0.05 ringed.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-compartments <- enr$compartments
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+compartments <- enrichment$compartments
 rows <- compartments |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
   arrange(desc(NES)) |>

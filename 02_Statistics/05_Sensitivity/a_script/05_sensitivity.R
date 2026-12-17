@@ -25,16 +25,16 @@ TOP_N <- 50
 out <- stage_paths("02_Statistics", "05_Sensitivity")
 filtered <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
-d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
-gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
+study_design <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 targets <- quant$proteins$targets
-group_cols <- setdiff(colnames(d$design), "sv1")
-groups <- d$design[, group_cols]
-ys <- map(set_names(names(quant$universes)), \(u) protein_elist(quant, u))
-baseline_y <- ys$full
+group_cols <- setdiff(colnames(study_design$design), "sv1")
+groups <- study_design$design[, group_cols]
+universe_elists <- map(set_names(names(quant$universes)), \(u) protein_elist(quant, u))
+baseline_y <- universe_elists$full
 
 requantify <- function(slope) {
   q <- dpcquant_cached(filtered$y, slope, out$data)[rownames(baseline_y), ]
@@ -46,12 +46,12 @@ renormalise <- function(method) {
   y$E <- normalize(y$E, method)
   y
 }
-variant <- \(y = baseline_y, design = d$design, weights = TRUE) {
+variant <- \(y = baseline_y, design = study_design$design, weights = TRUE) {
   list(y = y, design = design, weights = weights)
 }
 kept <- targets$sample_id != REINJECTED
 composition <- cbind(
-  d$design,
+  study_design$design,
   mito_share = pellet$mito_share, contractile_share = pellet$contractile_share
 )
 variants <- c(
@@ -62,12 +62,14 @@ variants <- c(
   )),
   list(
     `run depth instead of sv1` = variant(
-      design = cbind(groups, depth = d$surrogate$run_depth_log2)
+      design = cbind(groups, depth = study_design$surrogate$run_depth_log2)
     ),
     `no adjustment` = variant(design = groups),
     `no sample weights` = variant(weights = FALSE),
-    `without M PAS mouse 1` = variant(baseline_y[, kept], d$design[kept, ]),
-    `MitoCarta share added` = variant(design = cbind(d$design, mito_share = pellet$mito_share)),
+    `without M PAS mouse 1` = variant(baseline_y[, kept], study_design$design[kept, ]),
+    `MitoCarta share added` = variant(
+      design = cbind(study_design$design, mito_share = pellet$mito_share)
+    ),
     `composition shares added` = variant(design = composition)
   )
 )
@@ -75,7 +77,7 @@ variants <- c(
 fit_variant <- function(v) {
   map(set_names(COMPARISON_CONTRASTS), \(cn) {
     contrast <- set_names(rep(0, ncol(v$design)), colnames(v$design))
-    contrast[group_cols] <- d$contrasts[group_cols, cn]
+    contrast[group_cols] <- study_design$contrasts[group_cols, cn]
     f <- fit_contrast(v$y, v$design, contrast, v$weights)
     limma::topTable(f, coef = 1, number = Inf, sort.by = "none") |>
       as_tibble(rownames = "feature") |>
@@ -98,7 +100,7 @@ COMPARED <- c(
   "baseline", "no adjustment", "run depth instead of sv1", "MitoCarta share added",
   "composition shares added"
 )
-designs <- c(list(baseline = d$design), map(variants, "design"))[COMPARED]
+designs <- c(list(baseline = study_design$design), map(variants, "design"))[COMPARED]
 models <- results |>
   filter(variant %in% COMPARED) |>
   left_join(
@@ -122,13 +124,13 @@ models <- results |>
   relocate(covariates, residual_df, .after = variant)
 
 # The main model's fgsea is 03_Enrichment's; the composition model reruns it on its own t.
-model_fgsea <- imap(ys, \(y, u) {
+model_fgsea <- imap(universe_elists, \(y, u) {
   fit_variant(variant(y, composition)) |>
     left_join(genes, by = "feature") |>
     nest(.by = contrast) |>
     mutate(fgsea = map(data, \(x) {
       select(
-        fgsea_of(gene_ranks(x), gs$tested[[u]], TEST_WINDOW[[u]], collapse = FALSE),
+        fgsea_of(gene_ranks(x), gene_sets$tested[[u]], TEST_WINDOW[[u]], collapse = FALSE),
         term, NES, p, padj
       )
     })) |>
@@ -138,7 +140,9 @@ model_fgsea <- imap(ys, \(y, u) {
 }) |>
   list_rbind() |>
   mutate(model = "composition") |>
-  bind_rows(mutate(select(enr$results, contrast, universe, term, NES, p, padj), model = "main"))
+  bind_rows(
+    mutate(select(enrichment$results, contrast, universe, term, NES, p, padj), model = "main")
+  )
 set_counts <- model_fgsea |>
   summarise(sets_fdr_le_0.05 = sum(padj <= ALPHA), .by = c(model, contrast, universe)) |>
   arrange(factor(contrast, COMPARISON_CONTRASTS), universe, desc(model))
@@ -148,7 +152,10 @@ top_baseline <- results |>
   slice_min(P.Value, n = TOP_N, by = contrast, with_ties = FALSE) |>
   select(contrast, feature)
 counts <- results |>
-  reframe(tier_counts(P.Value, adj.P.Val), .by = c(variant, contrast)) |>
+  summarise(
+    tests = n(), p_le_0.05 = sum(P.Value <= ALPHA), fdr_le_0.10 = sum(adj.P.Val <= FDR_LOOSE),
+    fdr_le_0.05 = sum(adj.P.Val <= ALPHA), .by = c(variant, contrast)
+  ) |>
   left_join(
     results |>
       slice_min(P.Value, n = TOP_N, by = c(variant, contrast), with_ties = FALSE) |>

@@ -2,12 +2,12 @@
 # against every detected gene), with the overlap, p and FDR, as a table.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+modules <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 N_SETS <- 3
 
-rows <- m$content |>
+rows <- modules$content |>
   slice_min(p, n = N_SETS, by = module, with_ties = FALSE) |>
-  arrange(factor(module, m$modules), p) |>
+  arrange(factor(module, modules$modules), p) |>
   mutate(
     # Two sets from different databases can share a label, so those name their database.
     set = short_name(term),
@@ -15,8 +15,8 @@ rows <- m$content |>
     y = -row_number(),
     stats = sprintf("%d / %d", overlap, size)
   )
-modules <- summarise(rows,
-  y = mean(y), stripe = match(first(module), m$modules) %% 2 == 0,
+module_rows <- summarise(rows,
+  y = mean(y), stripe = match(first(module), modules$modules) %% 2 == 0,
   .by = module
 )
 header <- tibble(
@@ -25,11 +25,11 @@ header <- tibble(
 )
 
 plot <- ggplot(rows) +
-  geom_tile(aes(0.5, y), filter(rows, module %in% modules$module[modules$stripe]),
+  geom_tile(aes(0.5, y), filter(rows, module %in% module_rows$module[module_rows$stripe]),
     width = 1, height = 1, fill = "grey95"
   ) +
-  geom_point(aes(0.005, y, fill = module), modules, shape = 22, size = 1.8, stroke = 0.2) +
-  geom_text(aes(0.025, y, label = module), modules, hjust = 0, size = text_mm("dense")) +
+  geom_point(aes(0.005, y, fill = module), module_rows, shape = 22, size = 1.8, stroke = 0.2) +
+  geom_text(aes(0.025, y, label = module), module_rows, hjust = 0, size = text_mm("dense")) +
   geom_point(aes(0.145, y, colour = collection), shape = 15, size = 1.3) +
   geom_text(aes(0.16, y, label = set), hjust = 0, size = text_mm("dense")) +
   geom_text(aes(0.74, y, label = stats), hjust = 1, size = text_mm("dense")) +

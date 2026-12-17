@@ -67,13 +67,13 @@ slim <- GSEABase::ids(GSEABase::getOBOCollection(
 
 # Each compartment holds the genes annotated to it or any descendant.
 cc_slim <- slim[AnnotationDbi::Ontology(GO.db::GOTERM[slim]) %in% "CC"]
-cc <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
+compartment_genes <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
   keys = cc_slim, columns = "SYMBOL", keytype = "GOALL"
 )) |>
   distinct(go_id = GOALL, gene = SYMBOL) |>
   filter(!is.na(gene)) |>
   mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(GO.db::GOTERM[go_id]))))
-compartments <- list(Compartments = split(cc$gene, cc$set))
+compartments <- list(Compartments = split(compartment_genes$gene, compartment_genes$set))
 
 # GO cellular components: the composition sets 02_Composition scores, and the whole collection,
 # which titles 06_Networks' groups of physically linked proteins.

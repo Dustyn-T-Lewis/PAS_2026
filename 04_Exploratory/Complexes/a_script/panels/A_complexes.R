@@ -9,6 +9,7 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 in_scope <- \(x) filter(x, level == "complex" | collection == "MitoCarta")
 contrasts <- in_scope(fit$score_contrasts)
+associations <- in_scope(fit$score_associations)
 shown <- contrasts |>
   filter(any(P.Value <= ALPHA), .by = feature) |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
@@ -33,7 +34,7 @@ cells <- bind_rows(
       feature,
       section = "Contrast", column = CONTRAST_SHORT[contrast], r_equiv, P.Value, adj.P.Val
     ),
-  in_scope(fit$score_associations) |>
+  associations |>
     transmute(
       feature,
       section = TRAIT_BLOCKS[sex], column = TRAIT_SHORT[phenotype],
@@ -71,5 +72,8 @@ list(
     transmute(
       block = as.character(block), set = feature, label, members, column_block,
       column = as.character(column), r_equiv, p = P.Value, fdr = adj.P.Val
-    )
+    ),
+  full = map(list(score_contrasts = contrasts, score_associations = associations), \(x) {
+    rename(x, set = feature)
+  })
 )

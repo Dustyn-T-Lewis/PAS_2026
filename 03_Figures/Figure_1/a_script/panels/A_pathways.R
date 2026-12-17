@@ -7,10 +7,10 @@
 # row's mouse-level singscore p and its fibre r, which S1 Figure O draws.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 
 pathway_panel(
-  enr, contrast_rows(enr), "Pathways Shifted by PAS",
+  enrichment, contrast_rows(enrichment), "Pathways Shifted by PAS",
   "5 up, 5 down per contrast<br>box: the contrast that chose the row",
   blocks = "Contrast", chosen = c(chosen_in = "contrast")
 )

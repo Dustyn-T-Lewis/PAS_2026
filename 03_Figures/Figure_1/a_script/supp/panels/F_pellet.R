@@ -14,9 +14,9 @@ WIDTH_MM <- 135
 mice <- comp$pellet |>
   left_join(select(design$surrogate, sample_id, sv1), by = "sample_id") |>
   arrange(factor(group, FIGURE_GROUPS), sample_id)
-z <- t(scale(as.matrix(mice[names(MEASURES)])))
+z_scores <- t(scale(as.matrix(mice[names(MEASURES)])))
 sizes <- count(comp$members, measure)
-rownames(z) <- if_else(
+rownames(z_scores) <- if_else(
   names(MEASURES) %in% sizes$measure,
   sprintf("%s (%d)", MEASURES, sizes$n[match(names(MEASURES), sizes$measure)]),
   MEASURES
@@ -28,7 +28,7 @@ kind <- factor(
   ),
   c("Share of signal", "GO:CC score", "Design")
 )
-heatmap <- ComplexHeatmap::Heatmap(z,
+heatmap <- ComplexHeatmap::Heatmap(z_scores,
   name = "z", col = circlize::colorRamp2(c(-2, 0, 2), c("#C51B7D", "white", "#4D9221")),
   cluster_rows = FALSE, cluster_columns = FALSE,
   column_split = factor(mice$group, FIGURE_GROUPS), column_title = GROUP_LABELS[FIGURE_GROUPS],
@@ -42,7 +42,7 @@ heatmap <- ComplexHeatmap::Heatmap(z,
   cell_fun = \(j, i, x, y, width, height, fill) {
     if (names(MEASURES)[i] %in% SHARES) {
       grid::grid.text(sprintf("%.1f", mice[[names(MEASURES)[i]]][j]), x, y,
-        gp = le_gp("dense", col = if (abs(z[i, j]) > 1.5) "white" else "grey10")
+        gp = le_gp("dense", col = if (abs(z_scores[i, j]) > 1.5) "white" else "grey10")
       )
     }
   },

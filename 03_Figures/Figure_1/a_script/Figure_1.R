@@ -9,10 +9,10 @@ source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
 panels <- run_panels("Figure_1")
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-a <- panels$A_pathways$plot
-b <- panels$B_trait_pathways$plot
-grids <- letter_titles(list(a = a$grid, b = b$grid))
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+panel_a <- panels$A_pathways$plot
+panel_b <- panels$B_trait_pathways$plot
+grids <- letter_titles(list(a = panel_a$grid, b = panel_b$grid))
 no_key <- theme(legend.position = "none")
 # The bars' axis titles keep to their axes, not to the grids' row names above them.
 bars <- \(panel) free(panel$bars + no_key, type = "label", side = "l")
@@ -24,15 +24,15 @@ keys_of <- \(plot) {
 upright <- theme(
   legend.direction = "vertical", legend.title.position = "top", legend.box = "horizontal"
 )
-keys_a <- keys_of(a$grid + upright + guides(
+keys_a <- keys_of(panel_a$grid + upright + guides(
   shape = "none", size = guide_legend(ncol = 1, override.aes = list(fill = "grey65")),
   fill = guide_colourbar(title = "NES", barheight = unit(14, "mm"))
 ))
-keys_b <- keys_of(b$bars + upright + guides(fill = guide_legend(ncol = 2)))
+keys_b <- keys_of(panel_b$bars + upright + guides(fill = guide_legend(ncol = 2)))
 columns <- \(grid) nrow(distinct(grid$data, column))
 grid_and_bars <- wrap_plots(
-  G = grids$a + no_key, H = grids$b + no_key, A = bars(a), B = bars(b),
-  design = "GH\nAB", widths = c(columns(a$grid), columns(b$grid)),
+  G = grids$a + no_key, H = grids$b + no_key, A = bars(panel_a), B = bars(panel_b),
+  design = "GH\nAB", widths = c(columns(panel_a$grid), columns(panel_b$grid)),
   heights = c(max(panels$A_pathways$rows, panels$B_trait_pathways$rows) * 4.8, 28)
 )
 # The keys go under each grid's row names, left of its bars, as fractions of the whole figure.
@@ -47,7 +47,7 @@ figure_legend("Figure_1", values = list(
 write_figure_table(c(list(Figure_1 = panels), run_supplement("Figure_1")),
   full = list(
     protein_contrasts = filter(fit$protein_contrasts, contrast %in% COMPARISON_CONTRASTS),
-    contrast_fgsea = enr$results, association_fgsea = enr$association_fgsea,
+    contrast_fgsea = enrichment$results, association_fgsea = enrichment$association_fgsea,
     protein_associations = fit$protein_associations |>
       filter(adj.P.Val <= FDR_LOOSE) |>
       select(

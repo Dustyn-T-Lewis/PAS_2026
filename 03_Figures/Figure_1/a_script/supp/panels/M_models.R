@@ -3,9 +3,9 @@
 # the median standard error of log2 fold change and its Spearman correlation with the main model.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 
-table <- sens$models |>
+table <- sensitivity$models |>
   mutate(
     contrast = CONTRAST_SHORT[contrast],
     covariates = if_else(covariates == "", "none", str_replace_all(covariates, "_", " ")),
@@ -30,4 +30,4 @@ plot <- wrap_elements(plot = grob) +
   ) +
   theme_figure()
 
-list(plot = plot, data = sens$models)
+list(plot = plot, data = sensitivity$models)

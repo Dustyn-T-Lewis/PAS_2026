@@ -3,11 +3,11 @@
 # cell's processes and places without the nested GO terms that would repeat each other.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 
 sets <- bind_rows(
-  filter(enr$results, universe == "full", collection == "Hallmark"),
-  mutate(enr$compartments, term = set, collection = "GO Slim")
+  filter(enrichment$results, universe == "full", collection == "Hallmark"),
+  mutate(enrichment$compartments, term = set, collection = "GO Slim")
 ) |>
   filter(contrast %in% SEX_CONTRASTS) |>
   transmute(

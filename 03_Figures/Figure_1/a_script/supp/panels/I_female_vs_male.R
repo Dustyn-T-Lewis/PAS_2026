@@ -22,10 +22,11 @@ both <- both |>
     )
   ) |>
   arrange(class != "Neither", class == "Both")
-r <- split(fit$sex_agreement, fit$sex_agreement$method)
+correlations <- split(fit$sex_agreement, fit$sex_agreement$method)
 label <- minus_sign(sprintf(
-  "Pearson r = %.2f (%.2f to %.2f)\nSpearman ρ = %.2f, %s", r$pearson$estimate,
-  r$pearson$ci_low, r$pearson$ci_high, r$spearman$estimate, format_p(r$spearman$p)
+  "Pearson r = %.2f (%.2f to %.2f)\nSpearman ρ = %.2f, %s", correlations$pearson$estimate,
+  correlations$pearson$ci_low, correlations$pearson$ci_high, correlations$spearman$estimate,
+  format_p(correlations$spearman$p)
 ))
 class_counts <- count(both, class)
 reach <- max(abs(c(both$logFC_female, both$logFC_male)))

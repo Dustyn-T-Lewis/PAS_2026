@@ -8,7 +8,7 @@ library(singscore)
 
 out <- stage_paths("01_Processing", "05_Scores")
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
-gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
+gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- quant$proteins$targets
 open_report(out)
 
@@ -21,7 +21,8 @@ by_gene <- function(E) {
   m
 }
 collections <- list(
-  full = c(gs$tested$full, gs$complexes, gs$clusters), mito = gs$tested$mito
+  full = c(gene_sets$tested$full, gene_sets$complexes, gene_sets$clusters),
+  mito = gene_sets$tested$mito
 )
 genes <- map(quant$E_norm, by_gene)
 sets <- map(collections, \(c) unlist(unname(c), recursive = FALSE))

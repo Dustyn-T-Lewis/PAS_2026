@@ -7,20 +7,20 @@
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 out <- stage_paths("02_Statistics", "03_Enrichment")
-gs <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
+gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
 open_report(out)
 
-sets <- map(gs$tested, \(x) unlist(unname(x), recursive = FALSE))
-universes <- set_names(names(gs$tested))
+sets <- map(gene_sets$tested, \(x) unlist(unname(x), recursive = FALSE))
+universes <- set_names(names(gene_sets$tested))
 
 ranks <- map(set_names(COMPARISON_CONTRASTS), \(cn) {
   map(universes, \(u) gene_ranks(filter(fit$protein_contrasts, universe == u, contrast == cn)))
 })
 enrichment_tables <- map(set_names(COMPARISON_CONTRASTS), \(cn) {
-  imap(gs$tested, \(collection, u) {
+  imap(gene_sets$tested, \(collection, u) {
     mutate(fgsea_of(ranks[[cn]][[u]], collection, TEST_WINDOW[[u]]), contrast = cn, .before = 1)
   })
 })
@@ -78,24 +78,24 @@ side_list <- function(collection, size) {
       set = term, NES, p, padj, size, direction, leading_edge = collapse_members(leading_edge)
     )
 }
-compartments <- side_list(gs$compartments, side_windows$compartments)
-literature <- side_list(list(Literature = gs$literature_sets), side_windows$literature) |>
+compartments <- side_list(gene_sets$compartments, side_windows$compartments)
+literature <- side_list(list(Literature = gene_sets$literature_sets), side_windows$literature) |>
   rename(list_fdr = padj) |>
-  left_join(gs$literature, by = "set") |>
+  left_join(gene_sets$literature, by = "set") |>
   relocate(hypothesis, expected, .after = contrast)
 
 # Pathway associations: fgsea on each protein's association t with one phenotype within one sex
 # (genes permuted, so its FDR runs optimistic), beside the same set's singscore association,
 # which is tested across mice.
 association_tests <- expand_grid(
-  sex = names(SEX_CONTRASTS), phenotype = PHENOTYPES, u = names(gs$tested)
+  sex = names(SEX_CONTRASTS), phenotype = PHENOTYPES, u = names(gene_sets$tested)
 )
 association_fgsea <- association_tests |>
   pmap(\(sex, phenotype, u) {
     fit$protein_associations |>
       filter(sex == !!sex, phenotype == !!phenotype, universe == u) |>
       gene_ranks() |>
-      fgsea_of(gs$tested[[u]], TEST_WINDOW[[u]]) |>
+      fgsea_of(gene_sets$tested[[u]], TEST_WINDOW[[u]]) |>
       mutate(sex = sex, universe = u, contrast = phenotype, .before = 1)
   }) |>
   list_rbind() |>

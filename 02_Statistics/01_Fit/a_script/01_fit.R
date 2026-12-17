@@ -8,14 +8,14 @@ library(limpa)
 
 out <- stage_paths("02_Statistics", "01_Fit")
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
-d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
-sc <- readRDS(output_path("01_Processing", "05_Scores", "scores.rds"))
+study_design <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+scores <- readRDS(output_path("01_Processing", "05_Scores", "scores.rds"))
 targets <- quant$proteins$targets
-ph <- readxl::read_excel(input_path("phenotypes.xlsx"), "phenotypes") |>
+phenotypes <- readxl::read_excel(input_path("phenotypes.xlsx"), "phenotypes") |>
   select(mouse, sample_label, treatment, sex, group, all_of(PHENOTYPES))
-ph <- ph[match(targets$mouse, ph$mouse), ]
+phenotypes <- phenotypes[match(targets$mouse, phenotypes$mouse), ]
 female <- as.numeric(targets$sex == "F")
-contrasts <- d$contrasts[, COMPARISON_CONTRASTS]
+contrasts <- study_design$contrasts[, COMPARISON_CONTRASTS]
 # propTrueNull reads the share of true nulls off the p-value distribution, which a few dozen tests
 # cannot shape.
 PI0_MIN_TESTS <- 100
@@ -35,7 +35,7 @@ open_report(out)
 SLOPES <- c(female = "slope_F", male = "slope_M")
 association_design <- function(x) {
   z <- as.numeric(scale(x))
-  cbind(d$design, slope_F = z * female, slope_M = z * (1 - female))
+  cbind(study_design$design, slope_F = z * female, slope_M = z * (1 - female))
 }
 
 tidy <- function(fit, coefs) {
@@ -65,7 +65,7 @@ tidy_proteins <- function(fits) {
   }) |>
     list_rbind()
 }
-protein_fits <- fit_proteins(d$design, contrasts)
+protein_fits <- fit_proteins(study_design$design, contrasts)
 iwalk(protein_fits, \(by_contrast, universe) limma::plotSA(by_contrast[[1]], main = universe))
 protein_contrasts <- tidy_proteins(protein_fits) |>
   rename(contrast = coef, logFC = estimate) |>
@@ -81,7 +81,7 @@ iwalk(protein_fits$full, \(f, cn) {
 })
 
 protein_associations <- map(PHENOTYPES, \(phenotype) {
-  design <- association_design(ph[[phenotype]])
+  design <- association_design(phenotypes[[phenotype]])
   map(set_names(names(quant$universes)), \(universe) {
     y <- protein_elist(quant, universe)
     f <- limma::eBayes(limpa::dpcDE(y, design, sample.weights = TRUE, plot = FALSE))
@@ -96,11 +96,11 @@ protein_associations <- map(PHENOTYPES, \(phenotype) {
 
 # Scores, plain limma: one value per mouse, no precision weights. BH within each universe,
 # collection and contrast (or phenotype and sex), the family fgsea uses in 03_Enrichment.
-score_sets <- list(full = sc$scores$full, mito = sc$scores$mito)
+score_sets <- list(full = scores$scores$full, mito = scores$scores$mito)
 level_of <- \(feature) {
   case_when(
-    sc$collection[feature] == "CORUM" ~ "complex",
-    sc$collection[feature] == "STRING" ~ "cluster",
+    scores$collection[feature] == "CORUM" ~ "complex",
+    scores$collection[feature] == "STRING" ~ "cluster",
     .default = "pathway"
   )
 }
@@ -108,19 +108,19 @@ fit_scores <- function(fit, coefs) {
   imap(score_sets, \(m, u) {
     tidy(limma::eBayes(fit(m)), coefs) |>
       mutate(
-        level = level_of(feature), collection = unname(sc$collection[feature]),
-        universe = u, members = unname(sc$members[[u]][feature]), .before = 1
+        level = level_of(feature), collection = unname(scores$collection[feature]),
+        universe = u, members = unname(scores$members[[u]][feature]), .before = 1
       ) |>
       mutate(adj.P.Val = p.adjust(P.Value, "BH"), .by = c(universe, collection, coef))
   }) |>
     list_rbind()
 }
 score_contrasts <- fit_scores(
-  \(m) limma::contrasts.fit(limma::lmFit(m, d$design), contrasts), colnames(contrasts)
+  \(m) limma::contrasts.fit(limma::lmFit(m, study_design$design), contrasts), colnames(contrasts)
 ) |>
   rename(contrast = coef, logFC = estimate)
 score_associations <- map(PHENOTYPES, \(phenotype) {
-  design <- association_design(ph[[phenotype]])
+  design <- association_design(phenotypes[[phenotype]])
   fit_scores(\(m) limma::lmFit(m, design), SLOPES) |>
     mutate(coef = names(SLOPES)[match(coef, SLOPES)], phenotype = phenotype, .before = 1)
 }) |>
@@ -146,12 +146,12 @@ ordinary_t <- function(f, coefs) {
   }) |>
     list_rbind()
 }
-module_contrasts <- limma::lmFit(eigengenes, d$design) |>
+module_contrasts <- limma::lmFit(eigengenes, study_design$design) |>
   limma::contrasts.fit(contrasts) |>
   ordinary_t(colnames(contrasts)) |>
   rename(contrast = coef)
 module_associations <- map(PHENOTYPES, \(phenotype) {
-  f <- limma::lmFit(eigengenes, association_design(ph[[phenotype]]))
+  f <- limma::lmFit(eigengenes, association_design(phenotypes[[phenotype]]))
   mutate(ordinary_t(f, SLOPES),
     coef = names(SLOPES)[match(coef, SLOPES)], phenotype = phenotype, .before = 1
   )
@@ -177,7 +177,7 @@ matrices <- c(
   set_names(score_sets, paste0("score_", names(score_sets)))
 )
 r_associations <- imap(matrices, \(m, name) {
-  map(PHENOTYPES, \(ph_name) mutate(association_r(m, ph[[ph_name]]), phenotype = ph_name)) |>
+  map(PHENOTYPES, \(trait) mutate(association_r(m, phenotypes[[trait]]), phenotype = trait)) |>
     list_rbind() |>
     mutate(source = name)
 }) |>
@@ -213,7 +213,7 @@ sex_agreement <- map(c(pearson = "pearson", spearman = "spearman"), \(method) {
 
 # Phenotype effects: PAS against the same sex's vehicle as a % change (Welch t on log values,
 # exponentiated), and the treatment-by-sex term on the same log scale as female minus male.
-phenotype_long <- ph |>
+phenotype_long <- phenotypes |>
   select(mouse, treatment, sex, all_of(PHENOTYPES)) |>
   pivot_longer(all_of(PHENOTYPES), names_to = "phenotype") |>
   mutate(treatment = factor(treatment, c("VEH", "PAS")), sex = factor(sex, c("F", "M")))

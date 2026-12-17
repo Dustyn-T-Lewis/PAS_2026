@@ -12,10 +12,13 @@ N_COMPONENTS <- 4
 PERMUTATIONS <- 999
 out <- stage_paths("02_Statistics", "04_PCA")
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
-d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+study_design <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
 samples <- as_tibble(quant$proteins$targets) |>
   select(sample_id, treatment, sex, group) |>
-  mutate(pct_mito = quant$pct_mito, run_depth = d$surrogate$run_depth_log2, sv1 = d$design[, "sv1"])
+  mutate(
+    pct_mito = quant$pct_mito, run_depth = study_design$surrogate$run_depth_log2,
+    sv1 = study_design$design[, "sv1"]
+  )
 open_report(out)
 
 permanova_of <- function(distances, terms = "sex * treatment") {
@@ -51,10 +54,10 @@ mito_vector <- tibble(
   r2 = unname(mito_fit$vectors$r), p = unname(mito_fit$vectors$pvals)
 )
 group <- factor(samples$group, FIGURE_GROUPS)
-xy <- proteome$pca$x[, 1:2]
-vegan::ordiplot(xy, type = "n", main = "Proteome PCA")
-points(xy, pch = SEX_SHAPES[samples$sex], col = GROUP_COLOURS[as.character(group)])
-vegan::ordiellipse(xy, group, kind = "sd", col = GROUP_COLOURS[levels(group)])
+pc_scores <- proteome$pca$x[, 1:2]
+vegan::ordiplot(pc_scores, type = "n", main = "Proteome PCA")
+points(pc_scores, pch = SEX_SHAPES[samples$sex], col = GROUP_COLOURS[as.character(group)])
+vegan::ordiellipse(pc_scores, group, kind = "sd", col = GROUP_COLOURS[levels(group)])
 plot(mito_fit, col = "grey20")
 legend("topleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
 invisible(dev.off())

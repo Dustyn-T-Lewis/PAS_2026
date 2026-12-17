@@ -4,11 +4,11 @@
 # follows it by construction.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 rows <- contrast_rows(readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds")))
 MODELS <- names(MODEL_NAMES)
 
-cells <- sens$model_fgsea |>
+cells <- sensitivity$model_fgsea |>
   semi_join(rows, by = c("term", "universe")) |>
   mutate(column = paste(contrast, model))
 keys <- expand_grid(contrast = COMPARISON_CONTRASTS, model = MODELS)

@@ -3,10 +3,10 @@
 # Panel K gives the protein calls under each model.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 UNIVERSES <- c(full = "Full proteome", mito = "MitoCarta")
 
-counts <- sens$set_counts |>
+counts <- sensitivity$set_counts |>
   transmute(
     model = factor(model, names(MODEL_NAMES)),
     contrast = factor(CONTRAST_SHORT[contrast], CONTRAST_SHORT),

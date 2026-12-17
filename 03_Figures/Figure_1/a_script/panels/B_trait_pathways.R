@@ -7,10 +7,11 @@
 # co-movement across mice of one group and says nothing about what PAS did.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 
 panel <- pathway_panel(
-  enr, trait_rows(enr, skip = contrast_rows(enr)$term), "Pathways That Track the Traits",
+  enrichment, trait_rows(enrichment, skip = contrast_rows(enrichment)$term),
+  "Pathways That Track the Traits",
   sprintf(
     "%d up, %d down per trait, none from A<br>box: the trait and sex that chose the row",
     TRAIT_ROWS, TRAIT_ROWS

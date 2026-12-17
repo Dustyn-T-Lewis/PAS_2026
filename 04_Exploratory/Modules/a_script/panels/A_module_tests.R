@@ -4,9 +4,9 @@
 # it reaches FDR <= 0.05.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+modules <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-labels <- with(m$summary, set_names(
+labels <- with(modules$summary, set_names(
   sprintf(
     "%s (%d) · %s", module, size, if_else(top_fdr <= ALPHA, short_name(top_set), "unannotated")
   ),
@@ -27,7 +27,7 @@ cells <- bind_rows(
   mutate(
     section = factor(section, COLUMN_BLOCKS),
     column = factor(column, unique(c(CONTRAST_SHORT, TRAIT_SHORT))),
-    module = factor(module, rev(m$modules)),
+    module = factor(module, rev(modules$modules)),
     tier = case_when(fdr <= ALPHA ~ SIG_LABEL, p <= ALPHA ~ paste("p ≤", ALPHA))
   )
 

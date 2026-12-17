@@ -5,15 +5,15 @@
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-rows <- contrast_rows(enr)
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+rows <- contrast_rows(enrichment)
 proteins <- filter(fit$protein_contrasts, universe == "full", contrast %in% COMPARISON_CONTRASTS)
 
-da <- enrichVolcano::as_da(proteins,
+protein_results <- enrichVolcano::as_da(proteins,
   contrast = "contrast", species = "Mus musculus", protein = "feature", gene = "gene",
   logfc = "logFC", t = "t", p = "P.Value", padj = "adj.P.Val", abundance = "AveExpr"
 )
-enrichment <- enr$results |>
+pathways <- enrichment$results |>
   filter(universe == "full") |>
   transmute(
     contrast,
@@ -21,7 +21,7 @@ enrichment <- enr$results |>
   ) |>
   enrichVolcano::as_enrichment(enrichment_test = "fgsea")
 ring <- \(k) {
-  enrichVolcano::plot_volcano_ring(da, enrichment,
+  enrichVolcano::plot_volcano_ring(protein_results, pathways,
     contrast = k, terms = rows$term[rows$contrast == k & rows$universe == "full"],
     term_threshold = 1, labels = short_name, title = CONTRAST_NAMES[[k]],
     label_genes = with(proteins, gene[contrast == k & adj.P.Val <= ALPHA]),
