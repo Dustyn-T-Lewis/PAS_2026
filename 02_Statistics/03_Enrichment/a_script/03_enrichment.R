@@ -1,8 +1,10 @@
-# Every pathway test the figures read, run once: fgsea on each comparison contrast's moderated t
-# and on each protein-phenotype association t, and the side lists; fgsea_of() marks the sets each
-# test shows. fgsea permutes genes, so the singscore tests from 01_Fit are the mouse-level check on
-# it. Shown sets that repeat a stronger set's leading edge are folded into it, and each shown set's
-# leading edge is checked against the pellet's contractile content.
+# Runs every pathway test the figures read, once: fgsea on each contrast's moderated t, on each
+# protein-phenotype association t, and on the side lists. fgsea permutes genes; the singscore
+# tests from 01_Fit sit beside it as the test across mice. Shown sets that repeat a stronger set's
+# leading edge are folded into it, and each shown set's leading edge is correlated with the
+# pellet's contractile content.
+# Inputs: gene_sets.rds and proteins.rds from 01_Processing; fit.rds and composition.rds.
+# Outputs: c_data/enrichment.rds, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 

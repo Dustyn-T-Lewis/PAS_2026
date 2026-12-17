@@ -1,18 +1,10 @@
-# How much the protein results depend on choices made once. The baseline is 01_Fit's full-proteome
-# result; each other row changes one choice and refits the three comparison contrasts exactly as
-# 01_Fit does (contrastAsCoef, dpcDE, eBayes):
-#   detection slope ALT_SLOPES instead of 02_Quantification's (dpcQuant rerun, restricted to the
-#   baseline proteins);
-#   median, quantile or cyclic loess normalisation instead of DIA-NN's alone;
-#   measured run depth instead of the surrogate variable, or no adjustment;
-#   no per-mouse sample weights;
-#   without the re-injected male PAS run;
-#   the pellet's MitoCarta share added, or its MitoCarta and contractile shares (the composition
-#   model).
-# Reported per row and contrast: proteins at p <= 0.05, FDR <= 0.10 and FDR <= 0.05, overlap of
-# the TOP_N smallest p-values with the baseline, and the p and FDR of every protein at FDR <= 0.10
-# in the baseline. The composition model is also fitted in the MitoCarta universe and run through
-# 03_Enrichment's fgsea, so each set's FDR can be read under the main and the composition model.
+# Refits the three comparison contrasts with one choice changed at a time: the detection slope,
+# the normalisation, the covariate, the sample weights, the re-injected run, and the pellet's
+# composition shares. The baseline is 01_Fit's full-proteome result and every refit follows it
+# (contrastAsCoef, dpcDE, eBayes). The composition model is also fitted in the MitoCarta universe
+# and run through fgsea. The README lists each variant and what is reported.
+# Inputs: every rds of 01_Processing except scores and modules; fit, composition, enrichment.
+# Outputs: c_data/sensitivity.rds, the cached dpcQuant refits, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)

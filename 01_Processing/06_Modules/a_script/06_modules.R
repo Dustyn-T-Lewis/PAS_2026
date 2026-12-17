@@ -1,11 +1,11 @@
-# Co-abundance modules by WGCNA on the full proteome with sv1 removed (removeBatchEffect, group
-# means kept), so run depth cannot build a module. Modules are found on that matrix centred
-# within each group, so co-variation between mice of one group defines them and no group
-# difference can; eigengenes are scored on the uncentred matrix, so 02_Statistics/01_Fit can test
-# group differences on them. Signed network, bicor, minimum module size 30, merge at 0.25,
-# deepSplit 2, PAM stage. Each eigengene is checked against sv1, run depth, the MitoCarta share
-# and the contractile score within group, and each module's stability is read off rebuilds on
-# subsamples.
+# Finds co-abundance modules with WGCNA. The network is built on the full proteome with sv1
+# removed and each group centred, so modules come from co-variation between mice of one group.
+# Eigengenes are scored on the uncentred matrix for 01_Fit to test. Each eigengene is checked
+# against sv1, run depth, the MitoCarta share and the contractile score, and the modules are
+# rebuilt on subsamples for stability. Signed network, bicor, minimum size 30, merge at 0.25,
+# deepSplit 2, PAM stage.
+# Inputs: proteins.rds, design.rds and gene_sets.rds from 01_Processing.
+# Outputs: c_data/modules.rds, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(WGCNA)
@@ -135,8 +135,8 @@ content <- map(set_names(modules), \(m) {
   list_rbind(names_to = "module")
 
 # Each eigengene against sv1 before its removal, log2 run depth, the MitoCarta share and
-# the contractile score: Pearson r with both sides centred on their group means, so a group
-# difference cannot make or hide one. df: n - 4 group means - 1 slope, and one more for the
+# the contractile score: Pearson r with both sides centred on their group means, which
+# keeps group differences out of r. df: n - 4 group means - 1 slope, and one more for the
 # sv1-adjusted eigengenes.
 nuisance <- list(
   sv1_before = list(x = sv1, me = eigengenes_before),

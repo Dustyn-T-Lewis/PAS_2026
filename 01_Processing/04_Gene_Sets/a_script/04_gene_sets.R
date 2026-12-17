@@ -1,7 +1,9 @@
-# Every protein grouping the later steps test: the pathway collections trimmed to TEST_WINDOW
-# detected genes, GO Slim compartments, CORUM complexes, STRING clusters, the literature and ROS
-# sets and the GO:CC sets 02_Composition scores. Hallmark or Reactome names the clusters. None of
-# this looks at the samples.
+# Builds every protein grouping the later steps test: the pathway collections trimmed to
+# TEST_WINDOW detected genes, GO Slim compartments, CORUM complexes, STRING clusters, the
+# literature and ROS sets and the GO:CC sets 02_Composition scores. It reads which genes were
+# detected and no abundance.
+# Inputs: 02_Quantification's proteins.rds; MSigDB, MitoCarta 3.0, CORUM 5.3 and STRING v12.
+# Outputs: c_data/gene_sets.rds and the workbook.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 

@@ -1,7 +1,7 @@
 # What Figure 1 and its supplement share: which pathway sets each panel lists (contrast_rows(),
 # trait_rows(), list_once()), the grid that draws them in every contrast and trait
-# (contrast_trait_grid()), the count bars under it and the fibre-r column beside it. Sources
-# figures.R, so a panel sources this file alone.
+# (contrast_trait_grid()), the count bars under it and the fibre-r column beside it. It
+# sources figures.R; a panel sources this file alone.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 # Keys as one row under a figure: each key's title to its left, its items in a row.

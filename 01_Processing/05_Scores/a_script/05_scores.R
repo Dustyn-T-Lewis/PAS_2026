@@ -1,7 +1,8 @@
-# One singscore per mouse per tested GO:BP, Reactome, Hallmark and KEGG set, CORUM complex and
-# STRING cluster on the full matrix, and per tested MitoCarta pathway on the mitochondrial matrix.
-# The pathway sets are the ones fgsea tests in 03_Enrichment. A score is the mean within-mouse rank
-# of the group's members, so it uses no group label; 01_Fit tests it.
+# Scores every tested pathway set, CORUM complex and STRING cluster in each mouse with singscore
+# on the full matrix, and every MitoCarta pathway on the mitochondrial matrix. A score is the mean
+# within-mouse rank of the members and uses no group label; 01_Fit tests it.
+# Inputs: 02_Quantification's proteins.rds; 04_Gene_Sets' gene_sets.rds.
+# Outputs: c_data/scores.rds and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(singscore)

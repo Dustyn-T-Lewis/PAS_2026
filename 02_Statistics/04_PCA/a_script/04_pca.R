@@ -1,10 +1,10 @@
-# What shapes the whole proteome: PCA of the twenty mice on the normalised full universe (centred,
-# not scaled), PERMANOVA (vegan::adonis2, Euclidean, sequential terms) for sex, treatment and their
-# interaction, a dispersion check (betadisper by group), and the MitoCarta share fitted onto
-# PC1-PC2 (vegan::envfit). The PERMANOVA is run again with sv1 as the first sequential term on the
-# same unadjusted distances, so the design terms are read after sv1 without spending a df on
-# removing it first (limma's removeBatchEffect help: its output is "not intended to be used to
-# prepare data for linear modeling").
+# Describes what shapes the whole proteome: PCA of the twenty mice (centred without scaling),
+# PERMANOVA for sex, treatment and their interaction (vegan::adonis2, Euclidean, sequential
+# terms), group dispersion (betadisper) and the MitoCarta share fitted onto PC1-PC2 (envfit). The
+# PERMANOVA runs again with sv1 as the first sequential term on the same distances; limma advises
+# against modelling removeBatchEffect output.
+# Inputs: proteins.rds and design.rds from 01_Processing.
+# Outputs: c_data/pca.rds, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 

@@ -1,7 +1,9 @@
-# Every model the later steps read, fitted once on all mice on 01_Processing/03_Design's design:
-# proteins by limpa's dpcDE per universe, scores by limma and module eigengenes by least squares,
-# each with the three comparison contrasts and a per-sex association with each phenotype. The
-# association asks whether a feature tracks the phenotype among mice given the same treatment.
+# Fits every model the later steps read, once, on 03_Design's design: proteins by limpa's dpcDE
+# per universe, singscores by limma and module eigengenes by least squares. Each gets the three
+# comparison contrasts and, per sex, an association with each phenotype among mice given the same
+# treatment.
+# Inputs: proteins.rds, design.rds, scores.rds and modules.rds from 01_Processing; phenotypes.xlsx.
+# Outputs: c_data/fit.rds, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)

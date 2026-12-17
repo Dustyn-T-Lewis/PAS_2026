@@ -1,6 +1,7 @@
-# The model and the questions asked of it: four group means, one surrogate variable for unwanted
-# variation, and three contrasts. 01_Fit reads what this writes and changes neither; the README
-# gives the reasons.
+# Builds the model: four group means, one surrogate variable and three contrasts. 01_Fit uses
+# them unchanged; the README gives the reasons.
+# Inputs: 02_Quantification's proteins.rds; run depth from 01_Filtering.
+# Outputs: c_data/design.rds, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 

@@ -1,14 +1,11 @@
-# Checks whether the proteins PAS changes sit in the same complexes, read three ways from the 01_Fit
-# results, per sex. Complexes: the CORUM complexes whose mouse-level score differs in a comparison
-# contrast (p <= ALPHA), repeats folded into the strongest (fold_overlapping()), with every measured
-# member's protein result. Networks: the proteins at p <= ALPHA joined by STRING v12 physical links
-# (score >= SCORE) among the detected proteins, and whether they share more links than
-# degree-matched draws (degree_matched_links()), for all, higher and lower proteins. Each linked
-# group of GROUP_MIN or more is titled with the GO cellular component that the most of its proteins
-# share, at least two, ranked by fgsea::fora against the detected proteins; the titles carry no p
-# value. The draws shuffle proteins with the mice held fixed, so they describe how the changed
-# proteins are arranged and add no evidence that PAS changed them. A gene measured as several
-# protein groups is represented by the most abundant.
+# Asks whether the proteins PAS changes sit together, per sex. Complexes: CORUM complexes whose
+# score differs in a contrast (p <= ALPHA), repeats folded into the strongest, with each member's
+# protein result. Networks: proteins at p <= ALPHA joined by STRING v12 physical links (score >=
+# SCORE), their link count against degree-matched draws, and each linked group of GROUP_MIN or
+# more titled by the GO cellular component most of its proteins share. The draws permute proteins
+# with the mice held fixed, so they describe arrangement and add no test of the PAS effect.
+# Inputs: fit.rds; gene_sets.rds; STRING v12 in 00_Setup/Input/references.
+# Outputs: c_data/networks.rds, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 

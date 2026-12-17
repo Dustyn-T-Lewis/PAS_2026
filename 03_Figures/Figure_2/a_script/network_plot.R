@@ -1,4 +1,4 @@
-# The network drawing Figure 2 panels B and C share. Sources figures.R, so a panel sources this
+# The network drawing Figure 2 panels B and C share. It sources figures.R; a panel sources this
 # file alone.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 

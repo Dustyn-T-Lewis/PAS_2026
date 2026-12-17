@@ -1,5 +1,7 @@
-# DIA-NN precursors to a filtered, contaminant-free matrix. The README gives the reason for each
+# Filters the DIA-NN precursors and removes contaminants. The README gives the reason for each
 # filter.
+# Inputs: report.parquet, report_stats.xlsx and metadata.csv in 00_Setup/Input.
+# Outputs: c_data/precursors_filtered.rds, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)
@@ -17,7 +19,7 @@ step_summary <- function(elist, step, signal_start) {
   )
 }
 
-# Built from a vector so a dropped "|" at a line wrap cannot widen the pattern.
+# One gene-symbol family per element, joined into a single pattern.
 CONTAMINANT_FAMILIES <- str_c(
   "^(",
   str_c(

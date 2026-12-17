@@ -1,10 +1,9 @@
-# What went into each pellet. A mitochondria-enriched pellet also carries contractile,
-# sarcoplasmic reticulum, blood, basement membrane and nerve material in varying amounts, and a
-# PAS effect on any of those could pass for a change in the tissue. Each mouse gets a score per
-# GO:CC set (composition_score()). Beside them sit the MitoCarta share of signal (from
-# 02_Quantification), the contractile share (the GO:CC contractile set, computed the same way) and
-# the haemoglobin index (01_Filtering). Each measure is tested for PAS within each sex (Welch t),
-# with the difference and its 95% CI.
+# Measures what each pellet holds besides mitochondria: a score per GO:CC set (contractile,
+# sarcoplasmic reticulum, blood, basement membrane, myelin), the MitoCarta and contractile shares
+# of signal and the haemoglobin index. Each measure is tested for PAS within each sex (Welch t,
+# difference and 95% CI), because a PAS effect on pellet content could pass for a tissue change.
+# Inputs: proteins.rds, precursors_filtered.rds and gene_sets.rds from 01_Processing.
+# Outputs: c_data/composition.rds, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 

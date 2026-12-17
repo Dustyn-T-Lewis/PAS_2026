@@ -1,8 +1,8 @@
-# Precursors to a quantified, MitoCarta-annotated protein matrix. limpa's workflow normalises
-# nothing beyond DIA-NN's Precursor.Normalised, so the full proteome is used as quantified; the
-# MitoCarta universe is median-centred on its own proteins, so its results do not depend on how
-# much non-mitochondrial protein each pellet carried. The README gives the reasons. The dpcQuant
-# fit is cached in c_data/ (dpcquant_cached()).
+# Quantifies proteins from the filtered precursors with limpa and marks the MitoCarta proteins.
+# The full proteome keeps DIA-NN's normalisation; the MitoCarta universe is median-centred on its
+# own proteins. The README gives the reasons.
+# Inputs: 01_Filtering's precursors_filtered.rds; MitoCarta 3.0.
+# Outputs: c_data/proteins.rds, the cached dpcQuant fit, the workbook and the report.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(limpa)
@@ -27,8 +27,7 @@ set.seed(SEED)
 plotDPC(dpc_cn)
 plotAveVsMis(y)
 
-# The detection bar sits at the smallest group size, derived from the targets so dropping a
-# mouse cannot leave the code and the stated rule disagreeing.
+# A protein is kept when detected in as many mice as the smallest group holds.
 proteins <- quantified[
   filterByDetection(quantified, n.samples = min(table(quantified$targets$group))),
 ]

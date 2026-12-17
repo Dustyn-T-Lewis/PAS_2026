@@ -1,5 +1,5 @@
-# Definitions and writers every stage shares, so a contrast, a phenotype or a workbook layout is
-# defined once. Every script sources this file; the figure scripts reach it through figures.R.
+# Constants, paths and functions that every stage shares. Every script sources this file; the
+# figure scripts reach it through figures.R.
 
 library(here)
 library(dplyr)
@@ -25,8 +25,8 @@ PHENOTYPES <- c(
 )
 # The design codes sex F and M; workbooks and the association tables spell it out.
 SEX_NAMES <- c(F = "female", M = "male")
-# Groups in figure order and their colours, sampled from the design panel, so a group looks the
-# same in the step reports and the figures.
+# Groups in figure order and their colours, sampled from the design panel and used in every step
+# report and figure.
 FIGURE_GROUPS <- c("VEH_F", "PAS_F", "VEH_M", "PAS_M")
 GROUP_COLOURS <- c(VEH_F = "#FDB863", PAS_F = "#D55E00", VEH_M = "#92C5DE", PAS_M = "#0072B2")
 SEX_SHAPES <- c(F = 16, M = 17)
@@ -86,16 +86,14 @@ gene_ranks <- function(x) {
   set_names(x$t[keep], x$gene[keep])
 }
 
-# fgsea on one ranking for each collection of a named list, BH within collection. At fgsea's
-# default nPermSimple of 1000 a strongly one-sided set can come back without a p-value and drop out
-# of the BH correction unnoticed (fgsea issue 124), so it runs at fgsea's advised 10000, seeded per
-# collection, and stops on a missing p-value; tie warnings are muffled. shown marks the
-# sets the figures show: of those at FDR <= ALPHA, the ones fgsea::collapsePathways() keeps
-# (Korotkevich et al. 2021), taken in order of p. A set is dropped when a more significant set
-# explains it: it is no longer enriched (p > ALPHA) among that set's genes, or among the genes
-# outside it. The collections are collapsed together, so one set can stand for its near-copies in
-# another database. Seeded, since the conditional tests permute. collapse = FALSE skips the step
-# for lists whose shown sets nobody reads.
+# fgsea on one ranking for each collection of a named list, BH within collection, seeded per
+# collection. nPermSimple is fgsea's advised 10000: at the default 1000 a strongly one-sided set
+# can return no p-value and leave the BH correction (fgsea issue 124). Tie warnings are muffled.
+# shown marks the sets the figures show: those at FDR <= ALPHA that fgsea::collapsePathways()
+# keeps (Korotkevich et al. 2021). Taken in order of p, a set is dropped when it loses its
+# enrichment (p > ALPHA) among a more significant set's genes or among the genes outside it. All
+# collections are collapsed together, which lets one set stand for its near-copies in another
+# database. collapse = FALSE skips the step for lists whose shown sets nobody reads.
 fgsea_of <- function(ranks, collections, size, collapse = TRUE) {
   tests <- imap(collections, \(sets, database) {
     set.seed(SEED)
