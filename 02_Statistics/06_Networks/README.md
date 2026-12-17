@@ -10,10 +10,10 @@ Checks whether the proteins PAS changes sit in the same complexes. It describes 
 
 ## Method
 
-- **Complexes.** The CORUM complexes whose mouse-level score (singscore, limma, 01_Fit) differs at p ≤ 0.05 in a comparison contrast. CORUM lists one assembly many times, so complexes are taken strongest first, and one sharing half the smaller one's measured members with a complex already kept is folded into it (`fold_overlapping()`). Each member protein carries `seen`: detected in at least 3 of that sex's ten pellets.
-- **Networks.** Per sex, the proteins at p ≤ 0.05 joined by STRING v12 physical links at combined score ≥ 700. Genes are matched to STRING proteins through STRING's alias table (`STRINGdb::map`, read from the local files), and a gene measured as several protein groups is represented by the most abundant. Connected groups of three or more proteins are kept.
-- **Group titles.** Each group is titled with the GO cellular component that the most of its proteins share, at least two, ranked by `fgsea::fora` against the detected proteins. The titles carry no p value.
-- **Link density.** Links among the changed proteins against 2,000 draws of as many detected proteins matched on their number of links (`degree_matched_links()`, ten bins, seeded), for all, higher and lower proteins. The detected proteome holds many ribosomal and respiratory-chain hubs, so unmatched draws would overstate the clustering.
+- **Complexes:** The CORUM complexes whose mouse-level score (singscore, limma, 01_Fit) differs at p ≤ 0.05 in a comparison contrast. CORUM lists one assembly many times, so complexes are taken strongest first, and one sharing half the smaller one's measured members with a complex already kept is folded into it (`fold_overlapping()`). Each member protein carries `seen`: detected in at least 3 of that sex's ten pellets.
+- **Networks:** Per sex, the proteins at p ≤ 0.05 joined by STRING v12 physical links at combined score ≥ 700. Genes are matched to STRING proteins through STRING's alias table (`STRINGdb::map`, read from the local files), and a gene measured as several protein groups is represented by the most abundant. Connected groups of three or more proteins are kept.
+- **Group titles:** Each group is titled with the GO cellular component that the most of its proteins share, at least two, ranked by `fgsea::fora` against the detected proteins. The titles carry no p value.
+- **Link density:** Links among the changed proteins against 2,000 draws of as many detected proteins matched on their number of links (`degree_matched_links()`, ten bins, seeded), for all, higher and lower proteins. The detected proteome holds many ribosomal and respiratory-chain hubs, so unmatched draws would overstate the clustering.
 
 The draws shuffle proteins with the mice held fixed. Proteins of one complex rise and fall together, so their p values are optimistic, and proteins that bind share annotations by construction.
 

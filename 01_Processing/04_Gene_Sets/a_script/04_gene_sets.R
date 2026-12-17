@@ -172,8 +172,8 @@ ROS_SETS <- c(
   "GOBP_CELLULAR_RESPONSE_TO_REACTIVE_OXYGEN_SPECIES",
   "REACTOME_DETOXIFICATION_OF_REACTIVE_OXYGEN_SPECIES", "MITOCARTA_ROS_AND_GLUTATHIONE_METABOLISM"
 )
-# Named on 2026-10-05 from the PAS literature, after the first contrast results had been seen,
-# so they are literature-informed rather than a priori; every one is reported whatever it shows.
+# Named on 2026-10-05 from the PAS literature, after the first contrast results had been seen.
+# Every one is reported whatever it shows.
 # Burke et al. 2026 (Nat Commun, PMID 42431880): PAS preserves muscle "by enhancing cellular
 # energy status and translational capacity". Wang et al. 2019 (EMBO Rep, PMID 31318145):
 # succinate shifts fibres towards oxidative metabolism through SUCNR1 and lowers glycolysis.
