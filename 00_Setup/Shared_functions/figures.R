@@ -5,7 +5,7 @@ source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 library(ggplot2)
 library(patchwork)
 
-SEX_COLOURS <- c(Female = "#D55E00", Male = "#0072B2")
+SEX_COLOURS <- set_names(GROUP_COLOURS[c("PAS_F", "PAS_M")], c("Female", "Male"))
 GROUP_LABELS <- c(VEH_F = "F VEH", PAS_F = "F PAS", VEH_M = "M VEH", PAS_M = "M PAS")
 TRAIT_SHORT <- c(
   csa_mean = "CSA", capillary_density = "Capillaries", satellite_cells_per_fiber = "Sat. cells",
@@ -13,25 +13,19 @@ TRAIT_SHORT <- c(
   conductance_sol_oct = "Sol. oct"
 )
 CONTRAST_SHORT <- c(PAS_vs_VEH_female = "F", PAS_vs_VEH_male = "M", treatment_by_sex = "T×S")
-# The same contrasts in full, where a figure has the room.
-CONTRAST_NAMES <- c(
-  PAS_vs_VEH_female = "Female", PAS_vs_VEH_male = "Male", treatment_by_sex = "Treatment × sex"
-)
-# Each contrast's colour, as the design image draws it.
+# Each contrast's colour: a sex's PAS colour, purple for the interaction.
 CONTRAST_COLOURS <- c(
-  PAS_vs_VEH_female = "#D55E00", PAS_vs_VEH_male = "#0072B2", treatment_by_sex = "#7B3294"
+  set_names(SEX_COLOURS, SEX_CONTRASTS),
+  treatment_by_sex = "#7B3294"
 )
 # HRvLR's database colours, with MitoCarta in a brown away from the up and down green and magenta.
 DATABASE_COLOURS <- c(
   "GO:BP" = "#45A08F", Reactome = "#2E2A85", Hallmark = "#E6CF7E", KEGG = "#8FCBEA",
   MitoCarta = "#997700"
 )
-# 05_Sensitivity's one variant named by a sample ID, as the reader should see it.
-variant_label <- \(x) str_replace(x, "without PAS_M1", "without M PAS mouse 1")
-# Models A (the main model), B and C of 05_Sensitivity.
+# The two models 05_Sensitivity reruns the gene set analysis under.
 MODEL_NAMES <- c(
-  A = "A: groups + sv1", B = "B: groups + run depth + MitoCarta + contractile",
-  C = "C: groups + sv1 + MitoCarta + contractile"
+  main = "Main model: groups + sv1", composition = "Main model + MitoCarta and contractile shares"
 )
 # The column blocks of the contrast and trait grids.
 COLUMN_BLOCKS <- c("Contrast", "Female traits", "Male traits")
@@ -60,46 +54,37 @@ scale_fill_change <- function(limit, name, ...) {
 }
 
 # Type scale: panel titles, subtitles, axis and key titles, tick and key text, and long gene or
-# pathway lists. pt() gives a level in points for theme elements, text_mm() in mm for geom_text().
+# pathway lists. type_pt() gives a level in points for theme elements, text_mm() in mm for
+# geom_text().
 type_size <- c(title = 10.5, subtitle = 7.2, label = 7, body = 6.4, dense = 5.6)
-pt <- \(level) type_size[[level]]
-text_mm <- \(level) pt(level) / .pt
+type_pt <- \(level) type_size[[level]]
+text_mm <- \(level) type_pt(level) / .pt
 
 # Subtitles and captions are markdown (ggtext), so lines break with <br>.
 theme_figure <- function() {
-  theme_bw(base_size = pt("body"), base_family = "Helvetica") +
+  theme_bw(base_size = type_pt("body"), base_family = "Helvetica") +
     theme(
       panel.grid.minor = element_blank(),
       plot.title.position = "panel", plot.caption.position = "plot",
-      plot.title = element_text(face = "bold", size = pt("title"), margin = margin(b = 0.5)),
+      plot.title = element_text(face = "bold", size = type_pt("title"), margin = margin(b = 0.5)),
       plot.subtitle = ggtext::element_markdown(
-        face = "bold.italic", size = pt("subtitle"), colour = "grey40", lineheight = 1.15,
+        face = "bold.italic", size = type_pt("subtitle"), colour = "grey40", lineheight = 1.15,
         margin = margin(b = 1)
       ),
       plot.caption = ggtext::element_markdown(
-        hjust = 0, size = pt("dense"), colour = "grey30", lineheight = 1.15
+        hjust = 0, size = type_pt("dense"), colour = "grey30", lineheight = 1.15
       ),
-      axis.title = element_text(face = "bold", size = pt("label")),
-      axis.text = element_text(size = pt("body"), colour = "grey15"),
+      axis.title = element_text(face = "bold", size = type_pt("label")),
+      axis.text = element_text(size = type_pt("body"), colour = "grey15"),
       strip.background = element_blank(),
-      strip.text = element_text(face = "bold", size = pt("body")),
-      legend.title = element_text(face = "bold", size = pt("label"), colour = "grey20"),
-      legend.text = element_text(size = pt("body")),
+      strip.text = element_text(face = "bold", size = type_pt("body")),
+      legend.title = element_text(face = "bold", size = type_pt("label"), colour = "grey20"),
+      legend.text = element_text(size = type_pt("body")),
       legend.key.size = unit(3, "mm"),
       legend.margin = margin(0, 0, 0, 0),
       legend.box.spacing = unit(1, "mm"),
       plot.margin = margin(1.5, 3, 1.5, 1.5)
     )
-}
-# Keys as one row under a figure: each key's title to its left, its items in a row.
-theme_key <- function() {
-  theme(
-    legend.position = "bottom", legend.direction = "horizontal",
-    legend.box = "horizontal", legend.title.position = "left",
-    legend.key.height = unit(2.6, "mm"), legend.key.width = unit(3.5, "mm"),
-    legend.spacing.x = unit(4, "mm"), legend.title = element_text(vjust = 1),
-    legend.key.spacing.x = unit(1.5, "mm")
-  )
 }
 mm_of <- function(f) {
   grDevices::pdf(NULL)
@@ -126,11 +111,13 @@ block_strips <- function(x = NULL, y = NULL, y_text = list(angle = 90)) {
 
 # Panel letters written into the titles, hung left of the panel edge so the title text lines up
 # with the subtitle; a patchwork, or a list of pages, takes the letter on its first plot.
+# enrichVolcano's panels at the figures' type size and font.
+EV_THEME <- enrichVolcano::plot_theme(base_size = type_size[["body"]], base_family = "Helvetica")
 letter_titles <- function(plots) {
   hang <- function(prefix) {
     mm_of(\() {
       grob <- grid::textGrob(prefix, gp = grid::gpar(
-        fontsize = pt("title"), fontface = "bold", fontfamily = "Helvetica"
+        fontsize = type_pt("title"), fontface = "bold", fontfamily = "Helvetica"
       ))
       grid::convertWidth(grid::grobWidth(grob), "mm", valueOnly = TRUE)
     })
@@ -143,7 +130,10 @@ letter_titles <- function(plots) {
     prefix <- paste0(letter, "   ")
     p + labs(title = paste0(prefix, get_labs(p)$title)) +
       theme(plot.title = element_text(
-        margin = margin(b = 0.5, l = -hang(prefix), unit = "mm")
+        # patchwork clips a wrapped grob's title, so its letter cannot hang left.
+        margin = margin(
+          b = 0.5, l = if (inherits(p, "wrapped_patch")) 0 else -hang(prefix), unit = "mm"
+        )
       ))
   }
   map2(plots, LETTERS[seq_along(plots)], add)
@@ -151,85 +141,32 @@ letter_titles <- function(plots) {
 
 # p as the labels print it, without scientific notation.
 format_p <- \(p) if_else(p < 0.001, "p < 0.001", sprintf("p = %.2g", p))
-# Printed numbers take the minus sign, not the hyphen sprintf() writes; r prints without its
+# Printed numbers take the minus sign in place of the hyphen sprintf() writes; r prints without its
 # leading zero.
 minus_sign <- \(x) str_replace_all(x, "-", "−")
 drop_zero <- \(x, format = "%.2f") str_replace(sprintf(format, x), "^([+-]?)0\\.", "\\1.")
 
-# Readable set names: pathway_name() drops the database prefix, puts the name in sentence case and
-# restores acronyms (set_abbreviations, applied in order); short_name() prefers the hand name in
-# 00_Setup/Input/set_short_names.csv; set_label() adds the database as a coloured square.
-set_abbreviations <- c(
-  "Nonsense mediated decay( nmd)?" = "NMD",
-  "^Oxidative phosphorylation$" = "OXPHOS",
-  "Generation of precursor metabolites and energy" = "Precursor metabolites & energy",
-  "Aerobic respiration and respiratory electron transport" = "Aerobic respiration & ETC",
-  "Respiratory electron transport" = "Respiratory ETC",
-  "Reactive oxygen species pathway" = "ROS pathway",
-  "Mtorc1" = "mTORC1",
-  "Interferon gamma" = "IFN-γ",
-  "Interferon alpha" = "IFN-α",
-  "Epithelial mesenchymal transition" = "EMT",
-  "Unfolded protein response" = "UPR",
-  "Tnfa signaling via nfkb" = "TNFα via NF-κB",
-  "Myc targets" = "MYC targets",
-  "E2f targets" = "E2F targets",
-  "G2m checkpoint" = "G2M checkpoint",
-  "Il2 stat5" = "IL2-STAT5",
-  "Il6 jak stat3" = "IL6-JAK-STAT3",
-  "\\bnf kb\\b" = "NF-κB", "\\bDectin 1\\b" = "Dectin-1",
-  "\\b(dna|rna|atp|nadh|tca|ppar|mapk|er|srp|nmd|mhc)\\b" = "\\U\\1",
-  "\\bmrna\\b" = "mRNA", "\\btrna\\b" = "tRNA", "\\brrna\\b" = "rRNA",
-  "\\bph\\b" = "pH", "\\bgtpase\\b" = "GTPase", "\\bclass ii\\b" = "class II",
-  "Complex i\\b" = "Complex I",
-  "Class i\\b" = "Class I", "\\bG1 s\\b" = "G1/S", "\\bG2 m\\b" = "G2/M",
-  "Electron transport chain oxphos system in mitochondria" = "ETC OXPHOS system",
-  "Mitochondrial respiratory chain complex" = "Respiratory chain complex",
-  "plasma membrane" = "PM",
-  "\\b(ecm|copi|copii|slc|pi3k|akt|uv|torc1|tcr)\\b" = "\\U\\1", "\\bgolgi\\b" = "Golgi",
-  "\\bcoa\\b" = "CoA", "\\bnf kappab\\b" = "NF-κB", "\\bmtor\\b" = "mTOR", "\\bp53\\b" = "p53",
-  "\\bca2\\b" = "Ca²⁺",
-  "Protein dna complex" = "Protein-DNA complex",
-  "\\bpost translational" = "post-translational",
-  "Purine containing" = "Purine-containing",
-  # Names in PAS's sets, MitoCarta pathways and CORUM complexes.
-  "^C(i|ii|iii|iv|v)\\b" = "Complex \\U\\1", "\\b(ci|cii|ciii|civ|cv)\\b" = "\\U\\1",
-  "\\boxphos\\b" = "OXPHOS", "\\bros\\b" = "ROS", "\\brqc\\b" = "(RQC)",
-  "\\b(gtse1|tp53|cdh1|cdc20|ddb2|zfand2b|ampk|gsk3b|spop|tnfr2|fceri|nmda|ostc)\\b" = "\\U\\1",
-  "\\b(pa700|pa28|bbs|mitrac|cct|tcp1|sdh|dgc|cct6a|cct6b|ii|iii|iv)\\b" = "\\U\\1",
-  "\\bstat\\b" = "STAT", "\\bmtrna\\b" = "mtRNA", "\\bfe s\\b" = "Fe-S", "\\bapc c\\b" = "APC/C",
-  "\\bcoa3 hspa9 timm44 tim23\\b" = "COA3-HSPA9-TIMM44-TIM23",
-  "\\beif2ak4 gcn2\\b" = "EIF2AK4 (GCN2)", "\\bpd l1 cd274\\b" = "PD-L1 (CD274)",
-  "^Valine leucine" = "Valine, leucine", "\\bhuntingtons\\b" = "Huntington's",
-  " (dependent|mediated|based|localized)\\b" = "-\\1", "\\bhcm\\b" = "(HCM)",
-  "\\bec (\\d+) (\\d+) (\\d+) (\\d+)\\b" = "EC \\1.\\2.\\3.\\4",
-  "\\bg2\\b" = "G2", "\\big\\b" = "Ig", "\\bostc i\\b" = "OSTC-I"
+# Readable set names: the database prefix dropped, sentence case, acronyms restored by the ordered
+# regex table in 00_Setup/Input/set_abbreviations.csv, unless 00_Setup/Input/set_short_names.csv
+# names the set by hand; set_label() adds the database as a coloured square.
+set_abbreviations <- readr::read_csv(input_path("set_abbreviations.csv"),
+  show_col_types = FALSE, trim_ws = FALSE
 )
-SET_PREFIX <- "^(HALLMARK|GOBP|GOSLIM|REACTOME|KEGG|MITOCARTA|CORUM)_+"
-pathway_name <- function(set) {
-  s <- str_remove(set, SET_PREFIX) |>
-    str_replace_all("_+", " ") |>
-    str_squish() |>
-    str_to_sentence()
-  for (k in names(set_abbreviations)) {
-    s <- gsub(k, set_abbreviations[[k]], s, ignore.case = TRUE, perl = TRUE)
-  }
-  s
-}
-set_short_names <- readr::read_csv(
-  input_path("set_short_names.csv"),
-  show_col_types = FALSE
-)
+set_short_names <- readr::read_csv(input_path("set_short_names.csv"), show_col_types = FALSE)
+SET_PREFIX <- "^(HALLMARK|GOBP|GOCC|GOSLIM|REACTOME|KEGG|MITOCARTA|CORUM)_+"
 short_name <- function(set) {
-  hand <- set_short_names$short_name[match(str_remove(set, SET_PREFIX), set_short_names$set)]
-  coalesce(
-    hand,
-    str_replace(pathway_name(set), "^Negative regulation of", "Neg. reg. of") |>
-      str_replace("^Positive regulation of", "Pos. reg. of")
-  )
+  s <- str_to_sentence(str_squish(str_replace_all(str_remove(set, SET_PREFIX), "_+", " ")))
+  for (i in seq_len(nrow(set_abbreviations))) {
+    s <- gsub(set_abbreviations$pattern[i], set_abbreviations$replacement[i], s,
+      ignore.case = TRUE, perl = TRUE
+    )
+  }
+  s <- str_replace(s, "^Negative regulation of", "Neg. reg. of") |>
+    str_replace("^Positive regulation of", "Pos. reg. of")
+  coalesce(set_short_names$short_name[match(str_remove(set, SET_PREFIX), set_short_names$set)], s)
 }
 # The database square, as markdown for ggtext; set_label() puts it after a set's name (none for GO
-# Slim and CORUM), database_key() lists the squares for a subtitle.
+# Slim and CORUM).
 square <- \(database) {
   paste0("<span style='color:", DATABASE_COLOURS[database], ";font-size:9pt'>■</span>")
 }
@@ -240,7 +177,6 @@ set_label <- function(set, name = short_name(set)) {
   )[str_extract(set, "^[A-Z]+")]
   paste0(name, if_else(is.na(database), "", paste0(" ", square(database))))
 }
-database_key <- \(databases) paste0(square(databases), " ", databases, collapse = "  ")
 
 # Mice as points, fill by group and shape by treatment (circle vehicle, triangle PAS), with one
 # key that shows both; the data need group (as FIGURE_GROUPS codes). position goes to geom_point().
@@ -318,7 +254,7 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
     scale_x_discrete(labels = set_names(as.character(columns$label), columns$key)) +
     scale_fill_change(fill_limit, fill_name) +
     scale_size(
-      range = c(0.6, 3.6), limits = c(0, 4), breaks = c(1, 1.3, 2, 4),
+      range = c(0.6, 3.6), limits = c(0, 4), breaks = -log10(c(0.1, 0.05, 0.01, 1e-4)),
       labels = c("0.1", "0.05", "0.01", "≤ 1e-4"), name = size_name
     ) +
     scale_shape_manual(values = 21, name = NULL) +
@@ -333,23 +269,23 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
       axis.text.x = element_text(
         angle = 90, hjust = 1, vjust = 0.5, face = "bold", colour = "black"
       ),
-      axis.text.y = ggtext::element_markdown(size = pt("dense"), colour = "grey10", face = "bold"),
+      axis.text.y = ggtext::element_markdown(
+        size = type_pt("dense"), colour = "grey10", face = "bold"
+      ),
       axis.ticks = element_blank(), panel.spacing = unit(0.8, "mm")
     )
 }
 
 # A dot grid over the three comparison contrasts: cells hold contrast, row, block, shade, value, p
 # and sig; the rest goes to dot_grid().
-CONTRAST_COLUMNS <- grid_columns(set_names(COMPARISON_CONTRASTS, CONTRAST_SHORT), "Contrast")
 contrast_grid <- function(cells, ...) {
-  cells <- mutate(cells,
-    column = factor(contrast, CONTRAST_COLUMNS$key), column_block = factor("Contrast")
-  )
-  dot_grid(cells, CONTRAST_COLUMNS, ...)
+  columns <- grid_columns(set_names(COMPARISON_CONTRASTS, CONTRAST_SHORT), "Contrast")
+  cells <- mutate(cells, column = factor(contrast, columns$key), column_block = factor("Contrast"))
+  dot_grid(cells, columns, ...)
 }
 
 # Grid text in the figure type scale, for ComplexHeatmap's *_gp arguments.
-le_gp <- \(level, ...) grid::gpar(fontsize = pt(level), fontfamily = "Helvetica", ...)
+le_gp <- \(level, ...) grid::gpar(fontsize = type_pt(level), fontfamily = "Helvetica", ...)
 # The coloured group bar over a ComplexHeatmap's columns.
 group_bar <- function(group, mm) {
   ComplexHeatmap::HeatmapAnnotation(
@@ -399,7 +335,6 @@ to_manuscript <- function(files, folder) {
 # composite letters the panels with letter_titles().
 run_panels <- function(name) {
   files <- list.files(figure_paths(name)$panels, "^[A-Z]_.+[.]R$", full.names = TRUE)
-  stopifnot(length(files) > 0)
   names(files) <- str_remove(basename(files), "[.]R$")
   map(files, \(file) {
     panel <- source(file, local = new.env())$value
@@ -424,10 +359,13 @@ run_supplement <- function(name) {
 # 04_Exploratory/exploratory_legends.txt. A number that follows the data is written {name} and
 # filled from values; one with no value stops the build. A paper figure's filled legend also
 # replaces its paragraph in the Manuscript/ copy of its legends file.
+display_name <- \(name) {
+  str_replace_all(str_replace(name, "^Supplementary_(Figure|Table)_(\\d+)$", "S\\2_\\1"), "_", " ")
+}
 figure_legend <- function(name, values = list()) {
   at <- figure_paths(name)
   paragraphs_of <- \(file) str_split_1(paste(readLines(file), collapse = "\n"), "\n\n+")
-  is_this <- \(p) str_starts(p, fixed(paste0(str_replace_all(name, "_", " "), ".")))
+  is_this <- \(p) str_starts(p, fixed(paste0(display_name(name), ".")))
   template <- paragraphs_of(at$legends)
   legend <- str_squish(template[is_this(template)])
   stopifnot("no legend for this figure in its legends file" = length(legend) == 1)
@@ -459,7 +397,7 @@ page_legends <- function(name, at, values = list(), part = seq_len(length(at) + 
   page <- seq_along(part)
   if_else(
     page == 1, pieces[1],
-    sprintf("**%s, page %d.** %s", str_replace_all(name, "_", " "), page, pieces[part])
+    sprintf("**%s, page %d.** %s", display_name(name), page, pieces[part])
   )
 }
 PAGE_MM <- c(width = 210, height = 297, margin = 16, column = 178)

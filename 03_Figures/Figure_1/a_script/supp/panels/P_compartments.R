@@ -1,10 +1,10 @@
-# Supplementary Figure 1Q: the GO Slim cellular compartments, fgsea per contrast in the full
+# S1 Figure P: the GO Slim cellular compartments, fgsea per contrast in the full
 # proteome, BH across the compartments (03_Enrichment), in the pathway grid; rows ordered by the
 # female NES, FDR <= 0.05 ringed.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
-compartments <- enr$compartments
+enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
+compartments <- enrichment$compartments
 rows <- compartments |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
   arrange(desc(NES)) |>

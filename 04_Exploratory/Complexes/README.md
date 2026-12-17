@@ -1,6 +1,6 @@
 # Complexes
 
-Exploratory, not part of the manuscript. CORUM complexes and MitoCarta pathways scored per mouse with singscore and tested by limma on the main model, against the three contrasts and each trait within each sex. Rows are chosen where a contrast reaches p ≤ 0.05 before correction, so read them as leads.
+Exploratory; the manuscript does not report it. CORUM complexes and MitoCarta pathways scored per mouse with singscore and tested by limma on the main model, against the three contrasts and each trait within each sex. Rows are chosen where a contrast reaches p ≤ 0.05 before correction, so read them as leads.
 
 | Folder | Holds |
 |---|---|

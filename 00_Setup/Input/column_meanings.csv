@@ -1,5 +1,6 @@
 column,meaning
 protein,UniProt accession of the protein group (first listed)
+precursor,"DIA-NN precursor: modified peptide sequence and charge"
 gene,gene symbol naming the protein
 genes,every gene symbol DIA-NN lists for the protein group
 set,"gene set, complex or MitoCarta pathway ID"
@@ -10,10 +11,12 @@ members,measured members of the set
 module,"co-abundance module (WGCNA colour), or network module (sex letter and number)"
 folded_into,the stronger complex this one shares half its members with (itself if kept)
 pellets,"pellets of that sex, of ten, in which the protein was detected"
-complex,"the complex, as Supplementary Figure 2 names it"
-page,page of Supplementary Figure 1S that draws the protein
+complex,"the complex, as S2 Figure names it"
+page,page of S1 Figure R that draws the protein
 name,"the module's name in Figure 2, its strongest GO:BP set"
-seen_in_males,share of the complex's members detected in 3 or more of the ten male pellets
+seen,detected in at least 3 of that sex's ten pellets (MIN_PELLETS)
+linked_group,"the group of physically linked proteins the protein belongs to, numbered within sex"
+title,"the GO cellular component that the most of the linked group's proteins share, at least two (fgsea fora)"
 module_genes,the module's proteins
 module_size,proteins in the module
 in_module,module proteins in the set
@@ -35,8 +38,9 @@ treatment,PAS or vehicle (VEH)
 universe,full proteome (full) or MitoCarta proteins (mito)
 contrast,contrast tested
 phenotype,trait
-model,"model A (main), B or C (pellet-content covariates)"
+model,"main (four group means and sv1) or composition (the main model with the pellet's MitoCarta and contractile shares)"
 variant,"processing or model variant, one choice changed from the baseline"
+covariates,"the model's covariates beside the four group means"
 figure,the Figure 1 panel whose row this is
 key,contrast or trait (sex: phenotype) that chose the row
 full_name,the name the full-results sheets use for the code
@@ -84,7 +88,6 @@ abundance,mean across mice: log2 abundance (protein) or singscore (scored set)
 t,moderated (limma) or least-squares t
 df,degrees of freedom
 r_equiv,"r-equivalent of t, t / sqrt(t² + df)"
-r_group,Pearson r with membership of the contrast's +1 group (PAS; male for a sex contrast) over the two compared groups' mice; empty for T×S
 r,Pearson r
 r_veh,Pearson r within vehicle mice
 r_pas,Pearson r within PAS mice
@@ -151,7 +154,7 @@ signed_r2_noise,the same fit on noise of the same shape
 mean_k,mean connectivity
 inferred_share,share of mice with no precursor detected for the protein (limpa inferred it)
 kME,correlation with the module eigengene
-pathway,"the pathway the protein is drawn under in Supplementary Figure 1S: the first, in Figure 1A order, whose leading edge lists it"
+pathway,"the pathway the protein is drawn under in S1 Figure S: the first, in Figure 1A order, whose leading edge lists it"
 pathways,every pathway of the block whose leading edge lists the protein
 terms,"the design's columns: groups, the four group means, and each covariate"
 columns,columns of the design

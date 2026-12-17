@@ -4,14 +4,14 @@ Scores what went into each pellet besides mitochondria and tests whether PAS cha
 
 | | |
 |---|---|
-| Reads | `01_Processing/02_Quantification/c_data/proteins.rds`, `01_Processing/04_Gene_Sets/c_data/gene_sets.rds`, `00_Setup/Input/report.parquet` (haemoglobin) |
+| Reads | `01_Processing/02_Quantification/c_data/proteins.rds`, `01_Processing/04_Gene_Sets/c_data/gene_sets.rds`, `01_Processing/01_Filtering/c_data/precursors_filtered.rds` (haemoglobin index) |
 | Writes | `c_data/02_composition.xlsx`, `c_data/composition.rds`, `b_reports/02_composition.pdf` |
 | Run | `Rscript 02_Statistics/02_Composition/a_script/02_composition.R` |
 
 ## Method
 
 - GO:CC scores (contractile muscle fibre, sarcoplasmic reticulum membrane, blood microparticle, basement membrane, myelin sheath): mean of z-scored log2 abundance over the set's proteins detected in at least 15 of 20 mice.
-- Shares of signal: MitoCarta (from 02_Quantification); contractile, the protein groups with any gene in the GO:CC contractile set, computed the same way; haemoglobin, removed from the proteome as a contaminant, from the report's precursor signal.
+- Shares of signal: MitoCarta (from 02_Quantification); contractile, the protein groups with any gene in the GO:CC contractile set, computed the same way; haemoglobin, the index from 01_Filtering (log2 globin share of precursor signal, centred).
 - Welch t, PAS against vehicle within each sex, with the difference and its 95% CI.
 
 ## Results

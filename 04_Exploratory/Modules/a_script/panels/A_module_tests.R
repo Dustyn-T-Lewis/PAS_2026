@@ -4,9 +4,9 @@
 # it reaches FDR <= 0.05.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+modules <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-labels <- with(m$summary, set_names(
+labels <- with(modules$summary, set_names(
   sprintf(
     "%s (%d) · %s", module, size, if_else(top_fdr <= ALPHA, short_name(top_set), "unannotated")
   ),
@@ -27,8 +27,8 @@ cells <- bind_rows(
   mutate(
     section = factor(section, COLUMN_BLOCKS),
     column = factor(column, unique(c(CONTRAST_SHORT, TRAIT_SHORT))),
-    module = factor(module, rev(m$modules)),
-    tier = case_when(fdr <= ALPHA ~ "FDR ≤ 0.05", p <= ALPHA ~ "p ≤ 0.05")
+    module = factor(module, rev(modules$modules)),
+    tier = case_when(fdr <= ALPHA ~ SIG_LABEL, p <= ALPHA ~ paste("p ≤", ALPHA))
   )
 
 plot <- ggplot(cells, aes(column, module)) +
@@ -47,7 +47,8 @@ plot <- ggplot(cells, aes(column, module)) +
   ) +
   scale_fill_change(1, "r-equivalent") +
   scale_linetype_manual(
-    values = c("FDR ≤ 0.05" = "solid", "p ≤ 0.05" = "22"), na.translate = FALSE, name = NULL
+    values = set_names(c("solid", "22"), c(SIG_LABEL, paste("p ≤", ALPHA))),
+    na.translate = FALSE, name = NULL
   ) +
   scale_y_discrete(labels = labels) +
   labs(
@@ -60,7 +61,7 @@ plot <- ggplot(cells, aes(column, module)) +
     axis.text.x = element_text(
       angle = 90, hjust = 1, vjust = 0.5, face = "bold", colour = "black"
     ),
-    strip.text = element_text(size = pt("dense")), panel.spacing = unit(1, "mm")
+    strip.text = element_text(size = type_pt("dense")), panel.spacing = unit(1, "mm")
   )
 
 list(

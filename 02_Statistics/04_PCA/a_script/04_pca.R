@@ -1,35 +1,24 @@
-# What shapes the whole proteome and the phenotypes. Proteome: PCA of the twenty mice on the
-# normalised full universe (centred, not scaled), PERMANOVA (vegan::adonis2, Euclidean, sequential
-# terms) for sex, treatment and their interaction, a dispersion check (betadisper by group), the R²
-# of each design factor, the pellet's MitoCarta share and run depth on PC1 to PC4, and the
-# MitoCarta share fitted onto PC1-PC2 (vegan::envfit). The PERMANOVA is run again with sv1 as the
-# first sequential term on the same unadjusted distances, so the design terms are read after sv1
-# without spending a df on removing it first (limma's removeBatchEffect help: its output is "not
-# intended to be used to prepare data for linear modeling"). Each covariate's hold on the proteins
-# is read before and after removing sv1 (sv1_removed(), the four group means protected) as the
-# median |Spearman rho| across proteins. Phenotypes: PCA of the six traits, scaled, with the same
-# PERMANOVA.
+# What shapes the whole proteome: PCA of the twenty mice on the normalised full universe (centred,
+# not scaled), PERMANOVA (vegan::adonis2, Euclidean, sequential terms) for sex, treatment and their
+# interaction, a dispersion check (betadisper by group), and the MitoCarta share fitted onto
+# PC1-PC2 (vegan::envfit). The PERMANOVA is run again with sv1 as the first sequential term on the
+# same unadjusted distances, so the design terms are read after sv1 without spending a df on
+# removing it first (limma's removeBatchEffect help: its output is "not intended to be used to
+# prepare data for linear modeling").
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 N_COMPONENTS <- 4
 PERMUTATIONS <- 999
-# The chance level of the median |rho|: the same median against a permuted covariate.
-CHANCE_PERMUTATIONS <- 200
-COVARIATES <- c(
-  sv1 = "sv1", run_depth = "Run depth (log2)", mito_share = "MitoCarta share",
-  hb = "Haemoglobin share", go_muscle_fiber = "Contractile muscle fibre",
-  go_sr_membrane = "SR membrane"
-)
-
 out <- stage_paths("02_Statistics", "04_PCA")
-fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-run_qc <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$run_qc
-d <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
-pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
-samples <- as_tibble(fit$targets) |>
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+study_design <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
+samples <- as_tibble(quant$proteins$targets) |>
   select(sample_id, treatment, sex, group) |>
-  mutate(pct_mito = fit$pct_mito[sample_id], run_depth = run_depth_log2(run_qc, sample_id))
+  mutate(
+    pct_mito = quant$pct_mito, run_depth = study_design$surrogate$run_depth_log2,
+    sv1 = study_design$design[, "sv1"]
+  )
 open_report(out)
 
 permanova_of <- function(distances, terms = "sex * treatment") {
@@ -53,15 +42,9 @@ ordinate <- function(x, scale) {
     dispersion = dispersion, dispersion_p = dispersion_test$tab[1, "Pr(>F)"]
   )
 }
-E <- fit$E_norm$full[, samples$sample_id]
-stopifnot(
-  identical(rownames(d$design), samples$sample_id), identical(pellet$sample_id, samples$sample_id)
-)
-samples$sv1 <- d$design[, "sv1"]
+E <- quant$E_norm$full
 proteome <- ordinate(t(E), scale = FALSE)
 sv1_permanova <- permanova_of(dist(t(E)), "sv1 + sex * treatment")
-phenotype <- ordinate(as.matrix(fit$phenotypes[PHENOTYPES]), scale = TRUE)
-biplot(phenotype$pca, xlabs = samples$group, cex = 0.6)
 plot(proteome$dispersion, main = "Proteome dispersion")
 
 set.seed(SEED)
@@ -71,56 +54,21 @@ mito_vector <- tibble(
   r2 = unname(mito_fit$vectors$r), p = unname(mito_fit$vectors$pvals)
 )
 group <- factor(samples$group, FIGURE_GROUPS)
-xy <- proteome$pca$x[, 1:2]
-vegan::ordiplot(xy, type = "n", main = "Proteome PCA")
-points(xy, pch = SEX_SHAPES[samples$sex], col = GROUP_COLOURS[as.character(group)])
-vegan::ordiellipse(xy, group, kind = "sd", col = GROUP_COLOURS[levels(group)])
+pc_scores <- proteome$pca$x[, 1:2]
+vegan::ordiplot(pc_scores, type = "n", main = "Proteome PCA")
+points(pc_scores, pch = SEX_SHAPES[samples$sex], col = GROUP_COLOURS[as.character(group)])
+vegan::ordiellipse(pc_scores, group, kind = "sd", col = GROUP_COLOURS[levels(group)])
 plot(mito_fit, col = "grey20")
 legend("topleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
 invisible(dev.off())
 
-covariates <- pellet |>
-  mutate(sv1 = samples$sv1, run_depth = samples$run_depth) |>
-  select(all_of(names(COVARIATES)))
-median_rho <- \(x, v) median(abs(cor(t(x), v, method = "spearman")))
-adjusted <- sv1_removed(E, samples$sv1, samples$group)
-covariate_rho <- map(list(before = E, after = adjusted), \(x) {
-  map_dbl(covariates, \(v) median_rho(x, v))
-}) |>
-  as_tibble() |>
-  mutate(covariate = names(COVARIATES), label = COVARIATES, .before = 1)
-set.seed(SEED)
-rho_chance <- median(replicate(CHANCE_PERMUTATIONS, median_rho(E, sample(nrow(samples)))))
-
-codes <- transmute(samples,
-  Sex = if_else(sex == "M", 1, -1),
-  Treatment = if_else(treatment == "PAS", 1, -1),
-  `Treatment × sex` = Treatment * Sex,
-  `MitoCarta share` = pct_mito,
-  `Run depth (log2 precursors)` = run_depth
-)
-component_r2 <- expand_grid(component = seq_len(N_COMPONENTS), factor = names(codes)) |>
-  mutate(
-    r2 = map2_dbl(component, factor, \(k, f) cor(proteome$pca$x[, k], codes[[f]])^2),
-    pc = sprintf("PC%d (%.1f%%)", component, 100 * proteome$variance[component])
-  )
-scores <- function(o, n) {
-  as_tibble(o$pca$x[, seq_len(n)]) |>
-    bind_cols(samples, .name_repair = "minimal")
-}
-proteome_scores <- scores(proteome, N_COMPONENTS)
-phenotype_scores <- select(scores(phenotype, 2), -run_depth)
-phenotype_loadings <- as_tibble(phenotype$pca$rotation[, 1:2], rownames = "phenotype")
+proteome_scores <- bind_cols(as_tibble(proteome$pca$x[, seq_len(N_COMPONENTS)]), samples)
 
 saveRDS(
   list(
     proteome_scores = proteome_scores, proteome_variance = proteome$variance,
-    permanova = proteome$permanova, component_r2 = component_r2, mito_vector = mito_vector,
-    sv1_permanova = sv1_permanova, permutations = PERMUTATIONS, proteins = nrow(E),
-    covariate_rho = covariate_rho, rho_chance = rho_chance,
-    chance_permutations = CHANCE_PERMUTATIONS,
-    phenotype_scores = phenotype_scores, phenotype_variance = phenotype$variance,
-    phenotype_permanova = phenotype$permanova, phenotype_loadings = phenotype_loadings
+    permanova = proteome$permanova, mito_vector = mito_vector,
+    sv1_permanova = sv1_permanova, permutations = PERMUTATIONS, proteins = nrow(E)
   ),
   file.path(out$data, "pca.rds")
 )
@@ -131,36 +79,21 @@ write_workbook(
     permanova = mutate(proteome$permanova, dispersion_p = c(
       proteome$dispersion_p, rep(NA, nrow(proteome$permanova) - 1)
     )),
-    component_r2 = select(component_r2, component, factor, r2),
     mito_vector = mito_vector,
-    sv1_permanova = sv1_permanova,
-    covariate_rho = mutate(covariate_rho, chance = rho_chance),
-    phenotype_scores = mutate(phenotype_scores, sex = SEX_NAMES[sex]),
-    phenotype_loadings = phenotype_loadings,
-    phenotype_permanova = mutate(phenotype$permanova, dispersion_p = c(
-      phenotype$dispersion_p, rep(NA, nrow(phenotype$permanova) - 1)
-    ))
+    sv1_permanova = sv1_permanova
   ),
   c(
-    "Proteome PCA scores of the twenty mice, normalised full universe, centred, not scaled.",
+    "Proteome PCA scores of the twenty mice, normalised full universe, centred without scaling.",
     "Share of proteome variance per component.",
     str_glue(
       "Proteome PERMANOVA (adonis2, Euclidean, {PERMUTATIONS} permutations, sequential); ",
       "betadisper p, row 1."
     ),
-    "R² of each design factor, the MitoCarta share and run depth on PC1 to PC4.",
     "MitoCarta share fitted onto PC1-PC2 (envfit): unit direction, R² and permutation p.",
     str_glue(
       "Proteome PERMANOVA with sv1 as the first sequential term (adonis2, Euclidean, ",
       "unadjusted values, {PERMUTATIONS} permutations, same seed)."
-    ),
-    str_glue(
-      "Median |Spearman rho| across proteins with each covariate before and after removing sv1; ",
-      "chance: the same median against a permuted covariate ({CHANCE_PERMUTATIONS} permutations)."
-    ),
-    "Phenotype PCA scores, six traits scaled.",
-    "Phenotype PCA loadings on PC1 and PC2.",
-    "Phenotype PERMANOVA on scaled traits; betadisper p on row 1."
+    )
   ),
   out$workbook
 )

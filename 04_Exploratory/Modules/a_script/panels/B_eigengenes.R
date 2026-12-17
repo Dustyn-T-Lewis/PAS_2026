@@ -2,8 +2,11 @@
 # contrast p, with each group's mean and the three contrast p (06_Modules, 01_Fit).
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
+modules <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
+targets <- readRDS(
+  output_path("01_Processing", "02_Quantification", "proteins.rds")
+)$proteins$targets
 N_SHOWN <- 3
 
 shown <- fit$module_contrasts |>
@@ -17,9 +20,9 @@ p_text <- fit$module_contrasts |>
     p_label = paste(sprintf("%s p = %.2f", CONTRAST_SHORT[contrast], p), collapse = "\n"),
     .by = module
   )
-points <- as_tibble(m$eigengenes[, shown, drop = FALSE], rownames = "sample_id") |>
+points <- as_tibble(modules$eigengenes[, shown, drop = FALSE], rownames = "sample_id") |>
   pivot_longer(-sample_id, names_to = "module", values_to = "eigengene") |>
-  left_join(select(fit$targets, sample_id, group), by = "sample_id") |>
+  left_join(select(targets, sample_id, group), by = "sample_id") |>
   mutate(group = factor(group, FIGURE_GROUPS), module = factor(module, shown))
 means <- summarise(points, eigengene = mean(eigengene), .by = c(module, group))
 

@@ -8,13 +8,18 @@
 # What each column holds (00_Setup/Input/column_meanings.csv), so the index can say it once for
 # every sheet. Columns take the house names (house_names()); a list column is written as its
 # members joined by ";". A column with no meaning stops the build.
-COLUMN_MEANINGS <- tibble::deframe(
-  readr::read_csv(input_path("column_meanings.csv"), show_col_types = FALSE)
+# Each mouse's column in the per-mouse sheets takes its meaning from metadata.csv.
+mouse_columns <- readr::read_csv(input_path("metadata.csv"), show_col_types = FALSE)
+COLUMN_MEANINGS <- c(
+  tibble::deframe(readr::read_csv(input_path("column_meanings.csv"), show_col_types = FALSE)),
+  with(mouse_columns, set_names(
+    sprintf("log2 abundance in this mouse (%s, %s; run %s)", treatment, sex, run), sample_id
+  ))
 )
 
 # panels: run_panels() output per figure, named by figure, main first; full: named tables with
-# holds saying what each is. A panel's several tables share its description, given in full on the
-# first sheet and by reference on the rest.
+# holds saying what each is. A panel whose data is a list of tables gives one sheet per table, each
+# with the panel's description and its own name.
 write_figure_table <- function(panels, full = list(), holds = character()) {
   sheets <- imap(panels, \(figure, name) {
     prefix <- figure_paths(name)$sheet_prefix
@@ -22,16 +27,10 @@ write_figure_table <- function(panels, full = list(), holds = character()) {
       if (is.data.frame(d)) {
         return(list(list(sheet = paste0(prefix, p), data = d, holds = figure[[p]]$holds)))
       }
-      first <- paste0(prefix, str_sub(p, 1, 1), "_", names(d)[1])
       imap(d, \(x, k) {
-        sheet <- paste0(prefix, str_sub(p, 1, 1), "_", k)
         list(
-          sheet = sheet, data = x,
-          holds = if (sheet == first) {
-            paste0(figure[[p]]$holds, " This sheet: ", k, ".")
-          } else {
-            paste0("Same panel as ", first, "; this sheet: ", k, ".")
-          }
+          sheet = paste0(prefix, str_sub(p, 1, 1), "_", k), data = x,
+          holds = paste0(figure[[p]]$holds, " This sheet: ", k, ".")
         )
       })
     })

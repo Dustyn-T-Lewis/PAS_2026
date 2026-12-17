@@ -1,12 +1,13 @@
 # Every protein grouping the later steps test: the pathway collections trimmed to TEST_WINDOW
 # detected genes, GO Slim compartments, CORUM complexes, STRING clusters, the literature and ROS
-# sets, the GO:CC sets 02_Composition scores, and every detected protein's memberships. Hallmark or
-# Reactome names the clusters. None of this looks at the samples.
+# sets and the GO:CC sets 02_Composition scores. Hallmark or Reactome names the clusters. None of
+# this looks at the samples.
 
 source(here::here("00_Setup", "Shared_functions", "helpers.R"))
 
 out <- stage_paths("01_Processing", "04_Gene_Sets", reports = FALSE)
 MIN_GROUP_SIZE <- 5
+STRING_SCORE <- 400
 # Pellet composition sets for 02_Composition. MSigDB 2026.1 carries no myofibril, sarcoplasmic
 # reticulum or collagen-containing ECM set, so the nearest set it does carry stands in for each.
 COMPOSITION_SETS <- c(
@@ -65,17 +66,21 @@ slim <- GSEABase::ids(GSEABase::getOBOCollection(
 ))
 
 # Each compartment holds the genes annotated to it or any descendant.
-cc <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
-  keys = slim[AnnotationDbi::Ontology(slim) %in% "CC"], columns = "SYMBOL", keytype = "GOALL"
+cc_slim <- slim[AnnotationDbi::Ontology(GO.db::GOTERM[slim]) %in% "CC"]
+compartment_genes <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
+  keys = cc_slim, columns = "SYMBOL", keytype = "GOALL"
 )) |>
   distinct(go_id = GOALL, gene = SYMBOL) |>
   filter(!is.na(gene)) |>
-  mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(go_id))))
-compartments <- list(Compartments = split(cc$gene, cc$set))
+  mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(GO.db::GOTERM[go_id]))))
+compartments <- list(Compartments = split(compartment_genes$gene, compartment_genes$set))
 
+# GO cellular components: the composition sets 02_Composition scores, and the whole collection,
+# which titles 06_Networks' groups of physically linked proteins.
 go_cc <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:CC") |>
-  filter(gs_name %in% COMPOSITION_SETS)
-composition <- map(COMPOSITION_SETS, \(s) sort(unique(go_cc$gene_symbol[go_cc$gs_name == s])))
+  distinct(gs_name, gene_symbol)
+cellular_components <- split(go_cc$gene_symbol, go_cc$gs_name)
+composition <- map(COMPOSITION_SETS, \(s) sort(unique(cellular_components[[s]])))
 
 # CORUM 5.3 (Tsitsiridis et al. 2023, NAR; release 2026-04-14), every mammalian complex. Mouse
 # subunits are used as named; rat, bovine, dog and pig subunits go to their human orthologs and
@@ -122,12 +127,11 @@ complex_members <- corum |>
   ))
 complexes <- list(CORUM = set_names(complex_members$members, complex_members$set))
 
-# STRING v12 network among the detected proteins (mouse, score >= 400), clustered by walktrap;
-# clusters of at least five proteins. map() and get_clusters() read the copies in
-# 00_Setup/Input/references/string_v12, but STRINGdb$new() contacts string-db.org each time it is
-# built.
+# STRING v12 network among the detected proteins (mouse, score >= STRING_SCORE), by walktrap;
+# clusters of at least five proteins. Everything is read from the copies in
+# 00_Setup/Input/references/string_v12; STRINGdb knows version 12.0, so nothing goes online.
 stringdb <- STRINGdb::STRINGdb$new(
-  version = "12.0", species = 10090, score_threshold = 400, network_type = "full",
+  version = "12.0", species = 10090, score_threshold = STRING_SCORE, network_type = "full",
   input_directory = input_path("references", "string_v12")
 )
 string_map <- stringdb$map(data.frame(gene = detected), "gene", removeUnmappedRows = TRUE)
@@ -137,9 +141,7 @@ string_clusters <- stringdb$get_clusters(unique(string_map$STRING_id), algorithm
 # A cluster's name: its most over-represented Hallmark or Reactome term (fgsea::fora against the
 # detected proteome) when that term reaches FDR <= 0.05, else "unannotated", so no cluster is
 # named by a chance hit.
-label_sets <- unlist(unname(full[c("Hallmark", "Reactome")]), recursive = FALSE)
-disease <- str_detect(names(label_sets), paste0("^REACTOME_.*(", REACTOME_DISEASE, ")"))
-label_sets <- label_sets[!disease]
+label_sets <- c(full$Hallmark, reactome)
 cluster_labels <- map(string_clusters, \(g) {
   top <- fgsea::fora(label_sets, g, detected,
     minSize = LABEL_MIN_SIZE, maxSize = TEST_WINDOW$full[2]
@@ -170,8 +172,8 @@ ROS_SETS <- c(
   "GOBP_CELLULAR_RESPONSE_TO_REACTIVE_OXYGEN_SPECIES",
   "REACTOME_DETOXIFICATION_OF_REACTIVE_OXYGEN_SPECIES", "MITOCARTA_ROS_AND_GLUTATHIONE_METABOLISM"
 )
-# Named on 2026-10-05 from the PAS literature, after the first contrast results had been seen,
-# so they are literature-informed rather than a priori; every one is reported whatever it shows.
+# Named on 2026-10-05 from the PAS literature, after the first contrast results had been seen.
+# Every one is reported whatever it shows.
 # Burke et al. 2026 (Nat Commun, PMID 42431880): PAS preserves muscle "by enhancing cellular
 # energy status and translational capacity". Wang et al. 2019 (EMBO Rep, PMID 31318145):
 # succinate shifts fibres towards oxidative metabolism through SUCNR1 and lowers glycolysis.
@@ -193,75 +195,25 @@ LITERATURE_SETS <- tribble(
 ) |>
   bind_rows(tibble(set = ROS_SETS, hypothesis = "ROS (named in advance)", expected = "unclear"))
 all_sets <- unlist(unname(c(full, mito)), recursive = FALSE)
-literature_sets <- all_sets[intersect(LITERATURE_SETS$set, names(all_sets))]
+stopifnot(all(LITERATURE_SETS$set %in% names(all_sets)))
+literature_sets <- all_sets[LITERATURE_SETS$set]
 
-collections <- c(full, list(KEGG = kegg), mito, compartments, complexes, clusters)
-# Compartments are tested as a side list in 03_Enrichment, on its window; every kept complex and
-# cluster is scored and tested in 01_Fit.
-side_window <- side_list_size(length(detected))$compartments
-tested_names <- c(
-  unlist(map(tested, \(u) map(u, names))), names(literature_sets),
-  names(in_window(compartments$Compartments, "full", side_window))
-)
-catalog <- collections |>
-  imap(\(sets, db) {
-    tibble(
-      collection = db, set = names(sets), size = lengths(sets),
-      detected = map_int(sets, \(s) sum(s %in% detected)),
-      tested = set %in% tested_names | db %in% c("CORUM", "STRING")
-    )
-  }) |>
-  list_rbind()
-
-# Every detected protein and each tested group it belongs to; a protein inherits its first gene
-# symbol's memberships. Long for filtering, wide for reading.
-groups <- c(tested$full, tested$mito, compartments, complexes, clusters)
-protein_genes <- tibble(
-  protein = rownames(proteins), gene = gene, is_mito = proteins$genes$is_mito
-) |>
-  filter(!is.na(gene), gene != "")
-membership <- groups |>
-  imap(\(sets, db) {
-    tibble(
-      collection = db, term = rep(names(sets), lengths(sets)),
-      gene = unlist(sets, use.names = FALSE)
-    )
-  }) |>
-  list_rbind() |>
-  distinct() |>
-  inner_join(protein_genes, by = "gene", relationship = "many-to-many") |>
-  select(protein, gene, is_mito, collection, term) |>
-  arrange(gene, protein, collection, term)
-membership_wide <- membership |>
-  summarise(
-    n = n(), sets = paste(term, collapse = "; "),
-    .by = c(protein, gene, is_mito, collection)
-  ) |>
-  pivot_wider(names_from = collection, values_from = c(n, sets), values_fill = list(n = 0L)) |>
-  right_join(protein_genes, by = c("protein", "gene", "is_mito")) |>
-  mutate(across(starts_with("n_"), \(x) coalesce(x, 0L))) |>
-  select(
-    protein, gene, is_mito,
-    map(names(groups), \(db) paste0(c("n_", "sets_"), db)) |> unlist()
-  ) |>
-  arrange(gene, protein)
 versions <- c(
   map_chr(attr(full, "versions"), as.character),
   CORUM = "5.3, released 2026-04-14, all mammalian complexes",
-  STRING = "12.0, score >= 400, walktrap"
+  STRING = paste0("12.0, score >= ", STRING_SCORE, ", walktrap")
 )
 
 saveRDS(
   list(
     tested = tested, compartments = compartments, complexes = complexes, clusters = clusters,
-    literature = LITERATURE_SETS, literature_sets = literature_sets, composition = composition
+    literature = LITERATURE_SETS, literature_sets = literature_sets, composition = composition,
+    cellular_components = cellular_components
   ),
   file.path(out$data, "gene_sets.rds")
 )
 write_workbook(
   list(
-    catalog = catalog,
-    membership = membership_wide,
     corum = transmute(complex_members, set, complex_name, organism,
       detected = lengths(members), members = map_chr(members, \(g) paste(g, collapse = ";"))
     ),
@@ -270,8 +222,6 @@ write_workbook(
     versions = enframe(versions, "source", "version")
   ),
   c(
-    "Every set: collection, size (genes listed), detected, whether tested.",
-    "Every detected protein: count and names of the tested groups it belongs to, per collection.",
     "CORUM complexes with at least five detected subunits, and those subunits.",
     "STRING clusters: size, best over-represented term (FDR <= 0.05) and members.",
     paste(

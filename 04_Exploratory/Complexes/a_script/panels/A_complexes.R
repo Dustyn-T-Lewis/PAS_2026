@@ -1,15 +1,15 @@
 # Complexes: the CORUM complexes and MitoCarta pathways whose singscore differs in a comparison
-# contrast (01_Fit, p <= 0.05), against the three
-# contrasts and against each trait within each sex (association within sex and treatment, adjusted
-# for the surrogate variable), in the pathway grid. Dot fill: r-equivalent of the limma t, so
-# contrasts and traits share one scale; area: -log10 p; ring: BH FDR <= 0.05 over every scored set
-# in the universe. Rows sit in two blocks, CORUM then MitoCarta, each ordered by female
-# r-equivalent; labels give the measured members.
+# contrast (01_Fit, p <= 0.05), against the three contrasts and against each trait within each sex
+# (association within sex and treatment, adjusted for the surrogate variable), in the pathway grid.
+# Dot fill: r-equivalent of the limma t, so contrasts and traits share one scale; area: -log10 p;
+# ring: BH FDR <= 0.05 within the universe and collection. Rows sit in two blocks, CORUM then
+# MitoCarta, each ordered by female r-equivalent; labels give the measured members.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 in_scope <- \(x) filter(x, level == "complex" | collection == "MitoCarta")
 contrasts <- in_scope(fit$score_contrasts)
+associations <- in_scope(fit$score_associations)
 shown <- contrasts |>
   filter(any(P.Value <= ALPHA), .by = feature) |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
@@ -34,7 +34,7 @@ cells <- bind_rows(
       feature,
       section = "Contrast", column = CONTRAST_SHORT[contrast], r_equiv, P.Value, adj.P.Val
     ),
-  in_scope(fit$score_associations) |>
+  associations |>
     transmute(
       feature,
       section = TRAIT_BLOCKS[sex], column = TRAIT_SHORT[phenotype],
@@ -60,11 +60,7 @@ grid <- dot_grid(
     ),
   columns, "Complexes and MitoCarta Pathways",
   sprintf(
-    paste(
-      "Singscore p ≤ %s in a contrast; (n): measured members;",
-      "area: p; ring: FDR ≤ 0.05"
-    ),
-    ALPHA
+    "Singscore p ≤ %s in a contrast; (n): measured members; area: p; ring: %s", ALPHA, SIG_LABEL
   ),
   "r-equivalent", 1, "p"
 )
@@ -76,5 +72,8 @@ list(
     transmute(
       block = as.character(block), set = feature, label, members, column_block,
       column = as.character(column), r_equiv, p = P.Value, fdr = adj.P.Val
-    )
+    ),
+  full = map(list(score_contrasts = contrasts, score_associations = associations), \(x) {
+    rename(x, set = feature)
+  })
 )

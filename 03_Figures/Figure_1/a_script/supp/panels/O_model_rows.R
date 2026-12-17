@@ -1,19 +1,20 @@
-# Supplementary Figure 1P: the Figure 1 panel A rows under models A, B and C: each set's fgsea NES
-# and FDR in each contrast and model (05_Sensitivity), FDR <= 0.05 ringed. Right of the grid, each
-# row's r with the pellet's contractile content (03_Enrichment's fibre r); a contraction set
+# S1 Figure O: the Figure 1 panel A rows under the main and composition models: each set's fgsea
+# NES and FDR in each contrast and model (05_Sensitivity), FDR <= 0.05 ringed. Right of the grid,
+# each row's r with the pellet's contractile content (03_Enrichment's fibre r); a contraction set
 # follows it by construction.
 source(here::here("03_Figures", "Figure_1", "a_script", "pathway_rows.R"))
 
-sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 rows <- contrast_rows(readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds")))
 MODELS <- names(MODEL_NAMES)
 
-cells <- sens$model_fgsea |>
+cells <- sensitivity$model_fgsea |>
   semi_join(rows, by = c("term", "universe")) |>
   mutate(column = paste(contrast, model))
 keys <- expand_grid(contrast = COMPARISON_CONTRASTS, model = MODELS)
 columns <- grid_columns(
-  set_names(paste(keys$contrast, keys$model), keys$model), CONTRAST_NAMES[keys$contrast]
+  set_names(paste(keys$contrast, keys$model), str_to_sentence(keys$model)),
+  CONTRAST_NAMES[keys$contrast]
 )
 
 grid <- dot_grid(
@@ -24,7 +25,7 @@ grid <- dot_grid(
       column_block = factor(CONTRAST_NAMES[contrast], CONTRAST_NAMES), row, block, shade,
       value = NES, p = padj, sig = padj <= ALPHA
     ),
-  columns, "Figure 1 Rows Under Models A, B and C",
+  columns, "Figure 1A Rows Under Each Model",
   sprintf("Columns: model within contrast; ring: %s in that model", SIG_LABEL), "NES", 3, "FDR"
 ) +
   theme(axis.text.x = element_text(angle = 0, hjust = 0.5))

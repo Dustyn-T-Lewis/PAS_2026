@@ -57,7 +57,7 @@ open_report(out)
 y <- y[, match(metadata$run, colnames(y))]
 colnames(y) <- metadata$sample_id
 
-# A data frame, not a tibble: limma subsets $targets with drop-style indexing.
+# Kept a data frame: limma subsets $targets with drop-style indexing.
 y$targets <- as.data.frame(metadata)
 rownames(y$targets) <- metadata$sample_id
 
@@ -66,6 +66,15 @@ rownames(y$targets) <- metadata$sample_id
 y <- y[rowSums(!is.na(y$E)) > 0, ]
 
 signal_start <- total_signal(y$E)
+
+# Blood index: the alpha and beta globin share of each run's signal (Geyer et al. 2019, EMBO Mol
+# Med: summed marker intensity over summed intensity of every quantified protein), log2, centred
+# on the average run. Read before the peptide filters, which drop the globins' shared peptides;
+# DIA-NN names one beta-globin group Hbbt1, so every Hba/Hbb group counts.
+globin <- str_detect(y$genes$Genes, "^Hb[ab]")
+linear <- replace(2^y$E, is.na(y$E), 0)
+hb_index <- log2(colSums(linear[globin, ]) / colSums(linear))
+hb_index <- hb_index - mean(hb_index)
 summary_entering <- step_summary(y, "q-value filters passed", signal_start)
 
 crap_only <- str_split(y$genes$Protein.Ids, ";") |>
@@ -109,7 +118,7 @@ filter_log <- bind_rows(
 )
 
 saveRDS(
-  list(y = y, run_qc = run_qc, filter_log = filter_log),
+  list(y = y, run_qc = run_qc, filter_log = filter_log, hb_index = hb_index),
   file.path(out$data, "precursors_filtered.rds")
 )
 

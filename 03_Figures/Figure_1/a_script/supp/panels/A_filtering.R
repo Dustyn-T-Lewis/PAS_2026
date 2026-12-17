@@ -1,4 +1,4 @@
-# Supplementary Figure 1A: precursors and protein groups entering filtering (past the three q-value
+# S1 Figure A: precursors and protein groups entering filtering (past the three q-value
 # filters) and left after each filter (01_Filtering), then the proteins 02_Quantification keeps,
 # those detected in at least as many mice as the smallest group holds, with their precursors.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))

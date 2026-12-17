@@ -1,90 +1,33 @@
-# Supplementary Figure 1M: the covariates of each model of the protein fit (05_Sensitivity), one
-# column per model, each term a box; grey lines join a term kept from one model to the next, red
-# lines join sv1 and run depth where one replaces the other (r across the 20 mice, 03_Design).
-# Column heads give the design's columns, rank and residual df. The summary sheet gives each
-# model's proteins at p <= 0.05, FDR <= 0.10 and FDR <= 0.05, median standard error and Spearman
-# correlation of log2 fold change with the baseline, per comparison contrast.
-source(here::here("03_Figures", "Figure_1", "a_script", "supp", "models.R"))
+# S1 Figure M: the models of the protein fit that change its covariates (05_Sensitivity), every
+# model including the four group means: the covariates, residual df, and per comparison contrast
+# the median standard error of log2 fold change and its Spearman correlation with the main model.
+source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-TERMS <- c(
-  groups = "Group means", sv1 = "sv1", depth = "Run depth", mito = "MitoCarta share",
-  contractile = "Contractile share"
+sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
+
+table <- sensitivity$models |>
+  mutate(
+    contrast = CONTRAST_SHORT[contrast],
+    covariates = if_else(covariates == "", "none", str_replace_all(covariates, "_", " ")),
+    across(c(median_se, rho), \(x) sprintf("%.2f", x))
+  ) |>
+  pivot_wider(
+    names_from = contrast, values_from = c(median_se, rho), names_glue = "{.value} {contrast}"
+  ) |>
+  rename_with(\(x) str_replace_all(x, c(median_se = "SE", rho = "ρ")))
+grob <- gridExtra::tableGrob(
+  rename(table, Model = variant, Covariates = covariates, `Residual df` = residual_df),
+  rows = NULL,
+  theme = gridExtra::ttheme_minimal(
+    base_size = type_pt("dense"), base_family = "Helvetica", padding = unit(c(2, 1.2), "mm")
+  )
 )
-surrogate <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))$surrogate
-r_swap <- cor(surrogate$sv1, surrogate$run_depth_log2)
 
-designs <- sens$designs |>
-  mutate(x = match(variant, names(MODEL_LABELS))) |>
-  arrange(x)
-nodes <- designs |>
-  mutate(term = str_split(terms, " \\+ ")) |>
-  unnest(term) |>
-  mutate(term = case_when(
-    str_detect(term, "^(PAS|VEH)_") ~ "groups", term == "covariate" ~ "depth",
-    .default = term
-  )) |>
-  distinct(variant, x, term) |>
-  mutate(y = match(term, rev(names(TERMS))), swapped = term %in% c("sv1", "depth"))
-# Into the next model: a term it keeps, or sv1 and run depth where one replaces the other.
-next_nodes <- mutate(nodes, x = x - 1)
-kept <- inner_join(nodes, next_nodes, by = c("x", "term"), suffix = c("", "_to"))
-swaps <- inner_join(
-  anti_join(filter(nodes, swapped), next_nodes, by = c("x", "term")),
-  anti_join(filter(next_nodes, swapped), nodes, by = c("x", "term")),
-  by = "x", suffix = c("", "_to")
-)
-edges <- bind_rows(kept, swaps) |>
-  transmute(x, y, y_to, swap = !is.na(term_to))
-header <- with(designs, sprintf(
-  "%s\n%d cols, rank %d\n%d resid df",
-  str_wrap(MODEL_LABELS[variant], 16), columns, rank, residual_df
-))
-
-plot <- ggplot() +
-  geom_segment(
-    aes(x, y, xend = x + 1, yend = y_to, colour = swap),
-    edges,
-    linewidth = 0.6
-  ) +
-  geom_label(
-    aes(x, y, label = TERMS[term], colour = swapped & !term %in% "groups"), nodes,
-    size = text_mm("dense"), label.size = 0.2, label.padding = unit(0.6, "mm"), fill = "white"
-  ) +
-  scale_colour_manual(values = c(`FALSE` = "grey45", `TRUE` = "#C0504D"), guide = "none") +
-  scale_x_continuous(
-    breaks = seq_along(MODEL_LABELS), labels = header, position = "top",
-    expand = expansion(add = 0.45)
-  ) +
-  scale_y_continuous(expand = expansion(add = 0.5)) +
+plot <- wrap_elements(plot = grob) +
   labs(
-    x = NULL, y = NULL, title = "Covariates by Model",
-    subtitle = sprintf("all include the group means; sv1 and run depth: r = %.2f", r_swap)
+    title = "Models of the Protein Fit",
+    subtitle = "SE: median standard error of log2 FC; ρ: Spearman with the main model's log2 FC"
   ) +
-  theme_figure() +
-  theme(
-    panel.grid = element_blank(), panel.border = element_blank(), axis.ticks = element_blank(),
-    axis.text.y = element_blank(), axis.text.x.top = element_text(size = pt("dense"), face = "bold")
-  )
+  theme_figure()
 
-baseline <- sens$proteins |>
-  filter(variant == "baseline") |>
-  select(feature, contrast, baseline = logFC)
-results <- sens$proteins |>
-  left_join(baseline, by = c("feature", "contrast")) |>
-  summarise(
-    median_se = median(se), rho = cor(logFC, baseline, method = "spearman"),
-    .by = c(variant, contrast)
-  ) |>
-  left_join(
-    select(mutate(sens$counts, variant = as.character(variant)), -tests, -top_shared),
-    by = c("variant", "contrast")
-  ) |>
-  arrange(match(variant, names(MODEL_LABELS)), match(contrast, COMPARISON_CONTRASTS)) |>
-  relocate(median_se, rho, .after = last_col())
-
-list(
-  plot = plot,
-  data = list(
-    designs = select(designs, variant, terms, columns, rank, residual_df), summary = results
-  )
-)
+list(plot = plot, data = sensitivity$models)

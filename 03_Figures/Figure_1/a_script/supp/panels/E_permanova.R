@@ -1,4 +1,4 @@
-# Supplementary Figure 1F: the PERMANOVA R² of each design term with and without sv1 fitted first,
+# S1 Figure E: the PERMANOVA R² of each design term with and without sv1 fitted first,
 # on the same unadjusted distances (04_PCA: adonis2, Euclidean, sequential terms), with its p.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 

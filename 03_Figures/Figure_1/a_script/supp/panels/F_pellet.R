@@ -1,4 +1,4 @@
-# Supplementary Figure 1G: every pellet measure per mouse (02_Composition) and sv1 (03_Design),
+# S1 Figure F: every pellet measure per mouse (02_Composition) and sv1 (03_Design),
 # each scaled across the 20 mice for colour, with the three shares of signal printed in their cells.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
@@ -14,21 +14,21 @@ WIDTH_MM <- 135
 mice <- comp$pellet |>
   left_join(select(design$surrogate, sample_id, sv1), by = "sample_id") |>
   arrange(factor(group, FIGURE_GROUPS), sample_id)
-z <- t(scale(as.matrix(mice[names(MEASURES)])))
+z_scores <- t(scale(as.matrix(mice[names(MEASURES)])))
 sizes <- count(comp$members, measure)
-rownames(z) <- if_else(
+rownames(z_scores) <- if_else(
   names(MEASURES) %in% sizes$measure,
   sprintf("%s (%d)", MEASURES, sizes$n[match(names(MEASURES), sizes$measure)]),
   MEASURES
 )
 kind <- factor(
   case_when(
-    names(MEASURES) %in% SHARES ~ "% of signal", names(MEASURES) == "sv1" ~ "Design",
+    names(MEASURES) %in% SHARES ~ "Share of signal", names(MEASURES) == "sv1" ~ "Design",
     .default = "GO:CC score"
   ),
-  c("% of signal", "GO:CC score", "Design")
+  c("Share of signal", "GO:CC score", "Design")
 )
-heatmap <- ComplexHeatmap::Heatmap(z,
+heatmap <- ComplexHeatmap::Heatmap(z_scores,
   name = "z", col = circlize::colorRamp2(c(-2, 0, 2), c("#C51B7D", "white", "#4D9221")),
   cluster_rows = FALSE, cluster_columns = FALSE,
   column_split = factor(mice$group, FIGURE_GROUPS), column_title = GROUP_LABELS[FIGURE_GROUPS],
@@ -42,11 +42,11 @@ heatmap <- ComplexHeatmap::Heatmap(z,
   cell_fun = \(j, i, x, y, width, height, fill) {
     if (names(MEASURES)[i] %in% SHARES) {
       grid::grid.text(sprintf("%.1f", mice[[names(MEASURES)[i]]][j]), x, y,
-        gp = le_gp("dense", col = if (abs(z[i, j]) > 1.5) "white" else "grey10")
+        gp = le_gp("dense", col = if (abs(z_scores[i, j]) > 1.5) "white" else "grey10")
       )
     }
   },
-  width = unit(WIDTH_MM - 35, "mm"), height = unit(length(MEASURES) * 4.2, "mm"),
+  width = unit(WIDTH_MM - 45, "mm"), height = unit(length(MEASURES) * 4.2, "mm"),
   heatmap_legend_param = list(
     title = "z across mice", title_gp = le_gp("label", fontface = "bold", col = "grey20"),
     labels_gp = le_gp("body"),
@@ -55,25 +55,19 @@ heatmap <- ComplexHeatmap::Heatmap(z,
   )
 )
 grob <- grid::grid.grabExpr(
-  ComplexHeatmap::draw(heatmap, heatmap_legend_side = "right", padding = unit(rep(1, 4), "mm")),
-  width = unit(WIDTH_MM + 30, "mm"), height = unit(length(MEASURES) * 4.2 + 16, "mm")
+  ComplexHeatmap::draw(heatmap, heatmap_legend_side = "bottom", padding = unit(rep(1, 4), "mm")),
+  width = unit(WIDTH_MM + 25, "mm"), height = unit(length(MEASURES) * 4.2 + 26, "mm")
 )
-# Drawn into an empty plot, so its letter and title sit as every other panel's do.
-plot <- ggplot() +
-  annotation_custom(grob) +
+plot <- wrap_elements(plot = grob) +
   labs(
     title = "Pellet Composition per Mouse",
     subtitle = paste(
-      "Each measure scaled across the", nrow(mice), "mice; printed: share of signal (%).<br>GO:CC",
-      "score: mean scaled log2 abundance of the set's proteins (n detected in ≥",
+      "Each measure scaled across the", nrow(mice), "mice; printed: the shares",
+      "(%, haemoglobin as centred log2).<br>GO:CC score: mean scaled log2 abundance of the",
+      "set's proteins (n detected in ≥",
       paste0(MIN_MICE_DETECTED, " mice)")
     )
   ) +
-  theme_figure() +
-  theme(
-    axis.text = element_blank(), axis.title = element_blank(), panel.grid = element_blank(),
-    panel.border = element_blank(),
-    axis.ticks = element_blank()
-  )
+  theme_figure()
 
 list(plot = plot, data = select(mice, sample_id, group, all_of(names(MEASURES))))

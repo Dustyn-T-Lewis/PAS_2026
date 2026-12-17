@@ -4,6 +4,17 @@
 # figures.R, so a panel sources this file alone.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
+# Keys as one row under a figure: each key's title to its left, its items in a row.
+theme_key <- function() {
+  theme(
+    legend.position = "bottom", legend.direction = "horizontal",
+    legend.box = "horizontal", legend.title.position = "left",
+    legend.key.height = unit(2.6, "mm"), legend.key.width = unit(3.5, "mm"),
+    legend.spacing.x = unit(4, "mm"), legend.title = element_text(vjust = 1),
+    legend.key.spacing.x = unit(1.5, "mm")
+  )
+}
+
 # The columns the contrast and trait grids share, for the sets in terms: the fgsea result in each
 # contrast, then the association fgsea at each trait in females and in males, one row per cell in
 # column order. column, column_block and label are the grid's columns; fdr is BH.
@@ -35,19 +46,13 @@ contrast_trait_columns <- function(cells) {
 }
 
 # Each set once per figure: block by block in factor order, the first n candidates (already in
-# display order) that no earlier block lists. Within a block a set is passed over when two thirds
-# of its leading edge is that of a stronger candidate (fold_overlapping()), so two databases'
-# names for the same proteins take one row. Candidates without a leading edge are proteins.
-LEADING_EDGE_SHARED <- 2 / 3
+# display order) that no earlier block lists and that 03_Enrichment did not fold into a stronger
+# set (folded_into), so two databases' names for the same proteins take one row.
 list_once <- function(candidates, n) {
   reduce(levels(candidates$block), \(listed, b) {
     new <- candidates |>
-      filter(block == b, !term %in% listed$term) |>
+      filter(block == b, folded_into == term, !term %in% listed$term) |>
       distinct(term, .keep_all = TRUE)
-    if (has_name(new, "leading_edge")) {
-      edges <- set_names(str_split(new$leading_edge, ";"), new$term)
-      new <- new[fold_overlapping(edges, LEADING_EDGE_SHARED) == new$term, ]
-    }
     bind_rows(listed, slice_head(new, n = n))
   }, .init = candidates[0, ])
 }
@@ -149,16 +154,15 @@ contrast_trait_grid <- function(enr, rows, title, subtitle, blocks = COLUMN_BLOC
   list(grid = grid, cells = cells, columns = columns)
 }
 
-# Significant sets in each column of the contrast and trait grids (contrast_trait_cells()), by
-# direction and database: all at FDR <= ALPHA, and the distinct ones (one per group of sets sharing
-# a leading edge) that the count bars draw.
+# 03_Enrichment's counts of significant sets per test, direction and database, keyed to the
+# columns of the contrast and trait grids.
 column_counts <- function(enr) {
-  contrast_trait_cells(enr, union(enr$results$term, enr$association_fgsea$term)) |>
-    filter(fdr <= ALPHA) |>
-    mutate(direction = if_else(NES > 0, "up", "down")) |>
-    summarise(
-      distinct_fdr_le_0.05 = sum(shown), all_fdr_le_0.05 = n(),
-      .by = c(column_block, column, label, contrast, sex, phenotype, direction, collection)
+  enr$set_counts |>
+    mutate(
+      column_block = if_else(is.na(contrast), TRAIT_BLOCKS[sex], "Contrast"),
+      column = coalesce(contrast, paste(sex, phenotype)),
+      label = coalesce(CONTRAST_NAMES[contrast], TRAIT_SHORT[phenotype]),
+      .before = 1
     )
 }
 
@@ -206,7 +210,7 @@ column_count_bars <- function(counts, columns) {
       axis.text.x = element_text(
         face = "bold", colour = "black", angle = 90, hjust = 1, vjust = 0.5
       ),
-      axis.title.y = ggtext::element_markdown(size = pt("dense"), lineheight = 1.1),
+      axis.title.y = ggtext::element_markdown(size = type_pt("dense"), lineheight = 1.1),
       plot.margin = margin(0, 1.5, 1.5, 1.5)
     )
 }

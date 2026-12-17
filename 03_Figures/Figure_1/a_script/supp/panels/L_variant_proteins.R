@@ -1,4 +1,4 @@
-# Supplementary Figure 1L: every protein at FDR <= 0.10 in the baseline, its FDR under each variant
+# S1 Figure L: every protein at FDR <= 0.10 in the baseline, its FDR under each variant
 # (05_Sensitivity). Tile colour bins the FDR; the text is the log2 FC, so a sign change would show.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
@@ -32,7 +32,7 @@ plot <- ggplot(cells, aes(variant, row, fill = fdr)) +
     strip = block_strips(y = strong(CONTRAST_SHORT[levels(droplevels(cells$contrast))]))
   ) +
   scale_y_discrete(labels = genes) +
-  scale_x_discrete(labels = variant_label, guide = guide_axis(angle = 90)) +
+  scale_x_discrete(guide = guide_axis(angle = 90)) +
   scale_fill_manual(
     values = set_names(c("#4D4D4D", "#999999", "#D9D9D9", "#F5F5F5"), FDR_BINS),
     name = "FDR", drop = FALSE

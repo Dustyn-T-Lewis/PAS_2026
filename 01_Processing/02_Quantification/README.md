@@ -12,10 +12,9 @@ Rolls precursors up to proteins with limpa's detection probability curve, so eve
 
 - `limpa::dpcQuant(dpc.slope = 0.7)`, then `filterByDetection(n.samples = 5)`. The fitted slopes (`dpcCN()` 0.476, `dpcON()` 0.349) fall below the 0.7 to 1 limpa calls typical, so the preset 0.7 is used.
 - MitoCarta 3.0 matched on symbol or UniProt accession, since symbol alone misses renamed genes such as `Atp5f1a`.
-- Normalisation: none, median centring, quantile and cyclic loess are scored on within-group spread (PMAD, PEV, PCV from NormalyzerDE). Only none and median centring are eligible, because they keep limpa's standard errors valid. The eligible method with the lower PMAD is used. No contrast enters the choice.
+- Normalisation: the full proteome is used as quantified from DIA-NN's normalised precursor quantities, as limpa's workflow does. The MitoCarta universe is median-centred on its own proteins, so its results do not depend on how much non-mitochondrial protein each pellet carried. 05_Sensitivity refits the proteins after median, quantile and cyclic loess normalisation.
 
 ## Results
 
 - 1,962 proteins in 20 mice, 595 in MitoCarta.
-- Full proteome: no normalisation (PMAD 0.409 against 0.442 for median centring). MitoCarta: median centring (0.387 against 0.388).
-- MitoCarta proteins carry 45 to 52% of signal in female pellets and 52 to 61% in male pellets (Welch sex p = 1.9e-08; treatment p = 0.83). A male against female comparison partly reflects mitochondrial enrichment. A within-sex PAS contrast compares pellets of one sex, whose shares do not differ by treatment.
+- MitoCarta proteins carry 45 to 52% of signal in female pellets and 52 to 61% in male pellets (Welch sex p = 1.9e-08). Within each sex the share does not differ by treatment (02_Composition: female p = 0.23, male p = 0.74), so a within-sex PAS contrast compares pellets of similar enrichment; a male against female comparison partly reflects enrichment.
