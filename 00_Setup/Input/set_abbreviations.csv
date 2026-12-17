@@ -56,6 +56,7 @@ Purine containing,Purine-containing
 \bcoa3 hspa9 timm44 tim23\b,COA3-HSPA9-TIMM44-TIM23
 \beif2ak4 gcn2\b,EIF2AK4 (GCN2)
 \bpd l1 cd274\b,PD-L1 (CD274)
+^Co inhibition by pd 1$,PD-1 co-inhibition
 ^Valine leucine,"Valine, leucine"
 \bhuntingtons\b,Huntington's
  (dependent|mediated|based|localized)\b,-\1
