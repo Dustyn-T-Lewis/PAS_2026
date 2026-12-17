@@ -75,9 +75,12 @@ cc <- suppressMessages(AnnotationDbi::select(org.Mm.eg.db::org.Mm.eg.db,
   mutate(set = paste0("GOSLIM_", set_id(AnnotationDbi::Term(GO.db::GOTERM[go_id]))))
 compartments <- list(Compartments = split(cc$gene, cc$set))
 
+# GO cellular components: the composition sets 02_Composition scores, and the whole collection,
+# which titles 06_Networks' groups of physically linked proteins.
 go_cc <- msigdbr::msigdbr(species = "Mus musculus", collection = "C5", subcollection = "GO:CC") |>
-  filter(gs_name %in% COMPOSITION_SETS)
-composition <- map(COMPOSITION_SETS, \(s) sort(unique(go_cc$gene_symbol[go_cc$gs_name == s])))
+  distinct(gs_name, gene_symbol)
+cellular_components <- split(go_cc$gene_symbol, go_cc$gs_name)
+composition <- map(COMPOSITION_SETS, \(s) sort(unique(cellular_components[[s]])))
 
 # CORUM 5.3 (Tsitsiridis et al. 2023, NAR; release 2026-04-14), every mammalian complex. Mouse
 # subunits are used as named; rat, bovine, dog and pig subunits go to their human orthologs and
@@ -204,7 +207,8 @@ versions <- c(
 saveRDS(
   list(
     tested = tested, compartments = compartments, complexes = complexes, clusters = clusters,
-    literature = LITERATURE_SETS, literature_sets = literature_sets, composition = composition
+    literature = LITERATURE_SETS, literature_sets = literature_sets, composition = composition,
+    cellular_components = cellular_components
   ),
   file.path(out$data, "gene_sets.rds")
 )
