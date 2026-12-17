@@ -10,11 +10,11 @@ colours <- set_names(CONTRAST_COLOURS[SEX_CONTRASTS], CONTRAST_NAMES[SEX_CONTRAS
 complexes <- networks$complexes |>
   filter(folded_into == set) |>
   mutate(label = sprintf("%s (%d)", short_name(str_remove(set, "_\\d+$")), members))
-order <- complexes |>
+complex_order <- complexes |>
   filter(contrast == SEX_CONTRASTS[["female"]]) |>
   arrange(logFC) |>
   pull(label)
-complexes <- mutate(complexes, label = factor(label, order))
+complexes <- mutate(complexes, label = factor(label, complex_order))
 bars <- complexes |>
   filter(contrast %in% SEX_CONTRASTS) |>
   mutate(

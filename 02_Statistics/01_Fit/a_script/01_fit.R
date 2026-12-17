@@ -28,7 +28,6 @@ detected <- map(set_names(FIGURE_GROUPS, paste0("detected_", FIGURE_GROUPS)), \(
 genes <- as_tibble(quant$proteins$genes, rownames = "feature") |>
   transmute(feature, gene = first_symbol(Genes), genes = Genes, is_mito) |>
   bind_cols(as_tibble(detected))
-open_report(out)
 
 # The phenotype design: the main design (a mean per group and one sv1 slope) with the z-scored
 # phenotype's slope within each sex, each slope read as its own coefficient.
@@ -38,7 +37,7 @@ association_design <- function(x) {
   cbind(study_design$design, slope_F = z * female, slope_M = z * (1 - female))
 }
 
-tidy <- function(fit, coefs) {
+tidy_fit <- function(fit, coefs) {
   map(coefs, \(k) {
     limma::topTable(fit, coef = k, number = Inf, sort.by = "none", confint = TRUE) |>
       as_tibble(rownames = "feature") |>
@@ -55,9 +54,10 @@ protein_fits <- map(set_names(names(quant$universes)), \(universe) {
   y <- protein_elist(quant, universe)
   map(set_names(colnames(contrasts)), \(cn) fit_contrast(y, study_design$design, contrasts[, cn]))
 })
+open_report(out)
 iwalk(protein_fits, \(by_contrast, universe) limma::plotSA(by_contrast[[1]], main = universe))
 protein_contrasts <- imap(protein_fits, \(by_contrast, universe) {
-  imap(by_contrast, \(f, cn) mutate(tidy(f, 1), coef = cn)) |>
+  imap(by_contrast, \(f, cn) mutate(tidy_fit(f, 1), coef = cn)) |>
     list_rbind() |>
     mutate(universe = universe, .before = 1)
 }) |>
@@ -79,7 +79,7 @@ protein_associations <- map(PHENOTYPES, \(phenotype) {
   map(set_names(names(quant$universes)), \(universe) {
     y <- protein_elist(quant, universe)
     f <- limma::eBayes(limpa::dpcDE(y, design, sample.weights = TRUE, plot = FALSE))
-    mutate(tidy(f, SLOPES), coef = names(SLOPES)[match(coef, SLOPES)])
+    mutate(tidy_fit(f, SLOPES), coef = names(SLOPES)[match(coef, SLOPES)])
   }) |>
     list_rbind(names_to = "universe") |>
     mutate(phenotype = phenotype, .before = 1)
@@ -91,9 +91,9 @@ protein_associations <- map(PHENOTYPES, \(phenotype) {
 # Scores, plain limma: one value per mouse, no precision weights. BH within each universe,
 # collection and contrast (or phenotype and sex), the family fgsea uses in 03_Enrichment.
 score_sets <- list(full = scores$scores$full, mito = scores$scores$mito)
-fit_scores <- function(fit, coefs) {
+fit_scores <- function(fit_model, coefs) {
   imap(score_sets, \(m, u) {
-    tidy(limma::eBayes(fit(m)), coefs) |>
+    tidy_fit(limma::eBayes(fit_model(m)), coefs) |>
       mutate(
         collection = unname(scores$collection[feature]),
         level = case_when(
@@ -224,13 +224,13 @@ phenotype_effects <- phenotype_long |>
 phenotype_interaction <- phenotype_long |>
   reframe(
     {
-      m <- lm(log(value) ~ treatment * sex)
-      k <- "treatmentPAS:sexM"
-      ci <- confint(m)[k, ]
+      model <- lm(log(value) ~ treatment * sex)
+      term <- "treatmentPAS:sexM"
+      interval <- confint(model)[term, ]
       tibble(
-        pct_female_vs_male = 100 * (exp(-coef(m)[[k]]) - 1),
-        ci_low = 100 * (exp(-ci[[2]]) - 1), ci_high = 100 * (exp(-ci[[1]]) - 1),
-        P.Value = summary(m)$coefficients[k, "Pr(>|t|)"]
+        pct_female_vs_male = 100 * (exp(-coef(model)[[term]]) - 1),
+        ci_low = 100 * (exp(-interval[[2]]) - 1), ci_high = 100 * (exp(-interval[[1]]) - 1),
+        P.Value = summary(model)$coefficients[term, "Pr(>|t|)"]
       )
     },
     .by = phenotype

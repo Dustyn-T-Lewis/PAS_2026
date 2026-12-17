@@ -21,7 +21,6 @@ out <- stage_paths("02_Statistics", "06_Networks")
 string <- input_path("references", "string_v12")
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
-open_report(out, 8, 6)
 
 proteins <- fit$protein_contrasts |>
   filter(universe == "full", contrast %in% SEX_CONTRASTS, !is.na(gene), gene != "") |>
@@ -98,7 +97,7 @@ changed <- proteins |>
   filter(P.Value <= ALPHA, gene %in% detected) |>
   mutate(direction = if_else(logFC > 0, "higher", "lower"))
 set.seed(SEED)
-density <- changed |>
+link_density <- changed |>
   reframe(
     bind_rows(
       all = degree_matched_links(gene, detected, links, DRAWS),
@@ -147,6 +146,7 @@ nodes <- map(networks, "nodes") |>
 edges <- map(networks, \(n) as_tibble(igraph::as_data_frame(n$graph))) |>
   list_rbind(names_to = "sex")
 
+open_report(out, 8, 6)
 iwalk(networks, \(n, sex) {
   plot(n$graph,
     vertex.size = 6, vertex.label.cex = 0.5, vertex.label.color = "black",
@@ -157,7 +157,7 @@ invisible(dev.off())
 
 saveRDS(
   list(
-    complexes = complexes, complex_members = complex_members, density = density, nodes = nodes,
+    complexes = complexes, complex_members = complex_members, density = link_density, nodes = nodes,
     edges = edges,
     mapped = c(
       detected = n_distinct(proteins$gene), in_string = length(detected), links = nrow(links)
@@ -167,7 +167,7 @@ saveRDS(
 )
 write_workbook(
   list(
-    complexes = complexes, complex_members = complex_members, density = density, nodes = nodes,
+    complexes = complexes, complex_members = complex_members, density = link_density, nodes = nodes,
     edges = edges
   ),
   c(

@@ -6,17 +6,19 @@ sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivi
 named <- sensitivity$named
 FDR_BINS <- c(sprintf("≤ %.2f", c(ALPHA, FDR_LOOSE, 0.25)), "> 0.25")
 
-order <- named |>
+baseline_order <- named |>
   filter(variant == "baseline") |>
   arrange(contrast, adj.P.Val)
 cells <- named |>
   mutate(
     variant = factor(variant, levels(sensitivity$counts$variant)),
     contrast = factor(contrast, COMPARISON_CONTRASTS),
-    row = factor(paste(contrast, feature), rev(paste(order$contrast, order$feature))),
+    row = factor(
+      paste(contrast, feature), rev(paste(baseline_order$contrast, baseline_order$feature))
+    ),
     fdr = cut(adj.P.Val, c(0, ALPHA, FDR_LOOSE, 0.25, 1), FDR_BINS, include.lowest = TRUE)
   )
-genes <- set_names(order$gene, paste(order$contrast, order$feature))
+genes <- set_names(baseline_order$gene, paste(baseline_order$contrast, baseline_order$feature))
 
 plot <- ggplot(cells, aes(variant, row, fill = fdr)) +
   geom_tile(colour = "white", linewidth = 0.5) +
@@ -29,7 +31,7 @@ plot <- ggplot(cells, aes(variant, row, fill = fdr)) +
   ) +
   ggh4x::facet_grid2(contrast ~ .,
     scales = "free_y", space = "free_y", labeller = as_labeller(CONTRAST_SHORT), switch = "y",
-    strip = block_strips(y = strong(CONTRAST_SHORT[levels(droplevels(cells$contrast))]))
+    strip = block_strips(y = block_colour(CONTRAST_SHORT[levels(droplevels(cells$contrast))]))
   ) +
   scale_y_discrete(labels = genes) +
   scale_x_discrete(guide = guide_axis(angle = 90)) +

@@ -33,6 +33,17 @@ SEX_SHAPES <- c(F = 16, M = 17)
 CONTRAST_NAMES <- c(
   PAS_vs_VEH_female = "Female", PAS_vs_VEH_male = "Male", treatment_by_sex = "Treatment × sex"
 )
+# A set is tested when this many of its genes are detected in the universe (fgsea's minSize and
+# maxSize); 04_Gene_Sets trims the lists to it and 03_Enrichment passes it to fgsea.
+TEST_WINDOW <- list(full = c(15, 500), mito = c(10, 500))
+# The side lists' smallest set on the same count; 03_Enrichment sets the upper bounds.
+SIDE_LIST_MIN <- c(compartments = 15, literature = 5)
+# A protein counts as measured in a sex when detected in this many of its ten pellets.
+MIN_PELLETS <- 3
+# A composition score uses the proteins detected in at least this many mice.
+MIN_MICE_DETECTED <- 15
+# Smallest set fgsea::fora tests when naming a STRING cluster or reading a module's content.
+LABEL_MIN_SIZE <- 10
 
 input_path <- \(...) here("00_Setup", "Input", ...)
 output_path <- \(stage, step, file) here(stage, step, "c_data", file)
@@ -66,12 +77,6 @@ fold_overlapping <- function(sets, shared = 0.5) {
   }
   into
 }
-
-# A set is tested when this many of its genes are detected in the universe (fgsea's minSize and
-# maxSize); 04_Gene_Sets trims the lists to it and 03_Enrichment passes it to fgsea.
-TEST_WINDOW <- list(full = c(15, 500), mito = c(10, 500))
-# The side lists' smallest set on the same count; 03_Enrichment sets the upper bounds.
-SIDE_LIST_MIN <- c(compartments = 15, literature = 5)
 
 # The ranking fgsea tests, from a protein table (feature, gene, t, AveExpr): each protein's t, one
 # protein per gene by abundance, named by DIA-NN's first symbol, the name singscore and the
@@ -152,9 +157,6 @@ collection_of <- \(collections) {
   set_names(rep(names(collections), lengths(collections)), unlist(map(unname(collections), names)))
 }
 
-# A protein counts as measured in a sex when detected in this many of its ten pellets.
-MIN_PELLETS <- 3
-MIN_MICE_DETECTED <- 15
 # A composition score per mouse: over the set's proteins detected in at least MIN_MICE_DETECTED
 # mice, the mean of each protein's log2 abundance centred and scaled across mice. Returns the
 # proteins scored and the score, in targets order.
@@ -194,9 +196,6 @@ collapse_members <- \(x) map_chr(x, \(m) paste(m, collapse = ";"))
 # Π (Xiao et al. 2014): p raised to |log2 fold change|. A ranking that rewards large changes;
 # it controls no error rate, and Π <= 0.05 can include proteins with p > 0.05.
 pi_score <- \(p, logfc) p^abs(logfc)
-
-# Smallest set fgsea::fora tests when naming a STRING cluster or reading a module's content.
-LABEL_MIN_SIZE <- 10
 
 # One protein per gene: the most abundant protein represents the gene, ties broken by accession.
 # Returns a logical keep vector in input order.

@@ -10,7 +10,7 @@ source(here::here("00_Setup", "Shared_functions", "tables.R"))
 panels <- run_panels("Figure_1")
 precursors <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$y
 proteins <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))$proteins
-mice <- arrange(proteins$targets, factor(group, FIGURE_GROUPS), sample_id)$sample_id
+mouse_order <- arrange(proteins$targets, factor(group, FIGURE_GROUPS), sample_id)$sample_id
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 enrichment <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 panel_a <- panels$A_pathways$plot
@@ -51,12 +51,12 @@ write_figure_table(c(list(Figure_1 = panels), run_supplement("Figure_1")),
   full = list(
     precursors = tibble(
       precursor = rownames(precursors), protein = precursors$genes$Protein.Group,
-      gene = precursors$genes$Genes, as_tibble(precursors$E[, mice])
+      gene = precursors$genes$Genes, as_tibble(precursors$E[, mouse_order])
     ) |>
       arrange(gene == "", gene, protein, precursor),
     proteins = tibble(
       protein = rownames(proteins), gene = proteins$genes$Genes,
-      is_mito = proteins$genes$is_mito, as_tibble(proteins$E[, mice])
+      is_mito = proteins$genes$is_mito, as_tibble(proteins$E[, mouse_order])
     ) |>
       arrange(gene == "", gene, protein),
     protein_contrasts = filter(fit$protein_contrasts, contrast %in% COMPARISON_CONTRASTS),

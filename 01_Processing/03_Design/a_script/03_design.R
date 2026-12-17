@@ -8,7 +8,6 @@ out <- stage_paths("01_Processing", "03_Design")
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 proteins <- quant$proteins
 run_qc <- readRDS(output_path("01_Processing", "01_Filtering", "precursors_filtered.rds"))$run_qc
-open_report(out)
 
 groups <- model.matrix(~ 0 + group, data = proteins$targets)
 colnames(groups) <- sub("^group", "", colnames(groups))
@@ -41,6 +40,7 @@ treatment_p <- map_dbl(set_names(names(SEX_NAMES), SEX_NAMES), \(s) {
   keep <- surrogate$sex == s
   t.test(sv1[keep] ~ proteins$targets$treatment[keep])$p.value
 })
+open_report(out)
 plot(run_depth, sv1,
   pch = SEX_SHAPES[surrogate$sex], col = GROUP_COLOURS[surrogate$group],
   xlab = "Run depth (log2 precursors identified)", ylab = "Surrogate variable 1",

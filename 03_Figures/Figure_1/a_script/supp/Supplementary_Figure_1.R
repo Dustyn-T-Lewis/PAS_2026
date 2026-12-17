@@ -8,7 +8,7 @@
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 panels <- run_panels("Supplementary_Figure_1")
-heatmap <- panels$R_leading_edge
+leading_edge <- panels$R_leading_edge
 plots <- letter_titles(map(discard_at(panels, "R_leading_edge"), "plot"))
 pca <- readRDS(output_path("02_Statistics", "04_PCA", "pca.rds"))
 targets <- readRDS(
@@ -33,7 +33,7 @@ pages <- list(
 ) |>
   map(\(page) page & theme(legend.position = "bottom", legend.box = "vertical"))
 
-blocks <- heatmap$blocks
+blocks <- leading_edge$blocks
 legend <- page_legends(
   "Supplementary_Figure_1", sprintf("\\(%s\\)", c("D", "G", "H", "K", "M", "P", "R")),
   part = c(seq_along(pages), rep(length(pages) + 1, blocks)),
@@ -47,9 +47,9 @@ legend <- page_legends(
     sv1_sex_r2 = sprintf("%.2f", filter(pca$sv1_permanova, term == "sex")$r2),
     top_n = sensitivity$top_n, compartment_min = SIDE_LIST_MIN[["compartments"]],
     top_proteins = panels$H_top_proteins$rows_per_block,
-    pathways = heatmap$pathways, rows = heatmap$rows, clip = heatmap$clip
+    pathways = leading_edge$pathways, rows = leading_edge$rows, clip = leading_edge$clip
   )
 )
 height <- page_height(legend)
-save_figure(c(pages, heatmap$pages(height)), "Supplementary_Figure_1", 178, height, legend)
+save_figure(c(pages, leading_edge$pages(height)), "Supplementary_Figure_1", 178, height, legend)
 invisible(panels)

@@ -11,7 +11,6 @@ gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 pellet <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))$pellet
-open_report(out)
 
 sets <- map(gene_sets$tested, \(x) unlist(unname(x), recursive = FALSE))
 universes <- set_names(names(gene_sets$tested))
@@ -44,6 +43,7 @@ results <- map(enrichment_tables, \(by_universe) {
     leading_edge = collapse_members(leading_edge)
   ) |>
   arrange(factor(contrast, COMPARISON_CONTRASTS), universe, collection, p)
+open_report(out)
 # fgsea's own table of running scores for the five strongest full-proteome sets each way.
 walk(COMPARISON_CONTRASTS, \(cn) {
   top <- results |>

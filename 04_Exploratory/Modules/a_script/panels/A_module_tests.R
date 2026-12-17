@@ -43,7 +43,7 @@ plot <- ggplot(cells, aes(column, module)) +
   ) +
   ggh4x::facet_grid2(~section,
     scales = "free_x", space = "free_x",
-    strip = block_strips(strong(COLUMN_BLOCKS))
+    strip = block_strips(block_colour(COLUMN_BLOCKS))
   ) +
   scale_fill_change(1, "r-equivalent") +
   scale_linetype_manual(

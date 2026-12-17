@@ -5,7 +5,7 @@ source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 sensitivity <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
 
-table <- sensitivity$models |>
+models <- sensitivity$models |>
   mutate(
     contrast = CONTRAST_SHORT[contrast],
     covariates = if_else(covariates == "", "none", str_replace_all(covariates, "_", " ")),
@@ -16,7 +16,7 @@ table <- sensitivity$models |>
   ) |>
   rename_with(\(x) str_replace_all(x, c(median_se = "SE", rho = "ρ")))
 grob <- gridExtra::tableGrob(
-  rename(table, Model = variant, Covariates = covariates, `Residual df` = residual_df),
+  rename(models, Model = variant, Covariates = covariates, `Residual df` = residual_df),
   rows = NULL,
   theme = gridExtra::ttheme_minimal(
     base_size = type_pt("dense"), base_family = "Helvetica", padding = unit(c(2, 1.2), "mm")

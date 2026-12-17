@@ -41,10 +41,10 @@ panel_colours <- c(
   `Pla. pyr` = "#B08B4F", `Sol. oct` = "#666666",
   MitoCarta = DATABASE_COLOURS[["MitoCarta"]], CORUM = "#5B6770", `GO Slim` = "#7A9A3C"
 )
-strong <- \(block) coalesce(unname(panel_colours[as.character(block)]), "grey45")
-light <- \(colour, amount = 0.85) str_sub(scales::col_mix(colour, "white", amount), 1, 7)
+block_colour <- \(block) coalesce(unname(panel_colours[as.character(block)]), "grey45")
+tint <- \(colour, amount = 0.85) str_sub(scales::col_mix(colour, "white", amount), 1, 7)
 # Band shade behind a row block of a dot grid.
-row_shade <- \(block) light(strong(block), 0.88)
+row_shade <- \(block) tint(block_colour(block), 0.88)
 # Pink-green fill for signed values, squished at limit either way.
 scale_fill_change <- function(limit, name, ...) {
   scale_fill_distiller(
@@ -86,17 +86,20 @@ theme_figure <- function() {
       plot.margin = margin(1.5, 3, 1.5, 1.5)
     )
 }
-mm_of <- function(f) {
+measure_mm <- function(f) {
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off())
   f()
 }
+# enrichVolcano's panels at the figures' type size and font.
+EV_THEME <- enrichVolcano::plot_theme(base_size = type_size[["body"]], base_family = "Helvetica")
+
 # Facet strips for blocks of columns (x) or rows (y), one colour per block in panel order: the
 # colour on a light band. y_text sets the row strips' text (upright by default).
 block_strips <- function(x = NULL, y = NULL, y_text = list(angle = 90)) {
   band <- \(colours) {
     if (length(colours)) {
-      ggh4x::elem_list_rect(fill = light(colours), colour = colours, linewidth = 0.3)
+      ggh4x::elem_list_rect(fill = tint(colours), colour = colours, linewidth = 0.3)
     }
   }
   text <- \(colours, ...) {
@@ -111,11 +114,9 @@ block_strips <- function(x = NULL, y = NULL, y_text = list(angle = 90)) {
 
 # Panel letters written into the titles, hung left of the panel edge so the title text lines up
 # with the subtitle; a patchwork, or a list of pages, takes the letter on its first plot.
-# enrichVolcano's panels at the figures' type size and font.
-EV_THEME <- enrichVolcano::plot_theme(base_size = type_size[["body"]], base_family = "Helvetica")
 letter_titles <- function(plots) {
   hang <- function(prefix) {
-    mm_of(\() {
+    measure_mm(\() {
       grob <- grid::textGrob(prefix, gp = grid::gpar(
         fontsize = type_pt("title"), fontface = "bold", fontfamily = "Helvetica"
       ))
@@ -249,7 +250,7 @@ dot_grid <- function(cells, columns, title, subtitle, fill_name, fill_limit, siz
     ggh4x::facet_grid2(
       block ~ column_block,
       scales = "free", space = "free", switch = "y",
-      strip = block_strips(strong(col_blocks), strong(row_blocks), y_text)
+      strip = block_strips(block_colour(col_blocks), block_colour(row_blocks), y_text)
     ) +
     scale_x_discrete(labels = set_names(as.character(columns$label), columns$key)) +
     scale_fill_change(fill_limit, fill_name) +
@@ -285,7 +286,7 @@ contrast_grid <- function(cells, ...) {
 }
 
 # Grid text in the figure type scale, for ComplexHeatmap's *_gp arguments.
-le_gp <- \(level, ...) grid::gpar(fontsize = type_pt(level), fontfamily = "Helvetica", ...)
+heatmap_text <- \(level, ...) grid::gpar(fontsize = type_pt(level), fontfamily = "Helvetica", ...)
 # The coloured group bar over a ComplexHeatmap's columns.
 group_bar <- function(group, mm) {
   ComplexHeatmap::HeatmapAnnotation(
@@ -407,7 +408,7 @@ legend_box <- function(legend) {
   )
 }
 page_height <- function(legend) {
-  tallest <- mm_of(\() {
+  tallest <- measure_mm(\() {
     max(map_dbl(legend, \(l) {
       grid::convertHeight(grid::grobHeight(legend_box(l)), "mm", valueOnly = TRUE)
     }))

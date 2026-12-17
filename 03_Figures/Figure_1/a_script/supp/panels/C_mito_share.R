@@ -9,11 +9,11 @@ share <- tibble(
   group = factor(quant$proteins$targets$group, FIGURE_GROUPS)
 )
 composition <- readRDS(output_path("02_Statistics", "02_Composition", "composition.rds"))
-within <- filter(composition$tests, measure == "mito_share")
+pas_effect <- filter(composition$tests, measure == "mito_share")
 label <- paste(
   c(
     paste("Sex", format_p(quant$mito_sex_p)),
-    with(within, sprintf(
+    with(pas_effect, sprintf(
       "PAS in %ss %+.1f points (%.1f to %.1f), p = %.2f", sex, difference, ci_low, ci_high, p
     ))
   ),
@@ -38,5 +38,5 @@ plot <- ggplot(share, aes(group, pct_mito_signal)) +
 list(plot = plot, data = bind_rows(
   mutate(share, group = as.character(group)),
   tibble(test = "female vs male, Welch", p = quant$mito_sex_p),
-  transmute(within, test = paste("PAS vs VEH in", sex), difference, ci_low, ci_high, p)
+  transmute(pas_effect, test = paste("PAS vs VEH in", sex), difference, ci_low, ci_high, p)
 ))

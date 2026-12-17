@@ -13,18 +13,17 @@ PERMUTATIONS <- 999
 out <- stage_paths("02_Statistics", "04_PCA")
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 study_design <- readRDS(output_path("01_Processing", "03_Design", "design.rds"))
-samples <- as_tibble(quant$proteins$targets) |>
+targets <- as_tibble(quant$proteins$targets) |>
   select(sample_id, treatment, sex, group) |>
   mutate(
     pct_mito = quant$pct_mito, run_depth = study_design$surrogate$run_depth_log2,
     sv1 = study_design$design[, "sv1"]
   )
-open_report(out)
 
 permanova_of <- function(distances, terms = "sex * treatment") {
   set.seed(SEED)
   vegan::adonis2(as.formula(paste("distances ~", terms)),
-    data = samples, permutations = PERMUTATIONS, by = "terms"
+    data = targets, permutations = PERMUTATIONS, by = "terms"
   ) |>
     as_tibble(rownames = "term") |>
     select(term, df = Df, r2 = R2, f = `F`, p = `Pr(>F)`)
@@ -33,28 +32,29 @@ E <- quant$E_norm$full
 pca <- prcomp(t(E), center = TRUE, scale. = FALSE)
 variance <- pca$sdev^2 / sum(pca$sdev^2)
 permanova <- permanova_of(dist(t(E)))
-dispersion <- vegan::betadisper(dist(t(E)), samples$group)
+dispersion <- vegan::betadisper(dist(t(E)), targets$group)
 set.seed(SEED)
 dispersion_p <- vegan::permutest(dispersion, permutations = PERMUTATIONS)$tab[1, "Pr(>F)"]
 sv1_permanova <- permanova_of(dist(t(E)), "sv1 + sex * treatment")
+open_report(out)
 plot(dispersion, main = "Proteome dispersion")
 
 set.seed(SEED)
-mito_fit <- vegan::envfit(pca$x[, 1:2], samples["pct_mito"], permutations = PERMUTATIONS)
+mito_fit <- vegan::envfit(pca$x[, 1:2], targets["pct_mito"], permutations = PERMUTATIONS)
 mito_vector <- tibble(
   PC1 = mito_fit$vectors$arrows[1, 1], PC2 = mito_fit$vectors$arrows[1, 2],
   r2 = unname(mito_fit$vectors$r), p = unname(mito_fit$vectors$pvals)
 )
-group <- factor(samples$group, FIGURE_GROUPS)
+group <- factor(targets$group, FIGURE_GROUPS)
 pc_scores <- pca$x[, 1:2]
 vegan::ordiplot(pc_scores, type = "n", main = "Proteome PCA")
-points(pc_scores, pch = SEX_SHAPES[samples$sex], col = GROUP_COLOURS[as.character(group)])
+points(pc_scores, pch = SEX_SHAPES[targets$sex], col = GROUP_COLOURS[as.character(group)])
 vegan::ordiellipse(pc_scores, group, kind = "sd", col = GROUP_COLOURS[levels(group)])
 plot(mito_fit, col = "grey20")
 legend("topleft", levels(group), col = GROUP_COLOURS[levels(group)], pch = 16, bty = "n")
 invisible(dev.off())
 
-proteome_scores <- bind_cols(as_tibble(pca$x[, seq_len(N_COMPONENTS)]), samples)
+proteome_scores <- bind_cols(as_tibble(pca$x[, seq_len(N_COMPONENTS)]), targets)
 
 saveRDS(
   list(

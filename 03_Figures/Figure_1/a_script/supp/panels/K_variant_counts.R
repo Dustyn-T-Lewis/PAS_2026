@@ -32,7 +32,7 @@ plot <- ggplot(cells, aes(metric, variant, fill = ratio)) +
   ) +
   ggh4x::facet_wrap2(~contrast,
     nrow = 1, labeller = as_labeller(CONTRAST_SHORT),
-    strip = block_strips(strong(CONTRAST_SHORT[COMPARISON_CONTRASTS]))
+    strip = block_strips(block_colour(CONTRAST_SHORT[COMPARISON_CONTRASTS]))
   ) +
   scale_fill_distiller(
     palette = "BrBG", direction = 1, limits = c(-RATIO_CAP, RATIO_CAP), breaks = -2:2,

@@ -52,7 +52,6 @@ run_qc <- readxl::read_excel(input_path("report_stats.xlsx")) |>
     precursors = Precursors.Identified, proteins = Proteins.Identified
   ) |>
   inner_join(select(metadata, run, sample_id, group), by = "run")
-open_report(out)
 
 y <- y[, match(metadata$run, colnames(y))]
 colnames(y) <- metadata$sample_id
@@ -117,6 +116,7 @@ saveRDS(
   file.path(out$data, "precursors_filtered.rds")
 )
 
+open_report(out)
 limma::plotDensities(y, legend = FALSE)
 par(mar = c(4, 13, 1, 1))
 barplot(rev(filter_log$precursors),

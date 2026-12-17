@@ -69,9 +69,9 @@ half_of <- function(at, row_mm) {
     col = fill, na_col = "grey86", show_heatmap_legend = FALSE,
     cluster_rows = FALSE, cluster_columns = FALSE,
     row_split = split, row_title = str_wrap(levels(split), 16), row_title_rot = 0,
-    row_title_gp = le_gp("dense", fontface = "bold"),
+    row_title_gp = heatmap_text("dense", fontface = "bold"),
     column_split = mice$group, column_title = GROUP_LABELS[levels(mice$group)],
-    column_title_gp = le_gp("dense", fontface = "bold"), show_column_names = FALSE,
+    column_title_gp = heatmap_text("dense", fontface = "bold"), show_column_names = FALSE,
     top_annotation = group_bar(mice$group, 1.4),
     rect_gp = grid::gpar(col = "white", lwd = 0.25), row_gap = unit(GAP_MM, "mm"),
     column_gap = unit(0.6, "mm"),
@@ -81,7 +81,7 @@ half_of <- function(at, row_mm) {
       listed,
       col = c(`0` = "grey96", `1` = "grey25"), show_heatmap_legend = FALSE,
       cluster_columns = FALSE, column_names_side = "top", column_names_rot = 0,
-      column_names_centered = TRUE, column_names_gp = le_gp("dense"),
+      column_names_centered = TRUE, column_names_gp = heatmap_text("dense"),
       row_labels = rows$gene[at],
       row_names_gp = grid::gpar(fontsize = text_pt, fontface = "italic", fontfamily = "Helvetica"),
       rect_gp = grid::gpar(col = "white", lwd = 0.25), width = unit(TICK_MM * ncol(listed), "mm")
@@ -91,12 +91,12 @@ keys <- packLegend(
   Legend(
     col_fun = fill, title = "log2 vs own-sex VEH", at = c(-CLIP, 0, CLIP),
     direction = "horizontal", title_position = "lefttop",
-    title_gp = le_gp("label", fontface = "bold"), labels_gp = le_gp("body")
+    title_gp = heatmap_text("label", fontface = "bold"), labels_gp = heatmap_text("body")
   ),
   Legend(
     labels = c("not detected in that mouse", "also in that pathway's leading edge"),
-    legend_gp = grid::gpar(fill = c("grey86", "grey25")), labels_gp = le_gp("body"), nrow = 1,
-    gap = unit(4, "mm")
+    legend_gp = grid::gpar(fill = c("grey86", "grey25")), labels_gp = heatmap_text("body"),
+    nrow = 1, gap = unit(4, "mm")
   ),
   direction = "horizontal", column_gap = unit(8, "mm")
 )

@@ -34,7 +34,6 @@ gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds
 targets <- quant$proteins$targets
 E <- quant$E_norm$full
 
-open_report(out)
 
 sv1 <- study_design$design[, "sv1"]
 adjusted <- limma::removeBatchEffect(E,
@@ -76,6 +75,7 @@ soft <- fit_indices(centred) |>
 reached <- soft$power[soft$signed_r2 >= RSQ_CUT]
 power <- if (length(reached) > 0) min(reached) else FAQ_POWER
 soft <- mutate(soft, chosen = power == !!power)
+open_report(out)
 plot(soft$power, soft$signed_r2,
   type = "b", pch = 16, ylim = range(soft$signed_r2, soft$signed_r2_noise),
   xlab = "Soft-threshold power", ylab = "Signed scale-free R²"
@@ -187,7 +187,7 @@ stability <- stability_draws |>
     q75 = quantile(jaccard, 0.75), reform_share = mean(jaccard >= REFORM), .by = module
   )
 
-summary <- membership |>
+module_summary <- membership |>
   filter(module != "grey") |>
   summarise(
     size = n(), mito_share = mean(is_mito), inferred_share = mean(inferred_share),
@@ -217,14 +217,14 @@ saveRDS(
     ),
     soft = soft, modules = modules, membership = membership, eigengenes = eigengenes,
     content = content, guards = guards, stability = stability,
-    stability_draws = stability_draws, summary = summary
+    stability_draws = stability_draws, summary = module_summary
   ),
   file.path(out$data, "modules.rds")
 )
 # Membership, the soft-threshold fit and the subsample draws are in 04_Exploratory/Modules's table.
 write_workbook(
   list(
-    summary = summary, content = content, guards = guards,
+    summary = module_summary, content = content, guards = guards,
     eigengenes = as_tibble(eigengenes, rownames = "sample_id")
   ),
   c(

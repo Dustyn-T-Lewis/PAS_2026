@@ -10,7 +10,6 @@ out <- stage_paths("01_Processing", "05_Scores")
 quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
 gene_sets <- readRDS(output_path("01_Processing", "04_Gene_Sets", "gene_sets.rds"))
 targets <- quant$proteins$targets
-open_report(out)
 
 # One protein per gene by average abundance, named by its first symbol, as fgsea ranks them.
 symbol <- set_names(first_symbol(quant$proteins$genes$Genes), rownames(quant$proteins))
@@ -31,6 +30,7 @@ scores <- map2(genes, sets, \(m, s) multiScore(rankGenes(m), upSetColc = s)$Scor
 members <- map2(genes, sets, \(m, s) map_int(s, \(g) sum(g %in% rownames(m))))
 set_collection <- collection_of(c(collections$full, collections$mito))
 
+open_report(out)
 iwalk(scores, \(s, universe) {
   walk(unique(set_collection[rownames(s)]), \(collection) {
     rows <- rownames(s)[set_collection[rownames(s)] == collection]

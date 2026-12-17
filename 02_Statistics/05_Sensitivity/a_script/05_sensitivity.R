@@ -37,9 +37,9 @@ universe_elists <- map(set_names(names(quant$universes)), \(u) protein_elist(qua
 baseline_y <- universe_elists$full
 
 requantify <- function(slope) {
-  q <- dpcquant_cached(filtered$y, slope, out$data)[rownames(baseline_y), ]
-  q$genes <- baseline_y$genes
-  q
+  requantified <- dpcquant_cached(filtered$y, slope, out$data)[rownames(baseline_y), ]
+  requantified$genes <- baseline_y$genes
+  requantified
 }
 renormalise <- function(method) {
   y <- baseline_y

@@ -33,8 +33,8 @@ list_once <- function(candidates, n) {
 # block lists the six MitoCarta sets with the smallest p in a contrast that shows them, grouped by
 # that contrast. Each row carries the test that chose it (with its leading edge and set size), the
 # mouse-level p of its singscore there and its fibre r.
-contrast_rows <- function(enr) {
-  shown <- filter(enr$results, shown, contrast %in% COMPARISON_CONTRASTS)
+contrast_rows <- function(enrichment) {
+  shown <- filter(enrichment$results, shown, contrast %in% COMPARISON_CONTRASTS)
   full <- shown |>
     filter(universe == "full") |>
     arrange(match(contrast, COMPARISON_CONTRASTS), desc(direction), padj, p) |>
@@ -46,7 +46,7 @@ contrast_rows <- function(enr) {
     slice_min(p, n = 1, by = term, with_ties = FALSE) |>
     slice_min(p, n = 6, with_ties = FALSE) |>
     mutate(block = "MitoCarta")
-  fibre <- enr$fibre_r |>
+  fibre <- enrichment$fibre_r |>
     filter(test == "contrast") |>
     select(term, contrast, universe, r, p_fibre = p)
   rows <- bind_rows(full, mito) |>
@@ -60,7 +60,7 @@ contrast_rows <- function(enr) {
     mutate(
       key = contrast, code = unname(CONTRAST_NAMES[contrast]), fibre_r = r,
       label = short_name(term), row = set_label(term), shade = row_shade(block),
-      tone = strong(block)
+      tone = block_colour(block)
     )
   mutate(rows, row = factor(row, rev(row)))
 }
@@ -72,8 +72,8 @@ contrast_rows <- function(enr) {
 # test that chose it (its sex, leading edge and set size), the mouse-level p of its singscore
 # there and its fibre r.
 TRAIT_ROWS <- 3
-trait_rows <- function(enr, each_way = TRAIT_ROWS, skip = character()) {
-  assoc <- enr$association_fgsea |>
+trait_rows <- function(enrichment, each_way = TRAIT_ROWS, skip = character()) {
+  assoc <- enrichment$association_fgsea |>
     mutate(
       trait = factor(TRAIT_SHORT[phenotype], TRAIT_SHORT),
       direction = if_else(NES > 0, "up", "down")
@@ -90,14 +90,14 @@ trait_rows <- function(enr, each_way = TRAIT_ROWS, skip = character()) {
       code = paste(TRAIT_SHORT[phenotype], names(SEX_NAMES)[match(sex, SEX_NAMES)])
     ) |>
     left_join(
-      enr$fibre_r |>
+      enrichment$fibre_r |>
         filter(test == "phenotype") |>
         select(term, sex, phenotype, universe, r, p_fibre = p),
       by = c("term", "sex", "phenotype", "universe")
     ) |>
     mutate(
       fibre_r = r, label = short_name(term), row = set_label(term), shade = row_shade(block),
-      tone = strong(block)
+      tone = block_colour(block)
     )
   mutate(rows, row = factor(row, rev(row)))
 }
@@ -105,14 +105,14 @@ trait_rows <- function(enr, each_way = TRAIT_ROWS, skip = character()) {
 # The contrast and trait grid of Figure 1 for rows: every row in every column of the column blocks
 # asked for (the fgsea result in each contrast, then the association fgsea at each trait in females
 # and in males), its NES and BH FDR, ringed at FDR <= 0.05 and boxed in the column that chose it.
-contrast_trait_grid <- function(enr, rows, title, subtitle, blocks = COLUMN_BLOCKS, ...) {
-  contrasts <- enr$results |>
+contrast_trait_grid <- function(enrichment, rows, title, subtitle, blocks = COLUMN_BLOCKS, ...) {
+  contrasts <- enrichment$results |>
     filter(term %in% rows$term) |>
     transmute(
       column_block = "Contrast", column = contrast, label = CONTRAST_NAMES[contrast], contrast,
       term, collection, universe, NES, p, fdr = padj, shown
     )
-  traits <- enr$association_fgsea |>
+  traits <- enrichment$association_fgsea |>
     filter(term %in% rows$term) |>
     transmute(
       column_block = TRAIT_BLOCKS[sex],
@@ -204,7 +204,7 @@ fibre_column <- function(rows, header = "Fibre r") {
       size = text_mm("dense")
     ) +
     ggh4x::facet_grid2(block ~ header,
-      scales = "free", space = "free", strip = block_strips(strong(header))
+      scales = "free", space = "free", strip = block_strips(block_colour(header))
     ) +
     scale_fill_gradient(low = "grey97", high = "grey25", limits = c(0, 1), guide = "none") +
     labs(x = NULL, y = NULL) +
@@ -218,9 +218,9 @@ fibre_column <- function(rows, header = "Fibre r") {
 
 # Figure 1 panel A or B: the grid of rows in every column of blocks, with the count bars under it,
 # and the panel's tables; chosen names the columns that say which test chose each row.
-pathway_panel <- function(enr, rows, title, subtitle, blocks, chosen) {
-  drawn <- contrast_trait_grid(enr, rows, title, subtitle, blocks = blocks)
-  counts <- enr$set_counts |>
+pathway_panel <- function(enrichment, rows, title, subtitle, blocks, chosen) {
+  drawn <- contrast_trait_grid(enrichment, rows, title, subtitle, blocks = blocks)
+  counts <- enrichment$set_counts |>
     mutate(
       column_block = if_else(is.na(contrast), TRAIT_BLOCKS[sex], "Contrast"),
       column = coalesce(contrast, paste(sex, phenotype)),
