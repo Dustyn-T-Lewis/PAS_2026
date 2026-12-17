@@ -14,7 +14,7 @@ panel_a <- panels$A_pathways$plot
 panel_b <- panels$B_trait_pathways$plot
 grids <- letter_titles(list(a = panel_a$grid, b = panel_b$grid))
 no_key <- theme(legend.position = "none")
-# The bars' axis titles keep to their axes, not to the grids' row names above them.
+# Each bar panel's axis title stays beside its own axis.
 bars <- \(panel) free(panel$bars + no_key, type = "label", side = "l")
 # A plot's keys alone, to be placed by hand.
 keys_of <- \(plot) {

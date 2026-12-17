@@ -115,9 +115,10 @@ association_fgsea <- association_tests |>
   ) |>
   arrange(sex, phenotype, collection, fgsea_p)
 
-# Figure 1 lists a shown set once per test and direction: taken strongest first (FDR, then p), a
-# set whose leading edge shares two thirds of a stronger set's (fold_overlapping()) is folded into
-# it, so two databases' names for the same proteins take one row. Trait rows pool both sexes.
+# Figure 1 lists a shown set once per test and direction: taken strongest first (FDR, then p), a set
+# whose leading edge shares two thirds of the smaller of the two leading edges with a stronger set
+# (fold_overlapping()) is folded into it, so two databases' names for the same proteins take one
+# row. Trait rows pool both sexes.
 LEADING_EDGE_SHARED <- 2 / 3
 fold <- function(x, ...) {
   x |>
@@ -158,12 +159,11 @@ set_counts <- bind_rows(
     .by = c(contrast, sex, phenotype, direction, collection)
   )
 
-# Does a shown set's leading edge follow the pellet's contractile content rather than the tissue?
-# Each protein is z-scored across the 20 mice, so no high-variance protein sets the mean; each
-# shown set's leading edge, as the proteins fgsea ranked at the contrast or trait that showed it,
-# is averaged per mouse; then Pearson r with the GO:CC contractile muscle fibre score, both sides
-# with the four group means removed, so PAS's shift in fibre content and in the proteins does not
-# count.
+# Checks whether a shown set's leading edge follows the pellet's contractile content. Each protein
+# is z-scored across the 20 mice, so no high-variance protein sets the mean; each shown set's
+# leading edge, as the proteins fgsea ranked at the contrast or trait that showed it, is averaged
+# per mouse; then Pearson r with the GO:CC contractile muscle fibre score, both sides with the four
+# group means removed, so PAS's shift in fibre content and in the proteins does not count.
 ranked_protein <- map(universes, \(u) {
   x <- filter(fit$protein_contrasts, universe == u, contrast == COMPARISON_CONTRASTS[[1]])
   keep <- one_per_gene(x$feature, x$gene, x$AveExpr)

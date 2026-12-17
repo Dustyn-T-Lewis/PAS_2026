@@ -83,7 +83,7 @@ write_workbook(
     sv1_permanova = sv1_permanova
   ),
   c(
-    "Proteome PCA scores of the twenty mice, normalised full universe, centred, not scaled.",
+    "Proteome PCA scores of the twenty mice, normalised full universe, centred without scaling.",
     "Share of proteome variance per component.",
     str_glue(
       "Proteome PERMANOVA (adonis2, Euclidean, {PERMUTATIONS} permutations, sequential); ",

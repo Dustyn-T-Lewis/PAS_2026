@@ -4,9 +4,9 @@ Protein complexes and networks: whether the proteins PAS changes sit together.
 
 | Output | Shows | Reads |
 |---|---|---|
-| Figure 2 | A, the complexes PAS shifts: one bar per contrast (female, male, treatment × sex) with its 95% interval, the male and interaction bars pale where the complex was not detected in males; B and C, the female and male networks of physically linked proteins, one cell per linked group, each module named by its strongest GO:BP set | 06_Networks |
-| S2 Figure | every measured protein of every complex in panel A: log2 fold change per sex with its 95% interval | 06_Networks |
-| S2 Table | the panels' tables, then link density against degree-matched draws, every link drawn and every module's over-represented sets | |
+| Figure 2 | A, the complexes PAS shifts: female and male bars with their 95% intervals, a star at FDR ≤ 0.05 and a bracket where the treatment × sex interaction reaches FDR ≤ 0.05; B and C, the female and male networks of physically linked proteins in one layout each, every linked group boxed and coloured by its GO cellular component | 06_Networks |
+| S2 Figure | every measured protein of every complex in panel A: log2 fold change per sex with its 95% interval and a star at FDR ≤ 0.05 | 06_Networks |
+| S2 Table | the panels' tables, then link density against degree-matched draws and every link drawn | |
 
 | Folder | Holds |
 |---|---|

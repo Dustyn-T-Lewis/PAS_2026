@@ -57,7 +57,7 @@ open_report(out)
 y <- y[, match(metadata$run, colnames(y))]
 colnames(y) <- metadata$sample_id
 
-# A data frame, not a tibble: limma subsets $targets with drop-style indexing.
+# Kept a data frame: limma subsets $targets with drop-style indexing.
 y$targets <- as.data.frame(metadata)
 rownames(y$targets) <- metadata$sample_id
 

@@ -87,7 +87,6 @@ abundance,mean across mice: log2 abundance (protein) or singscore (scored set)
 t,moderated (limma) or least-squares t
 df,degrees of freedom
 r_equiv,"r-equivalent of t, t / sqrt(t² + df)"
-r_group,Pearson r with membership of the contrast's +1 group (PAS; male for a sex contrast) over the two compared groups' mice; empty for T×S
 r,Pearson r
 r_veh,Pearson r within vehicle mice
 r_pas,Pearson r within PAS mice

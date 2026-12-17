@@ -12,7 +12,7 @@ fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
 targets <- readRDS(
   output_path("01_Processing", "02_Quantification", "proteins.rds")
 )$proteins$targets
-# B's y title kept by its own axis, not aligned with A's long row names.
+# B's y title stays beside its own axis.
 eigengenes <- free(plots$B_eigengenes, type = "label", side = "l")
 # Keys under each panel, so the panels keep the column width.
 pages <- list(

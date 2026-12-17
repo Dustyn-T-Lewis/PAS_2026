@@ -210,7 +210,7 @@ dpcquant_cached <- function(y, slope, dir) {
 }
 
 # Median centring is written out: limma's "scale" divides by column medians, which suits unlogged
-# intensities, not log2 values.
+# intensities; these values are log2.
 normalize <- function(E, method) {
   switch(method,
     none = E,

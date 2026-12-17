@@ -141,7 +141,7 @@ letter_titles <- function(plots) {
 
 # p as the labels print it, without scientific notation.
 format_p <- \(p) if_else(p < 0.001, "p < 0.001", sprintf("p = %.2g", p))
-# Printed numbers take the minus sign, not the hyphen sprintf() writes; r prints without its
+# Printed numbers take the minus sign in place of the hyphen sprintf() writes; r prints without its
 # leading zero.
 minus_sign <- \(x) str_replace_all(x, "-", "−")
 drop_zero <- \(x, format = "%.2f") str_replace(sprintf(format, x), "^([+-]?)0\\.", "\\1.")

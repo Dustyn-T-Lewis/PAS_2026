@@ -25,7 +25,7 @@ Study data and reference files. The pipeline reads them from here, with two netw
 |---|---|
 | `phenotypes_master.xlsx` | the master sheet (`VEH_PAS_HLI_Master Data.xlsx`), one measure per row and one column per mouse; the source of `phenotypes.xlsx` |
 | `protein_table_maxlfq.xlsx` | DIA-NN's MaxLFQ protein table (`AI_Proteins_20samples.xlsx`); the pipeline quantifies from precursors with limpa instead |
-| `fractionation_schematic.pptx` | a representative image of the fractionation (31 MB, not tracked) |
+| `fractionation_schematic.pptx` | a representative image of the fractionation (31 MB, kept out of git) |
 
 ## Proteomics
 
