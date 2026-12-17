@@ -31,9 +31,6 @@ CONTAMINANT_FAMILIES <- str_c(
   ")$"
 )
 
-# readDIANN reads the parquet report through nanoparquet, which limpa only suggests; naming it
-# here keeps it in renv.lock.
-stopifnot(requireNamespace("nanoparquet", quietly = TRUE))
 # Protein.Ids is added for the cRAP check. log = TRUE is the default, so y$E is already log2.
 # The q-value columns are limpa's set for a search with match-between-runs (vignette, "Data
 # input"): every Q.Value and Lib.Q.Value in the report is already below Q_CUTOFF, so DIA-NN

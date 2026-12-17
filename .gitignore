@@ -11,3 +11,4 @@ run_all.log
 Scratch/
 Manuscript/~$*.docx
 00_Setup/Input/delivered/fractionation_schematic.pptx
+tests/
