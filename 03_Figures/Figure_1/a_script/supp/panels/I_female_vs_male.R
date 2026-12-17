@@ -1,10 +1,11 @@
-# S1 Figure J: each full-proteome protein's PAS effect in females against males
-# (01_Fit), coloured by the sex in which Π <= 0.05, with Pearson and Spearman correlations over all
-# proteins; proteins at Π <= 0.05 in both sexes are named, their labels kept off every point. The
-# sheet holds the proteins at Π <= 0.05 in either sex.
+# S1 Figure I: each full-proteome protein's PAS effect in females against males
+# (01_Fit), coloured by the sex in which Π <= 0.05, with 01_Fit's Pearson and Spearman
+# correlations over all proteins; proteins at Π <= 0.05 in both sexes are named, their labels kept
+# off every point. The sheet holds the proteins at Π <= 0.05 in either sex.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
-both <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))$protein_contrasts |>
+fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
+both <- fit$protein_contrasts |>
   filter(universe == "full", contrast %in% SEX_CONTRASTS) |>
   select(feature, gene, contrast, logFC, pi_score) |>
   pivot_wider(names_from = contrast, values_from = c(logFC, pi_score)) |>
@@ -21,11 +22,10 @@ both <- both |>
     )
   ) |>
   arrange(class != "Neither", class == "Both")
-pearson <- cor.test(both$logFC_female, both$logFC_male)
-spearman <- cor.test(both$logFC_female, both$logFC_male, method = "spearman", exact = FALSE)
+r <- split(fit$sex_agreement, fit$sex_agreement$method)
 label <- minus_sign(sprintf(
-  "Pearson r = %.2f (%.2f to %.2f)\nSpearman ρ = %.2f, %s", pearson$estimate,
-  pearson$conf.int[1], pearson$conf.int[2], spearman$estimate, format_p(spearman$p.value)
+  "Pearson r = %.2f (%.2f to %.2f)\nSpearman ρ = %.2f, %s", r$pearson$estimate,
+  r$pearson$ci_low, r$pearson$ci_high, r$spearman$estimate, format_p(r$spearman$p)
 ))
 class_counts <- count(both, class)
 reach <- max(abs(c(both$logFC_female, both$logFC_male)))

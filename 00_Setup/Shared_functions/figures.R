@@ -23,12 +23,9 @@ DATABASE_COLOURS <- c(
   "GO:BP" = "#45A08F", Reactome = "#2E2A85", Hallmark = "#E6CF7E", KEGG = "#8FCBEA",
   MitoCarta = "#997700"
 )
-# 05_Sensitivity's one variant named by a sample ID, as the reader should see it.
-variant_label <- \(x) str_replace(x, "without PAS_M1", "without M PAS mouse 1")
-# Models A (the main model), B and C of 05_Sensitivity.
+# The two models 05_Sensitivity reruns the gene set analysis under.
 MODEL_NAMES <- c(
-  A = "A: groups + sv1", B = "B: groups + run depth + MitoCarta + contractile",
-  C = "C: groups + sv1 + MitoCarta + contractile"
+  main = "Main model: groups + sv1", composition = "Main model + MitoCarta and contractile shares"
 )
 # The column blocks of the contrast and trait grids.
 COLUMN_BLOCKS <- c("Contrast", "Female traits", "Male traits")
@@ -114,6 +111,8 @@ block_strips <- function(x = NULL, y = NULL, y_text = list(angle = 90)) {
 
 # Panel letters written into the titles, hung left of the panel edge so the title text lines up
 # with the subtitle; a patchwork, or a list of pages, takes the letter on its first plot.
+# enrichVolcano's panels at the figures' type size and font.
+EV_THEME <- enrichVolcano::plot_theme(base_size = type_size[["body"]], base_family = "Helvetica")
 letter_titles <- function(plots) {
   hang <- function(prefix) {
     mm_of(\() {
@@ -131,7 +130,10 @@ letter_titles <- function(plots) {
     prefix <- paste0(letter, "   ")
     p + labs(title = paste0(prefix, get_labs(p)$title)) +
       theme(plot.title = element_text(
-        margin = margin(b = 0.5, l = -hang(prefix), unit = "mm")
+        # patchwork clips a wrapped grob's title, so its letter cannot hang left.
+        margin = margin(
+          b = 0.5, l = if (inherits(p, "wrapped_patch")) 0 else -hang(prefix), unit = "mm"
+        )
       ))
   }
   map2(plots, LETTERS[seq_along(plots)], add)
@@ -151,7 +153,7 @@ set_abbreviations <- readr::read_csv(input_path("set_abbreviations.csv"),
   show_col_types = FALSE, trim_ws = FALSE
 )
 set_short_names <- readr::read_csv(input_path("set_short_names.csv"), show_col_types = FALSE)
-SET_PREFIX <- "^(HALLMARK|GOBP|GOSLIM|REACTOME|KEGG|MITOCARTA|CORUM)_+"
+SET_PREFIX <- "^(HALLMARK|GOBP|GOCC|GOSLIM|REACTOME|KEGG|MITOCARTA|CORUM)_+"
 short_name <- function(set) {
   s <- str_to_sentence(str_squish(str_replace_all(str_remove(set, SET_PREFIX), "_+", " ")))
   for (i in seq_len(nrow(set_abbreviations))) {

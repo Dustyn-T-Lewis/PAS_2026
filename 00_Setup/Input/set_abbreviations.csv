@@ -64,3 +64,8 @@ Purine containing,Purine-containing
 \bg2\b,G2
 \big\b,Ig
 \bostc i\b,OSTC-I
+"\b(cop9|nls|aaa)\b","\U\1"
+"\bvcp npl4 ufd1\b","VCP-NPL4-UFD1"
+"\batpase\b","ATPase"
+"\bf actin\b","F-actin"
+"\blow density lipoprotein\b","Low-density lipoprotein"

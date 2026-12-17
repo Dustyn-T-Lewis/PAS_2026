@@ -1,4 +1,4 @@
-# S1 Figure Q: the GO Slim cellular compartments, fgsea per contrast in the full
+# S1 Figure P: the GO Slim cellular compartments, fgsea per contrast in the full
 # proteome, BH across the compartments (03_Enrichment), in the pathway grid; rows ordered by the
 # female NES, FDR <= 0.05 ringed.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))

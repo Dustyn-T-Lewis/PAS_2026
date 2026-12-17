@@ -11,9 +11,11 @@ module,"co-abundance module (WGCNA colour), or network module (sex letter and nu
 folded_into,the stronger complex this one shares half its members with (itself if kept)
 pellets,"pellets of that sex, of ten, in which the protein was detected"
 complex,"the complex, as S2 Figure names it"
-page,page of S1 Figure S that draws the protein
+page,page of S1 Figure R that draws the protein
 name,"the module's name in Figure 2, its strongest GO:BP set"
-seen_in_males,share of the complex's members detected in 3 or more of the ten male pellets
+seen,detected in at least 3 of that sex's ten pellets (MIN_PELLETS)
+linked_group,"the group of physically linked proteins the protein belongs to, numbered within sex"
+title,"the GO cellular component that the most of the linked group's proteins share, at least two (fgsea fora)"
 module_genes,the module's proteins
 module_size,proteins in the module
 in_module,module proteins in the set
@@ -35,8 +37,9 @@ treatment,PAS or vehicle (VEH)
 universe,full proteome (full) or MitoCarta proteins (mito)
 contrast,contrast tested
 phenotype,trait
-model,"model A (main), B or C (pellet-content covariates)"
+model,"main (four group means and sv1) or composition (the main model with the pellet's MitoCarta and contractile shares)"
 variant,"processing or model variant, one choice changed from the baseline"
+covariates,"the model's covariates beside the four group means"
 figure,the Figure 1 panel whose row this is
 key,contrast or trait (sex: phenotype) that chose the row
 full_name,the name the full-results sheets use for the code

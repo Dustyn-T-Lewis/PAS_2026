@@ -1,6 +1,6 @@
-# S1 Figure O: fgsea sets at FDR <= 0.05 per comparison contrast under the main model A
-# and the pellet-content models B and C (05_Sensitivity), all sets (not one per overlap group), in
-# the full proteome and in MitoCarta. Panel K gives the protein calls under each model.
+# S1 Figure N: fgsea sets at FDR <= 0.05 per comparison contrast under the main model and the
+# composition model (05_Sensitivity), every set counted, in the full proteome and in MitoCarta.
+# Panel K gives the protein calls under each model.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))
 
 sens <- readRDS(output_path("02_Statistics", "05_Sensitivity", "sensitivity.rds"))
@@ -8,7 +8,7 @@ UNIVERSES <- c(full = "Full proteome", mito = "MitoCarta")
 
 counts <- sens$set_counts |>
   transmute(
-    model,
+    model = factor(model, names(MODEL_NAMES)),
     contrast = factor(CONTRAST_SHORT[contrast], CONTRAST_SHORT),
     universe = factor(UNIVERSES[universe], UNIVERSES), n = sets_fdr_le_0.05
   )
@@ -25,7 +25,7 @@ plot <- ggplot(counts, aes(contrast, n, fill = model)) +
     breaks = \(x) unique(floor(pretty(x))), expand = expansion(mult = c(0, 0.15))
   ) +
   scale_fill_manual(
-    values = c(A = "grey20", B = "grey55", C = "grey82"), labels = MODEL_NAMES, name = NULL
+    values = c(main = "grey20", composition = "grey70"), labels = MODEL_NAMES, name = NULL
   ) +
   guides(fill = guide_legend(ncol = 1)) +
   labs(
@@ -35,4 +35,4 @@ plot <- ggplot(counts, aes(contrast, n, fill = model)) +
   theme_figure() +
   theme(panel.grid.major.x = element_blank())
 
-list(plot = plot, data = mutate(counts, across(c(contrast, universe), as.character)))
+list(plot = plot, data = mutate(counts, across(c(model, contrast, universe), as.character)))

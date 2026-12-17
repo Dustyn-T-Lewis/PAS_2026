@@ -6,8 +6,11 @@ source(here::here("00_Setup", "Shared_functions", "tables.R"))
 
 panels <- run_panels("Complexes")
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
+targets <- readRDS(
+  output_path("01_Processing", "02_Quantification", "proteins.rds")
+)$proteins$targets
 legend <- legend_of("Complexes", values = list(
-  alpha = ALPHA, per_group = max(table(fit$targets$group))
+  alpha = ALPHA, per_group = max(table(targets$group))
 ))
 save_figure(panels$A_complexes$plot, "Complexes", 178, page_height(legend), legend)
 in_scope <- \(x) filter(x, level == "complex" | collection == "MitoCarta") |> rename(set = feature)

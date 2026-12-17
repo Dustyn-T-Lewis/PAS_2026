@@ -9,6 +9,9 @@ panels <- run_panels("Modules")
 p <- letter_titles(map(panels, "plot"))
 m <- readRDS(output_path("01_Processing", "06_Modules", "modules.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
+targets <- readRDS(
+  output_path("01_Processing", "02_Quantification", "proteins.rds")
+)$proteins$targets
 # B's y title kept by its own axis, not aligned with A's long row names.
 eigengenes <- free(p$B_eigengenes, type = "label", side = "l")
 # Keys under each panel, so the panels keep the column width.
@@ -33,7 +36,7 @@ legend <- page_legends("Modules", "\\(D\\)", values = list(
   proteins = format(nrow(m$membership), big.mark = ","), modules = length(m$modules),
   never = sum(m$stability$reform_share == 0), reform = m$settings$reform,
   n_draws = m$settings$n_draws, draw_size = m$settings$per_group,
-  per_group = max(table(fit$targets$group)), mice = nrow(fit$targets), power = m$settings$power,
+  per_group = max(table(targets$group)), mice = nrow(targets), power = m$settings$power,
   power_reason = power_reason, min_fdr = sprintf("%.2f", min(tests$fdr)),
   contrast_df = fit$module_contrasts$df[1], trait_df = fit$module_associations$df[1],
   alpha = ALPHA, pages = length(pages)

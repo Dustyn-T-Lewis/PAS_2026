@@ -1,4 +1,4 @@
-# S1 Figure D: the share of each pellet's protein signal from MitoCarta proteins, by
+# S1 Figure C: the share of each pellet's protein signal from MitoCarta proteins, by
 # group, with the sex p from 02_Quantification and the PAS effect within each sex (difference, 95%
 # CI and Welch p) from 02_Composition: one row per mouse, then one per test.
 source(here::here("00_Setup", "Shared_functions", "figures.R"))

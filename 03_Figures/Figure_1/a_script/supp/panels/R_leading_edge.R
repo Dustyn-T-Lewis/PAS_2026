@@ -1,4 +1,4 @@
-# S1 Figure S: every leading-edge protein of the Figure 1 panel A pathways, in every
+# S1 Figure R: every leading-edge protein of the Figure 1 panel A pathways, in every
 # mouse, one page per Figure 1A block. A standard heatmap (ComplexHeatmap reference, chapters 2.7
 # "Heatmap split", 3 "Heatmap annotations" and 4 "A list of heatmaps"): proteins in rows, each
 # once per block under the first pathway, in Figure 1A order, whose leading edge lists it, rows
@@ -19,14 +19,13 @@ HALF_FRAME_MM <- 14
 GAP_MM <- 1
 enr <- readRDS(output_path("02_Statistics", "03_Enrichment", "enrichment.rds"))
 fit <- readRDS(output_path("02_Statistics", "01_Fit", "fit.rds"))
-observed <- readRDS(
-  output_path("01_Processing", "02_Quantification", "proteins.rds")
-)$proteins$other$n.observations
+quant <- readRDS(output_path("01_Processing", "02_Quantification", "proteins.rds"))
+observed <- quant$proteins$other$n.observations
 
-mice <- as_tibble(fit$targets) |>
+mice <- as_tibble(quant$proteins$targets) |>
   mutate(group = factor(group, FIGURE_GROUPS)) |>
   arrange(group, sample_id)
-relative <- map(fit$E_norm, \(E) {
+relative <- map(quant$E_norm, \(E) {
   E <- E[, mice$sample_id]
   E - sapply(mice$sex, \(s) rowMeans(E[, mice$sex == s & mice$treatment == "VEH"]))
 })
@@ -37,13 +36,13 @@ protein_of <- fit$protein_contrasts |>
 sets <- contrast_rows(enr) |>
   mutate(number = row_number(), name = sprintf("%d  %s", number, label), .by = block)
 pairs <- sets |>
-  transmute(block, number, name, tone, universe, gene = str_split(leading_edge, ";")) |>
+  transmute(block, number, name, universe, gene = str_split(leading_edge, ";")) |>
   unnest(gene) |>
   inner_join(protein_of, by = c("universe", "gene"))
 leaf_order <- \(m) if (nrow(m) < 3) seq_len(nrow(m)) else order(hclust(dist(m))$order)
 rows <- pairs |>
   summarise(
-    member = list(number), number = first(number), pathway = first(name), tone = first(tone),
+    member = list(number), number = first(number), pathway = first(name),
     pathways = paste(name, collapse = "; "),
     .by = c(block, universe, gene, feature)
   ) |>
@@ -71,10 +70,6 @@ half_of <- function(at, row_mm) {
     cluster_rows = FALSE, cluster_columns = FALSE,
     row_split = split, row_title = str_wrap(levels(split), 16), row_title_rot = 0,
     row_title_gp = le_gp("dense", fontface = "bold"),
-    left_annotation = rowAnnotation(
-      pathway = anno_block(gp = grid::gpar(fill = rows$tone[at[1]], col = NA)),
-      width = unit(1.2, "mm")
-    ),
     column_split = mice$group, column_title = GROUP_LABELS[levels(mice$group)],
     column_title_gp = le_gp("dense", fontface = "bold"), show_column_names = FALSE,
     top_annotation = group_bar(mice$group, 1.4),
@@ -129,7 +124,7 @@ pages <- function(height) {
       ))
     })
     title <- ggplot() +
-      labs(title = sprintf("S   Leading-Edge Proteins, %s Pathways", b)) +
+      labs(title = sprintf("R   Leading-Edge Proteins, %s Pathways", b)) +
       theme_figure() +
       theme(plot.title.position = "plot", panel.border = element_blank())
     wrap_plots(

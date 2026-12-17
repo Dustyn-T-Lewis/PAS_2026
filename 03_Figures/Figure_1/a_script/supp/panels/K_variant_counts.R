@@ -39,7 +39,6 @@ plot <- ggplot(cells, aes(metric, variant, fill = ratio)) +
     oob = scales::squish, name = "log2 ratio to baseline"
   ) +
   scale_x_discrete(guide = guide_axis(angle = 90)) +
-  scale_y_discrete(labels = variant_label) +
   labs(
     x = NULL, y = NULL, title = "Protein Results Under Each Variant",
     subtitle = sprintf(

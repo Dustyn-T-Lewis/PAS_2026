@@ -1,4 +1,4 @@
-# S1 Figure R: the literature-informed and ROS sets, grouped by the hypothesis that
+# S1 Figure Q: the literature-informed and ROS sets, grouped by the hypothesis that
 # named them, with the direction each hypothesis expected; fgsea per contrast, BH across the list
 # (03_Enrichment), in the pathway grid with each set's database as a coloured square after its name,
 # read from its MSigDB or MitoCarta prefix.
